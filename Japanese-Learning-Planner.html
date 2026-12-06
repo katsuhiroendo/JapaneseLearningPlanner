@@ -2,7 +2,7 @@
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Japanese Learning Planner</title>
 <style>
-:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
+:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}ol li{margin-bottom:.55rem}h4{margin:.9rem 0 .25rem}h4+p{margin-top:0}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
 </style>
 <header><div><label for="lang">Language / 言語</label><select id="lang"><option value="ja">日本語</option><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Indonesia</option><option value="ms">Melayu</option><option value="es">Español</option></select><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
 <main><form id="form"><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
@@ -94,28 +94,162 @@ function build(values, start) {
  if (count >= 2) lessons.push({keys:[...new Set(lessons.map(({key})=>key))],phase:2});
  return {lessons,omitted:fullCount-count,weeks:Math.ceil(count/rate),minutes:Number(values.minutes)};
 }
+const sources = {
+ irodori: ['国際交流基金『いろどり』文法ノート・ワークシート','https://www.irodori.jpf.go.jp/resources.html'],
+ marugoto: ['国際交流基金『まるごと＋』入門A1 文法','https://a1.marugotoweb.jp/ja/grammar_top.php'],
+ tsunahiro: ['文部科学省「つなひろ」生活場面','https://tsunagarujp.mext.go.jp/'],
+ cmj: ['名古屋大学 WebCMJ 初級日本語文法','https://jled.lec.nagoya-u.ac.jp/webcmjg/index_j.html'],
+ monash: ['Iori Hamada, Japanese Introductory 1','https://oercollective.caul.edu.au/japanese/'],
+ pdx: ['Emiko Konomi, Beginning Japanese for Professionals: Book 1','https://pdxscholar.library.pdx.edu/pdxopen/6/'],
+ utsa: ['Mimi Yu, Step-by-Step Japanese 1 (2023)','https://utsa.pressbooks.pub/sbsjapanese1/','https://creativecommons.org/licenses/by/4.0/']
+};
+
+// Each record indexes a grammar target and reusable exercise data by scenario.
+const grammarBank = {
+ food: [
+  ['名詞を＋数＋お願いします','注文する品の後に「を」、その後に数を置きます。「を」は「お」と発音します。','カレーを ひとつ おねがいします。','を','が|に','%□ ひとつ おねがいします。','カレー|うどん|ラーメン|サンドイッチ|アイス','irodori|marugoto'],
+  ['名詞＋も','前に頼んだものに別のものを足すとき、追加する品に「も」を付けます。','お水も おねがいします。','も','に|で','もう料理は注文しました。追加で、%□ おねがいします。','お水（おみず）|お茶（おちゃ）|サラダ|パン|ジュース','irodori']
+ ],
+ shop: [
+  ['名詞＋は＋いくらですか','値段を聞きたい商品を「は」の前に置きます。「いくら」は値段、「いくつ」は数です。','この かばんは いくらですか。','いくら','いくつ|いつ','%の値段を聞きます。%は □ですか。','この かばん|この とけい|この くつ|この ぼうし|この シャツ','utsa|irodori'],
+  ['名詞＋を＋ください','ほしい品を「を」の前に置き、「ください」で丁寧に求めます。','この ぼうしを ください。','を','に|で','%を買います。%□ ください。','この ぼうし|この ノート|この かさ|この ペン|この えはがき','irodori']
+ ],
+ route: [
+  ['名詞＋は＋どこですか','「どこ」で場所を聞きます。「いつ」は時、「だれ」は人を聞く語です。','バスていは どこですか。','どこ','いつ|だれ','場所を聞きます。%は □ですか。','バスてい|びょういん|ホテル|コンビニ|ゆうびんきょく','utsa|tsunahiro'],
+  ['動詞のて形＋ください','案内の指示には「て形＋ください」を使います。「行く」は「行って」、「曲がる」は「曲がって」になります。','まっすぐ 行って ください。','ください','ですか|でした','道を教えます。% □。','左に まがって|そのまま すすんで|右に まがって|入口で とまって|まっすぐ 行って','irodori|tsunahiro']
+ ],
+ work: [
+  ['動詞のて形＋もらえますか','相手に丁寧に頼むときは、してほしいことをて形にして「もらえますか」を続けます。','もう いちど 説明して もらえますか。','もらえますか','でした|です','相手にお願いします。% □。','もう いちど 説明して|ここに 名前を 書いて|ゆっくり 話して|やり方を 教えて|この 紙を 見て','pdx|irodori'],
+  ['動詞のました形','終わったことを丁寧に報告するときは「ます」を「ました」に変えます。「まだ」の場合は「まだ〜ていません」と言えます。','受付に 電話しました。','ました','ません|ましょう','作業が終わったと報告します。%□。','受付に 電話し|机を ふき|メールを 送り|名前を 書き|荷物を 運び','pdx|cmj']
+ ],
+ school: [
+  ['時刻＋から','開始時刻には「から」を使います。「まで」は終わる時刻や期限を表します。','テストは ９時からです。','から','まで|を','始まる時刻を伝えます。%□です。','テストは ９時|発表は ２時|授業は １０時|面談は ４時|説明会は １時','irodori|marugoto'],
+  ['名詞＋は＋いつまでですか','提出の期限を聞くときは「いつまで」を使います。「いつから」は始まる時期を聞きます。','レポートは いつまでですか。','いつまで','いつから|どこ','締切を聞きます。%は □ですか。','宿題（しゅくだい）|レポート|もうしこみ|アンケート|登録（とうろく）','irodori|cmj']
+ ],
+ intro: [
+  ['名詞＋は＋名詞＋です','「は」で話題を示し、文の終わりに「です」を付けます。話題の「は」は「わ」と読みます。','わたしは リンです。','です','を|に','自己紹介をします。わたしは %□。','リン|ミラ|サム|ニナ|ルイ','utsa|marugoto|monash'],
+  ['場所＋から＋来ました','出発地や出身地を表す語の後に「から」を置きます。「まで」は到着点・範囲の終点を表します。','ダナンから 来ました。','から','まで|を','出身地を言います。%□ 来ました。','ダナン|バンコク|ジャカルタ|マニラ|リマ','utsa|irodori']
+ ],
+ time: [
+  ['名詞＋は＋何時ですか','時刻を聞く疑問語は「なんじ」です。「なんにち」は日付、「なんようび」は曜日を聞きます。','しゅっぱつは なんじですか。','なんじ','なんにち|なんようび','今日の時刻を聞きます。%は □ですか。','しゅっぱつ|集合（しゅうごう）|受付（うけつけ）|昼休み（ひるやすみ）|開店（かいてん）','utsa|marugoto'],
+  ['時刻＋に＋動詞','行動をする具体的な時刻には「に」を付けます。「８時まで」は期限を表します。','８時に 起きます。','に','を|が','何時にするか言います。%□','８時~起きます。|７時~出ます。|３時~会います。|９時~寝ます。|６時~帰ります。','utsa|cmj']
+ ],
+ signs: [
+  ['場所＋に＋名詞＋が＋あります','物や施設がある場所に「に」、あるものに「が」を付けます。','２階に 受付が あります。','が','を|へ','初めて設備の場所を案内します。%□ あります。','２階に 受付（うけつけ）|１階に 売り場（うりば）|右に 出口（でぐち）|左に 階段（かいだん）|奥に トイレ','utsa|tsunahiro'],
+  ['名詞＋は＋名詞＋です','掲示にある情報を文で伝えるときは、話題の後に「は」、文末に「です」を置きます。','お休みは 火曜日です。','です','を|に','表示を文で説明します。%□。','お休みは 火曜日|入口は 右|出口は 左|受付は ２階|開店は １０時','irodori|tsunahiro']
+ ],
+ kana: [
+  ['これ＋は＋名詞＋です','手元の物を示す「これ」を話題にして、その名前を「です」の前に置きます。','これは みずです。','は','を|に','見せながら名前を言います。これ□ %です。','みず|すし|かさ|バス|パン','utsa|monash'],
+  ['名詞＋の＋名詞','「の」の前の語が後ろの語を説明します。「バスの え」は、バスが描いてある絵です。','バスの えです。','の','を|に','何の絵か言います。%□ えです。','バス|ねこ|いぬ|くるま|パン','marugoto|monash']
+ ]
+};
+const drillLabels = {
+ ja:['文法','空欄に合う語を選びましょう。','語を並べて文を作りましょう。','場面に合う文を声に出すか、書きましょう。','参考教材','発展練習のモデル・例文を改作','実践課題'],
+ en:['Grammar','Choose the word that fills the blank.','Put the parts in order.','Say or write the sentence for the situation.','References','Adapted exercise model and examples','Role-play'],
+ vi:['Ngữ pháp','Chọn từ điền vào chỗ trống.','Sắp xếp các phần thành câu.','Nói hoặc viết câu phù hợp với tình huống.','Tài liệu tham khảo','Mẫu bài tập và ví dụ đã điều chỉnh','Thực hành'],
+ th:['ไวยากรณ์','เลือกคำเติมในช่องว่าง','เรียงส่วนต่าง ๆ ให้เป็นประโยค','พูดหรือเขียนประโยคที่เหมาะกับสถานการณ์','แหล่งอ้างอิง','ดัดแปลงรูปแบบและตัวอย่าง','ฝึกปฏิบัติ'],
+ id:['Tata bahasa','Pilih kata yang mengisi bagian kosong.','Susun bagian menjadi kalimat.','Ucapkan atau tulis kalimat sesuai situasi.','Referensi','Model latihan dan contoh yang diadaptasi','Praktik'],
+ ms:['Tatabahasa','Pilih kata untuk mengisi tempat kosong.','Susun bahagian menjadi ayat.','Sebut atau tulis ayat mengikut situasi.','Rujukan','Model latihan dan contoh yang diolah','Latihan amali'],
+ es:['Gramática','Elige la palabra que completa el hueco.','Ordena las partes para formar la frase.','Di o escribe la frase adecuada para la situación.','Referencias','Modelo de ejercicio y ejemplos adaptados','Práctica']
+};
 function timeParts(minutes) {
- const first = Math.round(minutes*.15);
- const second = Math.round(minutes*.3);
- const third = Math.round(minutes*.25);
- return [first,second,third,minutes-first-second-third];
+ if (minutes < 20) return [1,2,minutes-4,1];
+ const review = Math.round(minutes*.1);
+ const grammar = Math.round(minutes*.22);
+ const exercises = Math.round(minutes*.5);
+ return [review,grammar,exercises,minutes-review-grammar-exercises];
 }
-function renderTopic(host,key,phase,practice,t) {
- const [name,goal,a,b,c,help,clueOne,clueTwo] = topics[key];
+function exerciseCount(minutes) {
+ if (minutes < 25) return 10;
+ if (minutes < 45) return 14;
+ if (minutes < 75) return 20;
+ return 26;
+}
+function selectExercises(keys,phase,reading,minutes) {
+ const records = keys.flatMap(key => grammarBank[key]);
+ const ordered = phase === 1 ? [...records].reverse() : records;
+ const target = exerciseCount(minutes);
+ const exercises = [];
+ const formats = phase === 0 || reading === '0' ? [0,1,2] : [1,0,2];
+ const quotas = target === 10 ? [10,0,0] : target === 14 ? [10,4,0] : target === 20 ? [10,10,0] : [10,10,6];
+ for (const [position,format] of formats.entries()) {
+  let remaining = quotas[position];
+  if (!remaining) continue;
+  stage:
+  for (let row = 0; row < 5; row++) {
+   for (const record of ordered) {
+    const scenario = split(record[6])[(row + phase) % 5];
+    const [word,tail] = scenario.split('~');
+    const template = record[5].replaceAll('%',word)+(tail ?? '');
+    const [before,after] = template.split('□');
+    const answer = before+record[3]+after;
+    const contextEnd = before.lastIndexOf('。')+1;
+    const context = before.slice(0,contextEnd);
+    const front = before.slice(contextEnd).trim();
+    const choices = split(record[4]);
+    choices.splice(exercises.length % 3,0,record[3]);
+    const pieces = [front,record[3],after.trim()].filter(Boolean);
+    const scrambled = [...pieces.slice(1),pieces[0]].join(' ／ ');
+    const prompt = format === 0 ? template+'　【'+choices.join(' ／ ')+'】' :
+      format === 1 ? context+' '+scrambled :
+      context+' 「'+word+'」 → '+record[0];
+    exercises.push({record,format,prompt,answer:answer.slice(contextEnd)});
+    remaining--;
+    if (remaining === 0) break stage;
+   }
+  }
+ }
+ return exercises;
+}
+function renderMaterials(lesson,keys,phase,values,minutes,t) {
+ const labels = drillLabels[by('lang').value];
  const [goalLabel,use,,exercise,check] = split(t[18]);
- const clue = phase === 1 ? clueTwo : clueOne;
- const target = phase === 1 ? c : b;
- element('h3',name,host);
- element('p',goalLabel+' · '+goal,host);
- element('p',use+' · '+help,host);
- const examples = element('ul','',host);
- [a,b,c].forEach(sentence => element('li',sentence,examples).lang = 'ja');
- element('p',exercise+' · '+t[20],host);
- element('p',clue,host);
- const solution = element('details','',host);
+ const drills = selectExercises(keys,phase,values.reading,minutes);
+ const records = [...new Set(drills.map(item=>item.record))];
+ for (const key of keys) {
+  const [name,goal,a,b,c,help] = topics[key];
+  element('h3',name,lesson);
+  element('p',goalLabel+' · '+goal,lesson);
+  if (phase === 2) continue;
+  element('p',use+' · '+help,lesson);
+  const examples = element('ul','',lesson);
+  [a,b,c].forEach(sentence => element('li',sentence,examples).lang = 'ja');
+ }
+ element('h3',labels[0],lesson);
+ for (const [name,explanation,example] of records) {
+  element('h4',name,lesson).lang = 'ja';
+  element('p',explanation,lesson).lang = 'ja';
+  element('p',example,lesson).lang = 'ja';
+ }
+ element('h3',exercise+' ('+drills.length+')',lesson);
+ const questions = element('ol','',lesson);
+ drills.forEach(({format,prompt}) => {
+  const question = element('li','',questions);
+  element('span',labels[format+1]+' ',question);
+  element('span',prompt,question).lang='ja';
+ });
+ const solution = element('details','',lesson);
  element('summary',check,solution);
- element('p',target,solution);
- element('p',split(t[21])[practice],solution);
+ const answers = element('ol','',solution);
+ drills.forEach(({record,answer})=>element('li',answer+' — '+record[1],answers).lang='ja');
+ const practice = element('aside','',lesson);
+ element('strong',labels[6],practice);
+ element('p',topics[keys[0]][1],practice).lang='ja';
+ element('p',split(t[21])[values.practice],practice);
+ if (minutes >= 45) {
+  for (const [, ,example] of records.slice(0,minutes >= 75 ? 3 : 2)) {
+   element('p',labels[3]+' 「'+example+'」→ '+(by('lang').value === 'ja' ? '名詞や時刻を一つ変えて、同じ文型で言い直しましょう。' : 'Change one detail and use the same pattern again.'),practice);
+  }
+ }
+ const references = element('details','',lesson);
+ element('summary',labels[4],references);
+ const sourceList = element('ul','',references);
+ for (const id of new Set(records.flatMap(record=>split(record[7])))) {
+  const [name,url,license] = sources[id];
+  const item = element('li','',sourceList);
+  element('a',name,item).href=url;
+  if (license) element('a',' · CC BY 4.0 · '+labels[5],item).href=license;
+ }
 }
 function renderPlan(values) {
  const t = translation();
@@ -138,16 +272,7 @@ function renderPlan(values) {
   const timing = element('ul','',lesson);
   const time = timeParts(result.minutes);
   split(t[19]).forEach((step,i)=> element('li',time[i]+' '+min+' · '+step,timing));
-  if (key) renderTopic(lesson,key,phase,values.practice,t);
-  else {
-   const review = element('ol','',lesson);
-   keys.forEach(topic=>element('li',topics[topic][0]+' · '+topics[topic][6],review));
-   const solutions = element('details','',lesson);
-   element('summary',split(t[18])[4],solutions);
-   const list = element('ol','',solutions);
-   keys.forEach(topic=>element('li',topics[topic][3],list));
-   element('p',split(t[21])[values.practice],solutions);
-  }
+  renderMaterials(lesson,key ? [key] : keys,phase,values,result.minutes,t);
  });
  plan.focus();
 }
