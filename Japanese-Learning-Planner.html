@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Japanese Learning Planner</title>
+<style>
+:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
+</style>
+<header><div><label for="lang">Language / 言語</label><select id="lang"><option value="ja">日本語</option><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Indonesia</option><option value="ms">Melayu</option><option value="es">Español</option></select><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
+<main><form id="form"><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
+<script>
+'use strict';
+const by = id => document.getElementById(id);
+const i18n = {
+ja:['質問に答えて、先生と共有できる学習計画と各回の教材を作ります。','学習目的','最初に練習したい場面','かなを読めますか？','短い会話ができますか？','週の学習回数','1回の分数','期限（任意）','練習環境','計画と教材を作る','学習計画','共有用HTMLを保存','印刷','旅行|生活|仕事|留学|試験準備','目的に合わせる|外食|買い物|道を聞く|職場|学校','まだ|少し|できる','相手と練習|一人で録音|一人で音読','回|分|週|期限に合わせて省略した回','目標|使い方|時間割|練習|解答と達成確認','前回の復習／初回は例文を読む|例文を声に出す|問題を解く|実践と確認','ヒントに合う日本語を例文から選び、答えを見ずに言いましょう。','相手に返答してもらい、一往復続ける。|録音し、必要な情報が言えたか聞き直す。|例文を隠し、場面を想像して声に出す。','期限内に学習枠がありません。期限を延ばすか、週の回数を増やしてください。','導入|応用|まとめ'],
+en:['Answer the questions to create a study plan and lessons you can share with your teacher.','Study goal','First situation to practice','Can you read kana?','Can you have a short conversation?','Sessions per week','Minutes per session','Deadline (optional)','Practice setting','Create plan and lessons','Study plan','Save shareable HTML','Print','Travel|Daily life|Work|School|Exam preparation','Match my goal|Eating out|Shopping|Directions|Workplace|School','Not yet|A little|Yes','With a partner|Record yourself|Read aloud alone','sessions|minutes|weeks|sessions omitted to fit deadline','Goal|How to use|Schedule|Practice|Answers and check','Review (first session: read the examples)|Say the examples aloud|Do the exercise|Practice and check','Choose the Japanese example that fits the clue and say it before opening the answer.','Ask a partner to reply and continue for one exchange.|Record yourself and check whether you gave the needed information.|Hide the examples, imagine the situation and speak aloud.','There is no study slot before the deadline. Extend it or increase sessions per week.','Introduction|Application|Review'],
+vi:['Trả lời câu hỏi để tạo kế hoạch và bài học có thể chia sẻ với giáo viên.','Mục đích học','Tình huống muốn luyện trước','Bạn đọc được chữ kana không?','Bạn có thể nói chuyện ngắn bằng tiếng Nhật không?','Số buổi mỗi tuần','Số phút mỗi buổi','Hạn học (không bắt buộc)','Cách luyện tập','Tạo kế hoạch và bài học','Kế hoạch học','Lưu HTML để chia sẻ','In','Du lịch|Sinh hoạt|Công việc|Học tập|Ôn thi','Theo mục tiêu|Ăn ngoài|Mua sắm|Hỏi đường|Nơi làm việc|Trường học','Chưa|Một chút|Được','Luyện với người khác|Tự thu âm|Tự đọc thành tiếng','buổi|phút|tuần|buổi được lược bớt để kịp hạn','Mục tiêu|Cách dùng|Thời gian|Luyện tập|Đáp án và tự kiểm tra','Ôn lại (buổi đầu: đọc ví dụ)|Đọc ví dụ thành tiếng|Làm bài tập|Thực hành và kiểm tra','Chọn câu tiếng Nhật phù hợp với gợi ý và nói trước khi xem đáp án.','Nhờ bạn tập trả lời rồi tiếp tục hội thoại.|Thu âm và nghe lại để kiểm tra thông tin.|Che ví dụ, tưởng tượng tình huống và nói thành tiếng.','Không đủ thời gian cho một buổi. Hãy kéo dài hạn hoặc tăng số buổi mỗi tuần.','Giới thiệu|Vận dụng|Ôn tập'],
+th:['ตอบคำถามเพื่อสร้างแผนการเรียนและบทเรียนที่แชร์กับครูได้','เป้าหมายการเรียน','สถานการณ์ที่อยากฝึกก่อน','อ่านอักษรคานะได้ไหม','สนทนาสั้น ๆ ได้ไหม','จำนวนครั้งต่อสัปดาห์','นาทีต่อครั้ง','วันสิ้นสุด (ไม่บังคับ)','วิธีฝึก','สร้างแผนและบทเรียน','แผนการเรียน','บันทึก HTML เพื่อแชร์','พิมพ์','ท่องเที่ยว|ชีวิตประจำวัน|ทำงาน|เรียน|เตรียมสอบ','ตามเป้าหมาย|ร้านอาหาร|ซื้อของ|ถามทาง|ที่ทำงาน|โรงเรียน','ยังไม่ได้|ได้นิดหน่อย|ได้','ฝึกกับคู่สนทนา|อัดเสียงตัวเอง|อ่านออกเสียงคนเดียว','ครั้ง|นาที|สัปดาห์|ครั้งที่ตัดออกตามกำหนด','เป้าหมาย|วิธีใช้|เวลา|แบบฝึกหัด|คำตอบและการตรวจสอบ','ทบทวน (ครั้งแรกอ่านตัวอย่าง)|อ่านตัวอย่างออกเสียง|ทำแบบฝึกหัด|ฝึกและตรวจสอบ','เลือกประโยคญี่ปุ่นที่ตรงกับคำใบ้และพูดก่อนเปิดคำตอบ','ให้คู่ฝึกตอบแล้วสนทนาต่อ|อัดเสียงแล้วฟังว่าบอกข้อมูลครบไหม|ปิดตัวอย่าง นึกถึงสถานการณ์แล้วพูด','ไม่มีเวลาพอสำหรับหนึ่งครั้ง ลองขยายกำหนดหรือเพิ่มจำนวนครั้งต่อสัปดาห์','เบื้องต้น|นำไปใช้|ทบทวน'],
+id:['Jawab pertanyaan untuk membuat rencana belajar dan materi yang dapat dibagikan kepada guru.','Tujuan belajar','Situasi yang ingin dilatih dahulu','Bisa membaca kana?','Bisa bercakap singkat?','Sesi per minggu','Menit per sesi','Tenggat (opsional)','Cara berlatih','Buat rencana dan materi','Rencana belajar','Simpan HTML untuk dibagikan','Cetak','Wisata|Kehidupan sehari-hari|Kerja|Sekolah|Persiapan ujian','Sesuai tujuan|Makan di luar|Belanja|Tanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Bisa','Dengan teman|Rekam suara sendiri|Baca nyaring sendiri','sesi|menit|minggu|sesi yang dihapus agar sesuai tenggat','Tujuan|Cara memakai|Jadwal|Latihan|Jawaban dan cek','Ulangi (sesi pertama: baca contoh)|Ucapkan contoh|Kerjakan latihan|Praktik dan cek','Pilih contoh bahasa Jepang yang cocok dengan petunjuk dan ucapkan sebelum melihat jawaban.','Minta teman menjawab, lalu lanjutkan percakapan.|Rekam dan periksa apakah informasinya lengkap.|Tutup contoh, bayangkan situasinya lalu ucapkan.','Tidak ada waktu untuk satu sesi. Perpanjang tenggat atau tambah sesi per minggu.','Pengantar|Penerapan|Ulangan'],
+ms:['Jawab soalan untuk menjana pelan dan bahan pembelajaran yang boleh dikongsi dengan guru.','Tujuan belajar','Situasi untuk dilatih dahulu','Boleh membaca kana?','Boleh berbual ringkas?','Sesi seminggu','Minit setiap sesi','Tarikh akhir (pilihan)','Cara berlatih','Jana pelan dan bahan','Pelan pembelajaran','Simpan HTML untuk dikongsi','Cetak','Melancong|Kehidupan harian|Kerja|Sekolah|Persediaan peperiksaan','Mengikut tujuan|Makan di luar|Membeli-belah|Bertanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Boleh','Dengan pasangan|Rakam suara sendiri|Baca kuat secara sendiri','sesi|minit|minggu|sesi digugurkan untuk memenuhi tarikh akhir','Matlamat|Cara guna|Jadual|Latihan|Jawapan dan semakan','Ulang kaji (sesi pertama: baca contoh)|Sebut contoh|Buat latihan|Berlatih dan semak','Pilih ayat Jepun yang sepadan dengan petunjuk dan sebut sebelum melihat jawapan.','Minta pasangan menjawab, kemudian teruskan perbualan.|Rakam dan semak sama ada maklumat lengkap.|Tutup contoh, bayangkan situasi lalu bercakap.','Tiada masa untuk satu sesi. Lanjutkan tarikh akhir atau tambah sesi seminggu.','Pengenalan|Aplikasi|Ulang kaji'],
+es:['Responde para crear un plan y materiales que puedes compartir con tu profesor.','Objetivo','Primera situación para practicar','¿Puedes leer kana?','¿Puedes mantener una conversación breve?','Sesiones por semana','Minutos por sesión','Fecha límite (opcional)','Modo de práctica','Crear plan y materiales','Plan de estudio','Guardar HTML para compartir','Imprimir','Viaje|Vida diaria|Trabajo|Estudios|Preparación de examen','Según mi objetivo|Comer fuera|Compras|Pedir indicaciones|Trabajo|Escuela','Todavía no|Un poco|Sí','Con otra persona|Grabarme|Leer en voz alta a solas','sesiones|minutos|semanas|sesiones omitidas por la fecha límite','Objetivo|Uso|Horario|Práctica|Respuestas y comprobación','Repasa (primera sesión: lee los ejemplos)|Di los ejemplos en voz alta|Haz el ejercicio|Practica y comprueba','Escoge el ejemplo japonés que encaje con la pista y dilo antes de abrir la respuesta.','Pide una respuesta y continúa el diálogo.|Grábate y comprueba si diste la información necesaria.|Oculta los ejemplos, imagina la situación y habla en voz alta.','No hay tiempo para una sesión. Amplía el plazo o aumenta las sesiones semanales.','Introducción|Aplicación|Repaso']
+};
+const topics = {
+ food:['外食','料理を注文し、数を伝えられる','カレーを ひとつ おねがいします。','うどんを ふたつ おねがいします。','お水も おねがいします。','「品物＋を＋数＋お願いします」で注文します。「も」を使うと注文を足せます。','うどん・2','水を追加'],
+ shop:['買い物','値段を聞き、買う物を伝えられる','これは いくらですか。','これを ください。','カードは つかえますか。','商品を指して「これ」と言います。支払い方法を確認するときは「使えますか」と聞きます。','購入する','カード'],
+ route:['道案内','目的地の場所を聞き、方向を伝えられる','すみません、駅は どこですか。','まっすぐ いって ください。','右に まがって ください。','「場所＋は どこですか」で場所を聞きます。方向を示す語に注目します。','直進 ↑','右折 →'],
+ work:['職場','指示を聞き返し、作業の状態を報告できる','もう いちど おねがいします。','この さぎょうは おわりました。','つぎは なにを しますか。','指示が聞き取れないときは「もう一度」、終わったときは「終わりました」と言います。','作業完了','次の指示'],
+ school:['学校','授業の開始時刻や提出日を確認できる','じゅぎょうは なんじからですか。','しゅくだいは いつまでですか。','きょうしつは どこですか。','開始は「何時から」、期限は「いつまで」、場所は「どこ」を使います。','提出期限','教室の場所'],
+ intro:['自己紹介','自分の名前や出身を伝えられる','はじめまして。わたしは マイです。','ベトナムから きました。','よろしく おねがいします。','「わたしは〜です」で名前、「〜から来ました」で出身を伝えます。','出身','自己紹介の結び'],
+ time:['時刻','時刻や曜日を確認できる','いま なんじですか。','ごご さんじです。','きょうは げつようびです。','「午後三時」は15時です。「何時」は時刻を聞くときに使います。','15:00','月曜日'],
+ signs:['表示','身近な案内表示を見分けられる','入口（いりぐち）','出口（でぐち）','休み（やすみ）','「入口」は入る所、「出口」は出る所です。表示では短い語がよく使われます。','出る所 →','営業していない日'],
+ kana:['かな','生活場面の短い語を三つ読める','みず','すし','バス','「みず」「すし」はひらがな、「バス」はカタカナです。語を見ながら一文字ずつ声に出します。','🍣','🚌']
+};
+const goalTopics = [
+ ['food','route','shop','signs'],['shop','food','route','signs','time'],
+ ['work','intro','time','signs','route'],['school','intro','time','route','signs'],
+ ['kana','time','signs','shop','school']
+];
+const priorityTopics = ['', 'food','shop','route','work','school'];
+const labels = ['goal','priority','reading','speaking','rate','minutes','deadline','practice'];
+const defaults = {goal:'0',priority:'0',reading:'0',speaking:'0',rate:'3',minutes:'30',deadline:'',practice:'1'};
+const split = value => value.split('|');
+const translation = () => i18n[by('lang').value];
+function element(tag, value, parent) {
+ const item = document.createElement(tag);
+ item.textContent = value;
+ parent.append(item);
+ return item;
+}
+function renderForm(values) {
+ const t = translation();
+ document.documentElement.lang = by('lang').value;
+ by('intro').textContent = t[0];
+ by('generate').textContent = t[9];
+ by('share').textContent = t[11];
+ by('print').textContent = t[12];
+ const options = {goal:t[13],priority:t[14],reading:t[15],speaking:t[15],practice:t[16]};
+ by('fields').replaceChildren();
+ labels.forEach((key,index) => {
+  const label = element('label',t[index+1],by('fields'));
+  const input = element(options[key] ? 'select' : 'input','',label);
+  input.id = key;
+  if (options[key]) {
+   split(options[key]).forEach((option,i) => {element('option',option,input).value = i;});
+  } else if (key === 'deadline') {
+   input.type = 'date';
+   input.min = today();
+  } else {
+   input.type = 'number';
+   input.required = true;
+   input.min = key === 'rate' ? 1 : 10;
+   input.max = key === 'rate' ? 7 : 120;
+  }
+  input.value = values[key];
+ });
+}
+function today() {
+ const now = new Date();
+ return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+function answers() {
+ return Object.fromEntries(labels.map(key => [key,by(key).value]));
+}
+function build(values, start) {
+ const chosen = [...new Set([priorityTopics[values.priority],...goalTopics[values.goal]].filter(Boolean))];
+ const foundation = [];
+ if (values.reading === '0' && !chosen.includes('kana')) foundation.push({key:'kana',phase:0});
+ if (values.speaking === '0' && !chosen.includes('intro')) foundation.push({key:'intro',phase:0});
+ const desired = [{key:chosen[0],phase:0},...foundation,...chosen.slice(1).map(key=>({key,phase:0})),...chosen.map(key=>({key,phase:1}))];
+ const rate = Number(values.rate);
+ const days = values.deadline ? Math.round((Date.parse(values.deadline)-Date.parse(start))/86400000)+1 : Infinity;
+ const limit = Math.max(0,Math.floor(days*rate/7));
+ const fullCount = desired.length+1;
+ const count = Math.min(fullCount,limit);
+ const lessons = desired.slice(0,count < 2 ? count : count-1);
+ if (count >= 2) lessons.push({keys:[...new Set(lessons.map(({key})=>key))],phase:2});
+ return {lessons,omitted:fullCount-count,weeks:Math.ceil(count/rate),minutes:Number(values.minutes)};
+}
+function timeParts(minutes) {
+ const first = Math.round(minutes*.15);
+ const second = Math.round(minutes*.3);
+ const third = Math.round(minutes*.25);
+ return [first,second,third,minutes-first-second-third];
+}
+function renderTopic(host,key,phase,practice,t) {
+ const [name,goal,a,b,c,help,clueOne,clueTwo] = topics[key];
+ const [goalLabel,use,,exercise,check] = split(t[18]);
+ const clue = phase === 1 ? clueTwo : clueOne;
+ const target = phase === 1 ? c : b;
+ element('h3',name,host);
+ element('p',goalLabel+' · '+goal,host);
+ element('p',use+' · '+help,host);
+ const examples = element('ul','',host);
+ [a,b,c].forEach(sentence => element('li',sentence,examples).lang = 'ja');
+ element('p',exercise+' · '+t[20],host);
+ element('p',clue,host);
+ const solution = element('details','',host);
+ element('summary',check,solution);
+ element('p',target,solution);
+ element('p',split(t[21])[practice],solution);
+}
+function renderPlan(values) {
+ const t = translation();
+ const result = build(values,today());
+ const [session,min,week,omitted] = split(t[17]);
+ const plan = by('plan');
+ plan.replaceChildren();
+ plan.hidden = !result.lessons.length;
+ by('actions').hidden = plan.hidden;
+ by('status').textContent = plan.hidden ? t[22] : '';
+ if (plan.hidden) return;
+ element('h2',t[10],plan);
+ element('aside',split(t[13])[values.goal]+' · '+result.lessons.length+' '+session+' · '+result.weeks+' '+week+' · '+result.lessons.length*result.minutes+' '+min,plan);
+ if (result.omitted) element('p',result.omitted+' '+omitted,plan);
+ result.lessons.forEach(({key,keys,phase},index) => {
+  const lesson = element('details','',plan);
+  const title = (index+1)+' / '+result.lessons.length+' · '+split(t[23])[phase]+(key ? ' · '+topics[key][0] : '');
+  element('summary',title,lesson);
+  element('h3',split(t[18])[2],lesson);
+  const timing = element('ul','',lesson);
+  const time = timeParts(result.minutes);
+  split(t[19]).forEach((step,i)=> element('li',time[i]+' '+min+' · '+step,timing));
+  if (key) renderTopic(lesson,key,phase,values.practice,t);
+  else {
+   const review = element('ol','',lesson);
+   keys.forEach(topic=>element('li',topics[topic][0]+' · '+topics[topic][6],review));
+   const solutions = element('details','',lesson);
+   element('summary',split(t[18])[4],solutions);
+   const list = element('ol','',solutions);
+   keys.forEach(topic=>element('li',topics[topic][3],list));
+   element('p',split(t[21])[values.practice],solutions);
+  }
+ });
+ plan.focus();
+}
+function printWithLessons() {
+ const closed = [...document.querySelectorAll('#plan details:not([open])')];
+ closed.forEach(item=>item.open=true);
+ window.print();
+ closed.forEach(item=>item.open=false);
+}
+by('lang').addEventListener('change',() => {
+ const values = answers();
+ const generated = !by('plan').hidden || by('status').textContent;
+ renderForm(values);
+ if (generated && by('form').checkValidity()) renderPlan(values);
+});
+by('form').addEventListener('submit',event=>{event.preventDefault();renderPlan(answers());});
+by('share').addEventListener('click',() => {
+ const shared = document.implementation.createHTMLDocument(by('plan').querySelector('h2').textContent);
+ shared.documentElement.lang = document.documentElement.lang;
+ const meta = shared.createElement('meta');
+ meta.setAttribute('charset','utf-8');
+ shared.head.prepend(meta);
+ const viewport = shared.createElement('meta');
+ viewport.name = 'viewport';
+ viewport.content = 'width=device-width, initial-scale=1';
+ shared.head.append(viewport,document.querySelector('style').cloneNode(true));
+ const main = shared.createElement('main');
+ const copy = by('plan').cloneNode(true);
+ copy.removeAttribute('tabindex');
+ main.append(copy);
+ shared.body.append(main);
+ // Open the lesson text for printing while leaving answer keys collapsible.
+ for (const lesson of copy.querySelectorAll(':scope > details')) lesson.open = true;
+ const blob = new Blob(['<!doctype html>',shared.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = 'Japanese-Study-Plan.html';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),10000);
+});
+by('print').addEventListener('click',printWithLessons);
+renderForm(defaults);
+</script>
+</html>
