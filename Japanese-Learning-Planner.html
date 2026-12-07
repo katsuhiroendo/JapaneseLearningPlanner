@@ -660,13 +660,13 @@ function installCardControls(root) {
 }
 
 const boardLabels = {
- ja:['ホワイトボードを開く','閉じる','入力・メモ（日本語）','音声入力','音声入力を停止','翻訳先','翻訳','外部翻訳で開く','翻訳中…','日本語のメモを入力してください。','音声入力を使えません。マイクの許可やブラウザーを確認してください。','翻訳を表示できません。外部翻訳を使えます。'],
- en:['Open whiteboard','Close','Type notes in Japanese','Dictate','Stop dictation','Translate into','Translate','Open external translator','Translating…','Enter Japanese notes first.','Dictation unavailable. Check microphone permissions or your browser.','Translation unavailable. You can use the external translator.'],
- vi:['Mở bảng trắng','Đóng','Nhập ghi chú tiếng Nhật','Nhập bằng giọng nói','Dừng nhập giọng nói','Dịch sang','Dịch','Mở công cụ dịch ngoài','Đang dịch…','Hãy nhập ghi chú tiếng Nhật.','Không thể nhập giọng nói. Hãy kiểm tra quyền micrô hoặc trình duyệt.','Không thể dịch tại đây. Có thể mở công cụ dịch ngoài.'],
- th:['เปิดไวท์บอร์ด','ปิด','พิมพ์บันทึกภาษาญี่ปุ่น','ป้อนด้วยเสียง','หยุดป้อนด้วยเสียง','แปลเป็น','แปล','เปิดเครื่องมือแปลภายนอก','กำลังแปล…','กรุณาพิมพ์บันทึกภาษาญี่ปุ่น','ใช้เสียงไม่ได้ โปรดตรวจสิทธิ์ไมโครโฟนหรือเบราว์เซอร์','แปลที่นี่ไม่ได้ สามารถใช้เครื่องมือแปลภายนอกได้'],
- id:['Buka papan tulis','Tutup','Ketik catatan bahasa Jepang','Dikte','Hentikan dikte','Terjemahkan ke','Terjemahkan','Buka penerjemah eksternal','Menerjemahkan…','Masukkan catatan bahasa Jepang.','Dikte tidak tersedia. Periksa izin mikrofon atau peramban.','Terjemahan tidak tersedia. Gunakan penerjemah eksternal.'],
- ms:['Buka papan putih','Tutup','Taip nota dalam bahasa Jepun','Imlak','Hentikan imlak','Terjemah ke','Terjemah','Buka penterjemah luaran','Sedang menterjemah…','Masukkan nota bahasa Jepun.','Imlak tidak tersedia. Semak kebenaran mikrofon atau pelayar.','Terjemahan tidak tersedia. Gunakan penterjemah luaran.'],
- es:['Abrir pizarra','Cerrar','Escribe notas en japonés','Dictar','Detener dictado','Traducir a','Traducir','Abrir traductor externo','Traduciendo…','Escribe primero unas notas en japonés.','Dictado no disponible. Comprueba los permisos del micrófono o el navegador.','Traducción no disponible. Puedes abrir el traductor externo.']
+ ja:['ホワイトボードを開く','閉じる','入力・メモ（日本語）','翻訳先','翻訳','外部翻訳で開く','翻訳中…','日本語のメモを入力してください。','翻訳を表示できません。外部翻訳を使えます。'],
+ en:['Open whiteboard','Close','Type notes in Japanese','Translate into','Translate','Open external translator','Translating…','Enter Japanese notes first.','Translation unavailable. You can use the external translator.'],
+ vi:['Mở bảng trắng','Đóng','Nhập ghi chú tiếng Nhật','Dịch sang','Dịch','Mở công cụ dịch ngoài','Đang dịch…','Hãy nhập ghi chú tiếng Nhật.','Không thể dịch tại đây. Có thể mở công cụ dịch ngoài.'],
+ th:['เปิดไวท์บอร์ด','ปิด','พิมพ์บันทึกภาษาญี่ปุ่น','แปลเป็น','แปล','เปิดเครื่องมือแปลภายนอก','กำลังแปล…','กรุณาพิมพ์บันทึกภาษาญี่ปุ่น','แปลที่นี่ไม่ได้ สามารถใช้เครื่องมือแปลภายนอกได้'],
+ id:['Buka papan tulis','Tutup','Ketik catatan bahasa Jepang','Terjemahkan ke','Terjemahkan','Buka penerjemah eksternal','Menerjemahkan…','Masukkan catatan bahasa Jepang.','Terjemahan tidak tersedia. Gunakan penerjemah eksternal.'],
+ ms:['Buka papan putih','Tutup','Taip nota dalam bahasa Jepun','Terjemah ke','Terjemah','Buka penterjemah luaran','Sedang menterjemah…','Masukkan nota bahasa Jepun.','Terjemahan tidak tersedia. Gunakan penterjemah luaran.'],
+ es:['Abrir pizarra','Cerrar','Escribe notas en japonés','Traducir a','Traducir','Abrir traductor externo','Traduciendo…','Escribe primero unas notas en japonés.','Traducción no disponible. Puedes abrir el traductor externo.']
 };
 
 const boardReadingLabels = {
@@ -734,12 +734,6 @@ function createWhiteboard(host,drills,lang,render) {
  const tools=element('div','',work);
  tools.className='board-bar';
  button('marker',markerLabels[lang],tools);
- const speech=button('speech','',tools);
- element('span',labels[3],speech).className='speech-start';
- const stop=element('span',labels[4],speech);
- stop.className='speech-stop';
- stop.hidden=true;
- speech.setAttribute('aria-pressed','false');
  const notes=element('div','',work);
  element('div',labels[2],notes).className='board-notes-caption';
  const writing=element('div','',notes);
@@ -755,7 +749,7 @@ function createWhiteboard(host,drills,lang,render) {
  input.rows=1;
  input.className='board-notes';
  input.setAttribute('aria-label',labels[2]);
- const target=element('label',labels[5],tools);
+ const target=element('label',labels[3],tools);
  const select=element('select','',target);
  languages.forEach(([code,name])=>{
   const option=element('option',code==='ja' ? 'にほんご' : name,select);
@@ -763,7 +757,7 @@ function createWhiteboard(host,drills,lang,render) {
   option.selected=code===lang;
   option.defaultSelected=code===lang;
  });
- const translate=button('translate',labels[6],tools);
+ const translate=button('translate',labels[4],tools);
  const romaji=element('div','',row);
  romaji.className='board-result board-romaji';
  romaji.hidden=true;
@@ -775,7 +769,7 @@ function createWhiteboard(host,drills,lang,render) {
  translated.hidden=true;
  element('strong',translationLabel,translated).className='board-result-label';
  element('output','',translated);
- const fallback=element('a',labels[7],row);
+ const fallback=element('a',labels[5],row);
  fallback.className='board-fallback';
  fallback.target='_blank';
  fallback.rel='noopener noreferrer';
@@ -800,7 +794,7 @@ function createWhiteboard(host,drills,lang,render) {
  const status=element('div','',work);
  status.className='board-status';
  status.setAttribute('role','status');
- for (const [key,index] of [['busy',8],['empty',9],['speechError',10],['translationError',11]]) {
+ for (const [key,index] of [['busy',6],['empty',7],['translationError',8]]) {
   const message=element('span',labels[index],status);
   message.dataset.boardMessage=key;
   message.hidden=true;
@@ -937,7 +931,6 @@ function installWhiteboards(root,storage) {
    return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null};
   });
   let current=0;
-  let recognition;
   let version=0;
   function status(key='') {
    messages.forEach(node=>node.hidden=node.dataset.boardMessage!==key);
@@ -1021,17 +1014,8 @@ function installWhiteboards(root,storage) {
     field.setSelectionRange(caret,caret);
    }
   }
-  function stopSpeech(abort=true) {
-   const active=recognition;
-   recognition=undefined;
-   if(active && abort) active.abort();
-   button('speech').querySelector('.speech-start').hidden=false;
-   button('speech').querySelector('.speech-stop').hidden=true;
-   button('speech').setAttribute('aria-pressed','false');
-  }
   function navigate(index) {
    if(index<0 || index>=questions.length) return;
-   stopSpeech();
    questions[current].hidden=true;
    questions[current].querySelector('details').open=false;
    if(index!==current) marking.clearInputs();
@@ -1047,34 +1031,6 @@ function installWhiteboards(root,storage) {
    board.querySelector('.board-counter').textContent=(current+1)+' / '+questions.length;
    button('previous').disabled=current===0;
    button('next').disabled=current===questions.length-1;
-  }
-  function dictation() {
-   if(recognition) {stopSpeech();return;}
-   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-   if(!Speech) {status('speechError');return;}
-   const active=new Speech();
-   recognition=active;
-   active.lang='ja-JP';
-   active.continuous=false;
-   active.onresult=event=>{
-    if(recognition!==active) return;
-    const text=Array.from(event.results).slice(event.resultIndex).map(result=>result[0].transcript).join('');
-    const lines=sourceLines();
-    if(!lines.at(-1)) lines.pop();
-    updateNotes([...lines,...text.split(/\r?\n/)]);
-   };
-   active.onerror=()=>{if(recognition===active) {stopSpeech();status('speechError');}};
-   active.onend=()=>{if(recognition===active) stopSpeech(false);};
-   try {
-    active.start();
-    status();
-    button('speech').querySelector('.speech-start').hidden=true;
-    button('speech').querySelector('.speech-stop').hidden=false;
-    button('speech').setAttribute('aria-pressed','true');
-   } catch {
-    stopSpeech();
-    status('speechError');
-   }
   }
   async function translate() {
    resetTranslationRequest();
@@ -1175,13 +1131,12 @@ function installWhiteboards(root,storage) {
    saveCurrent();
   });
   target.addEventListener('change',resetTranslationRequest);
-  board.addEventListener('close',()=>{stopSpeech();resetTranslationRequest();});
+  board.addEventListener('close',resetTranslationRequest);
   return {
    open() { if(!board.open) {board.showModal();navigate(current);editor(rows()[0]).focus();} },
    close() {board.close();},
    next() {navigate(current+1);},
    previous() {navigate(current-1);},
-   speech:dictation,
    marker:marking.apply,
    translate
   };
