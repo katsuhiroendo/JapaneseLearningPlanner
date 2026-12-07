@@ -267,6 +267,16 @@ aside>strong{color:var(--ok)}
 .board-zoom .board-icon{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:.3rem .45rem}
 .board-zoom .board-icon svg{width:18px;height:18px}
 .board-bar .board-icon[hidden]{display:none}
+/* Teacher camera (§ 7 先生カメラ): a menu that sends commands to the Mac app "JLP Teacher Overlay". */
+.board-camera-panel{position:absolute;top:calc(100% + .35rem);inset-inline-end:1rem;z-index:5;width:min(25rem,calc(100vw - 2rem));padding:.8rem .9rem;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 48px rgba(15,23,42,.22);display:grid;gap:.55rem}
+.board-camera-panel[hidden]{display:none}
+.board-camera-row{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.board-camera-row>strong{min-width:4.5rem;font-size:.85rem;color:var(--muted)}
+.board-camera-panel button{padding:.3rem .6rem!important;font-size:.88rem}
+.board-camera-panel button[data-command="show"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.board-camera-status{margin:0;min-height:1.2em;font-size:.85rem;color:var(--text)}
+.board-camera-help{margin:0;font-size:.8rem;color:var(--muted)}
+@media print{.board-camera,.board-camera-panel{display:none!important}}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
 .board-bar .board-ink[data-ink=blue]{background:#a9d4ff}
@@ -1709,6 +1719,25 @@ const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ'
 const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで変更、ダブルクリックで元に戻す）',en:'Notes height (drag or use the arrow keys; double-click to reset)',vi:'Chiều cao ô ghi chú (kéo hoặc dùng phím mũi tên; nhấp đúp để đặt lại)',th:'ความสูงช่องบันทึก (ลากหรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อรีเซ็ต)',id:'Tinggi kotak catatan (seret atau pakai tombol panah; klik dua kali untuk mengatur ulang)',ms:'Ketinggian kotak nota (seret atau guna kekunci anak panah; klik dua kali untuk set semula)',es:'Altura de las notas (arrastra o usa las flechas; doble clic para restablecer)'};
 const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
 const cardToggleLabels={ja:['カードを隠す','カードを表示'],en:['Hide card','Show card'],vi:['Ẩn thẻ','Hiện thẻ'],th:['ซ่อนการ์ด','แสดงการ์ด'],id:['Sembunyikan kartu','Tampilkan kartu'],ms:['Sembunyikan kad','Tunjukkan kad'],es:['Ocultar tarjeta','Mostrar tarjeta']};
+// Teacher camera (§ 7 先生カメラ): the whiteboard cannot see whether the Mac app received a command, so the status
+// only ever says what was sent, never that the camera is on.
+const cameraLabels={
+ ja:{title:'先生カメラ（Mac アプリ JLP Teacher Overlay）',show:'表示',hide:'隠す',shape:'形',person:'人物のみ',circle:'円',square:'四角',rounded:'角丸',size:'大きさ',smaller:'小さく',larger:'大きく',position:'位置',topLeft:'左上',topRight:'右上',bottomLeft:'左下',bottomRight:'右下',mirror:'左右反転',settings:'設定…',sent:'「{c}」を Mac アプリに送りました。ブラウザーからは届いたか確かめられません。変わらないときは、アプリがインストールされ起動しているか確認してください。',help:'映像は先生の Mac の中だけで処理されます。生徒に見せるには、画面共有で「画面全体（ディスプレイ）」を選んでください。ウィンドウだけの共有では先生の映像は映りません。'},
+ en:{title:'Teacher camera (Mac app JLP Teacher Overlay)',show:'Show',hide:'Hide',shape:'Shape',person:'Person only',circle:'Circle',square:'Square',rounded:'Rounded',size:'Size',smaller:'Smaller',larger:'Larger',position:'Position',topLeft:'Top left',topRight:'Top right',bottomLeft:'Bottom left',bottomRight:'Bottom right',mirror:'Mirror',settings:'Settings…',sent:'Sent “{c}” to the Mac app. The browser cannot tell whether it arrived. If nothing changes, check that the app is installed and running.',help:'The video is processed only on your Mac. To show it to the student, share your entire screen (display); sharing only a window does not include the teacher video.'},
+ vi:{title:'Camera giáo viên (ứng dụng Mac JLP Teacher Overlay)',show:'Hiện',hide:'Ẩn',shape:'Hình',person:'Chỉ người',circle:'Tròn',square:'Vuông',rounded:'Bo góc',size:'Cỡ',smaller:'Nhỏ hơn',larger:'Lớn hơn',position:'Vị trí',topLeft:'Trên trái',topRight:'Trên phải',bottomLeft:'Dưới trái',bottomRight:'Dưới phải',mirror:'Lật ngang',settings:'Cài đặt…',sent:'Đã gửi “{c}” tới ứng dụng Mac. Trình duyệt không biết lệnh đã đến hay chưa. Nếu không có gì thay đổi, hãy kiểm tra ứng dụng đã được cài và đang chạy.',help:'Video chỉ được xử lý trên máy Mac của bạn. Để học viên thấy, hãy chia sẻ toàn màn hình; chia sẻ một cửa sổ sẽ không có video giáo viên.'},
+ th:{title:'กล้องครู (แอป Mac JLP Teacher Overlay)',show:'แสดง',hide:'ซ่อน',shape:'รูปทรง',person:'เฉพาะคน',circle:'วงกลม',square:'สี่เหลี่ยม',rounded:'มุมมน',size:'ขนาด',smaller:'เล็กลง',larger:'ใหญ่ขึ้น',position:'ตำแหน่ง',topLeft:'บนซ้าย',topRight:'บนขวา',bottomLeft:'ล่างซ้าย',bottomRight:'ล่างขวา',mirror:'กลับซ้ายขวา',settings:'ตั้งค่า…',sent:'ส่ง “{c}” ไปยังแอป Mac แล้ว เบราว์เซอร์ตรวจไม่ได้ว่าถึงหรือไม่ หากไม่มีอะไรเปลี่ยน ให้ตรวจว่าติดตั้งและเปิดแอปแล้ว',help:'วิดีโอประมวลผลบน Mac ของคุณเท่านั้น หากต้องการให้นักเรียนเห็น ให้แชร์ทั้งหน้าจอ การแชร์เฉพาะหน้าต่างจะไม่มีวิดีโอครู'},
+ id:{title:'Kamera guru (aplikasi Mac JLP Teacher Overlay)',show:'Tampilkan',hide:'Sembunyikan',shape:'Bentuk',person:'Orang saja',circle:'Lingkaran',square:'Persegi',rounded:'Sudut bulat',size:'Ukuran',smaller:'Perkecil',larger:'Perbesar',position:'Posisi',topLeft:'Kiri atas',topRight:'Kanan atas',bottomLeft:'Kiri bawah',bottomRight:'Kanan bawah',mirror:'Cermin',settings:'Pengaturan…',sent:'“{c}” dikirim ke aplikasi Mac. Peramban tidak dapat memastikan perintah sampai. Jika tidak ada perubahan, periksa aplikasi sudah terpasang dan berjalan.',help:'Video hanya diproses di Mac Anda. Agar terlihat oleh murid, bagikan seluruh layar; berbagi satu jendela saja tidak menyertakan video guru.'},
+ ms:{title:'Kamera guru (aplikasi Mac JLP Teacher Overlay)',show:'Tunjuk',hide:'Sembunyi',shape:'Bentuk',person:'Orang sahaja',circle:'Bulatan',square:'Segi empat',rounded:'Bucu bulat',size:'Saiz',smaller:'Kecilkan',larger:'Besarkan',position:'Kedudukan',topLeft:'Kiri atas',topRight:'Kanan atas',bottomLeft:'Kiri bawah',bottomRight:'Kanan bawah',mirror:'Cermin',settings:'Tetapan…',sent:'“{c}” dihantar ke aplikasi Mac. Pelayar tidak dapat memastikan ia sampai. Jika tiada perubahan, semak aplikasi telah dipasang dan sedang berjalan.',help:'Video diproses di Mac anda sahaja. Untuk ditunjukkan kepada pelajar, kongsi seluruh skrin; berkongsi satu tetingkap sahaja tidak termasuk video guru.'},
+ es:{title:'Cámara del profesor (app de Mac JLP Teacher Overlay)',show:'Mostrar',hide:'Ocultar',shape:'Forma',person:'Solo persona',circle:'Círculo',square:'Cuadrado',rounded:'Redondeado',size:'Tamaño',smaller:'Más pequeño',larger:'Más grande',position:'Posición',topLeft:'Arriba izq.',topRight:'Arriba der.',bottomLeft:'Abajo izq.',bottomRight:'Abajo der.',mirror:'Espejo',settings:'Ajustes…',sent:'Se envió «{c}» a la app de Mac. El navegador no puede comprobar si llegó. Si no cambia nada, comprueba que la app está instalada y abierta.',help:'El vídeo se procesa solo en tu Mac. Para que lo vea el alumno, comparte la pantalla completa; compartir solo una ventana no incluye el vídeo del profesor.'}
+};
+// The commands the menu sends (jlp-teacher-overlay://…), grouped in rows: [row label key, [[label key, command]…]].
+const cameraCommands=[
+ [null,[['show','show'],['hide','hide']]],
+ ['shape',[['person','shape?value=person'],['circle','shape?value=circle'],['square','shape?value=square'],['rounded','shape?value=rounded']]],
+ ['size',[['smaller','size?step=down'],['larger','size?step=up']]],
+ ['position',[['topLeft','position?corner=top-left'],['topRight','position?corner=top-right'],['bottomLeft','position?corner=bottom-left'],['bottomRight','position?corner=bottom-right']]],
+ [null,[['mirror','mirror?value=toggle'],['settings','settings']]]
+];
 const copyNotesLabels={ja:'ホワイトボードをコピー',en:'Copy whiteboard',vi:'Sao chép bảng trắng',th:'คัดลอกไวต์บอร์ด',id:'Salin papan tulis',ms:'Salin papan putih',es:'Copiar pizarra'};
 // The whiteboard bar shows icons (24×24, stroked like the full-screen arrows); each button's words stay in its
 // tooltip and for screen readers (§ 7).
@@ -1725,6 +1754,7 @@ const boardIcons={
  gaiji:'M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5 2 2 0 0 0 2 2h14M12 6.5v7M8.5 10h7',
  cardHide:'M4 4h16v7H4ZM8 19l4-4 4 4',
  cardShow:'M4 4h16v7H4ZM8 15l4 4 4-4',
+ camera:'M3 7.5h3.5L8 5h8l1.5 2.5H21V19H3ZM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
  zoomOut:'M5 12h14',
  zoomIn:'M5 12h14M12 5v14'
 };
@@ -1820,6 +1850,32 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  boardIcon(element('span','',cardToggle),'cardShow',cardToggleLabels[lang][1]);
  cardToggle.children[0].className='card-hide';
  cardToggle.children[1].className='card-show';
+ // Teacher camera: a teacher's tool like 外字, so it speaks the teacher's language (pageLang).
+ const cameraText=cameraLabels[pageLang] ?? cameraLabels.ja;
+ const camera=iconButton(button('camera','',bar),'camera',cameraText.title);
+ camera.classList.add('board-camera');
+ camera.setAttribute('aria-expanded','false');
+ camera.setAttribute('aria-haspopup','true');
+ const cameraPanel=element('div','',bar);
+ cameraPanel.className='board-camera-panel';
+ cameraPanel.hidden=true;
+ cameraPanel.setAttribute('role','group');
+ cameraPanel.setAttribute('aria-label',cameraText.title);
+ element('strong',cameraText.title,cameraPanel);
+ for(const [rowLabel,items] of cameraCommands) {
+  const row=element('div','',cameraPanel);
+  row.className='board-camera-row';
+  if(rowLabel) element('strong',cameraText[rowLabel],row);
+  for(const [key,command] of items) {
+   const control=button('cameraSend',cameraText[key],row);
+   control.dataset.command=command;
+  }
+ }
+ const cameraStatus=element('p','',cameraPanel);
+ cameraStatus.className='board-camera-status';
+ cameraStatus.setAttribute('role','status');
+ cameraStatus.dataset.sent=cameraText.sent;
+ element('p',cameraText.help,cameraPanel).className='board-camera-help';
  fullscreenContent(button('fullscreen','',bar),lang);
  // Close as an ✕; the word stays for screen readers and the tooltip.
  const closer=button('close','',bar);
@@ -2239,6 +2295,10 @@ function installWhiteboards(root,storage) {
   const target=board.querySelector('select');
   const messages=[...board.querySelectorAll('[data-board-message]')];
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
+  // The teacher camera app runs on a Mac and belongs to the planner itself: no button in shared or learner files.
+  const cameraPanel=board.querySelector('.board-camera-panel');
+  const onMac=/Mac/.test(board.ownerDocument.defaultView?.navigator?.platform ?? '');
+  if(!storage || !onMac) {button('camera')?.setAttribute('hidden','');cameraPanel?.setAttribute('hidden','');}
   const notesByQuestion=questions.map((question,index)=>{
    const saved=storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
    return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null,romaji:saved?.romaji ?? null};
@@ -2623,6 +2683,24 @@ function installWhiteboards(root,storage) {
    },
    close() { if(boardWindow?.board===board) returnBoard(); else board.close(); },
    fullscreen() {toggleFullscreen(board.ownerDocument);},
+   camera(control) {
+    if(!cameraPanel) return;
+    cameraPanel.hidden=!cameraPanel.hidden;
+    control.setAttribute('aria-expanded',String(!cameraPanel.hidden));
+   },
+   // Opens jlp-teacher-overlay://… through a link click (the page's own click, so the browser allows it). The
+   // browser asks once whether to open the app; the app asks the teacher before it turns the camera on.
+   cameraSend(control) {
+    const doc=board.ownerDocument;
+    const link=doc.createElement('a');
+    link.href='jlp-teacher-overlay://'+control.dataset.command;
+    link.hidden=true;
+    doc.body.append(link);
+    link.click();
+    link.remove();
+    const message=cameraPanel.querySelector('.board-camera-status');
+    message.textContent=message.dataset.sent.replace('{c}',control.textContent);
+   },
    card(control) {
     const top=board.querySelector('.board-top');
     top.hidden=!top.hidden;
@@ -3066,6 +3144,9 @@ document.addEventListener('click',event=>{
 });
 function resetExportedBoard(board) {
  board.querySelector('.board-top').hidden=false;
+ // The teacher camera controls the teacher's Mac app: shared and learner files leave them out.
+ board.querySelector('[data-board-action=camera]')?.remove();
+ board.querySelector('.board-camera-panel')?.remove();
  board.querySelector('[data-board-action=card]')?.setAttribute('aria-expanded','true');
  board.removeAttribute('open');
  for(const mark of board.querySelectorAll('.board-marker-ink')) mark.replaceWith(...mark.childNodes);
