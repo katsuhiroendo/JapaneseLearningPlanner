@@ -2480,6 +2480,9 @@ by('request-change').addEventListener('click',async()=>{
  try {
   await jlsFetch('POST','/api/v1/student/planner/request/change');
   if(jls.request) jls.request.changeRequested=true;
+  // A change request withdraws the plan: the student waits for the teacher's new one.
+  jls.plan=null;
+  clearPlan();
   setUiText(by('status'),'');
  } catch {
   setUiText(by('status'),settingsLabels[by('lang').value][14]);
@@ -2628,6 +2631,7 @@ async function connectStudent() {
  return true;
 }
 function showStudentPlanner() {
+ if(jls.request?.changeRequested) jls.plan=null;
  const useRequest=jls.request && (jls.request.pending || !jls.plan);
  renderForm((useRequest ? jls.request.values : jls.plan?.values) ?? answers());
  if(jls.plan) renderPlan(jls.plan.values,jls.plan.start);
