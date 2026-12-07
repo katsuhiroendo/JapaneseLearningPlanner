@@ -50,6 +50,13 @@ ol li{margin-bottom:.55rem}
 @media (max-width:700px){.lesson-timer:not([hidden]){flex-wrap:wrap;row-gap:.45rem}.timer-track{order:5;flex-basis:100%}.timer-clock{margin-left:auto}}
 @media print{.lesson-timer{display:none!important}}
 #language-picker{margin-inline-start:auto}
+/* full screen (§ 全画面表示): one button in the header and one on each whiteboard; each shows the label for the current state */
+.fullscreen-button{flex:none;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .8rem;cursor:pointer}
+.fullscreen-button:hover{border-color:var(--accent)}
+.fullscreen-exit{display:none}
+:root:fullscreen .fullscreen-enter{display:none}
+:root:fullscreen .fullscreen-exit{display:inline}
+.no-fullscreen .fullscreen-button,.no-fullscreen [data-board-action=fullscreen]{display:none}
 .language-buttons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .language-button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;margin:0;padding:4px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
 .language-button:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface));border-color:var(--accent)}
@@ -58,7 +65,7 @@ ol li{margin-bottom:.55rem}
 .language-button .lang-name rt{font-size:.6em}
 .language-button[aria-pressed=true]{background:var(--accent-soft);border:2px solid var(--accent);padding:3px;color:var(--accent);font-weight:700;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
 .language-button[aria-pressed=true]::after{content:'✓';position:absolute;top:2px;right:5px;font-size:12px;font-weight:800;color:var(--accent);line-height:1}
-@media (max-width:1000px){.top{position:static;flex-wrap:wrap;row-gap:.45rem}#language-picker{order:10;width:100%;margin:0;padding-top:.35rem;border-top:1px solid var(--line)}.language-buttons{max-width:640px;margin:auto}}
+@media (max-width:1000px){.fullscreen-button{margin-inline-start:auto}.top{position:static;flex-wrap:wrap;row-gap:.45rem}#language-picker{order:10;width:100%;margin:0;padding-top:.35rem;border-top:1px solid var(--line)}.language-buttons{max-width:640px;margin:auto}}
 @media (max-width:560px){.language-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}.language-button{min-width:0}}
 
 /* page layout */
@@ -161,6 +168,8 @@ aside>strong{color:var(--ok)}
 .board-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .board-bar button,.board-bar a{padding:.45rem .85rem;border-radius:var(--radius-sm)}
 .board-bar [data-board-action=close]{margin-inline-start:auto}
+.board-bar [data-board-action=fullscreen]{margin-inline-start:auto}
+:root:not(.no-fullscreen) .board-bar [data-board-action=close]{margin-inline-start:0}
 .board-bar [data-board-action=translate]{background:var(--accent);border-color:var(--accent);color:#fff}
 .board-bar [data-board-action=translate]:hover{background:var(--accent-strong);color:#fff}
 .board-bar [data-board-action=translate] rt{color:#dce9ff}
@@ -224,7 +233,7 @@ aside>strong{color:var(--ok)}
  .board-question{break-inside:avoid;box-shadow:none;border:0;border-bottom:1px solid #aaa;border-radius:0;padding:.35rem 0}
 }
 </style>
-<header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><input type="hidden" id="lang" value="ja"></header>
+<header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
 <main><section class="hero"><h1>Japanese Learning Planner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
@@ -360,6 +369,7 @@ function renderForm(values) {
  for (const [id,index] of [['intro',0],['generate',9],['share',11],['print',12]]) {
   setUiText(by(id),t[index]);
  }
+ fullscreenContent(by('fullscreen'),by('lang').value);
  const options={goal:goalOptions(t,by('lang').value),priority:split(t[14]),reading:split(t[15]),speaking:split(t[15])};
  by('fields').replaceChildren();
  labels.forEach((key,index)=>{
@@ -584,7 +594,7 @@ function selectExercises(keys,phase,reading,minutes) {
 // Readings are scoped to the bundled beginner materials. Multi-character matches
 // distinguish compounds and inflected forms before individual characters.
 const lessonReadings = Object.fromEntries(`
-開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 表した:あらわした 行った:いった 知らせます:しらせます 知らせ:しらせ 知り:しり 起こり:おこり 反する:はんする 取り扱い:とりあつかい 受け:うけ 本:ほん 意味:いみ 見分けます:みわけます 動作:どうさ 対象:たいしょう 表します:あらわします 伝わります:つたわります 形:かたち 語幹:ごかん 行き:いき 行う:おこなう 買い:かい 食べ:たべ 辞書形:じしょけい 取る:とる 今:いま 日本:にほん 変更:へんこう 理由:りゆう 知って:しって 知った:しった 工事:こうじ 悪天候:あくてんこう 予定表:よていひょう 機械:きかい 故障:こしょう 地図:ちず 見た:みた 読んだ:よんだ 先:さき 停電:ていでん 店:みせ 道路:どうろ 返事:へんじ 来た:きた 入り口:いりぐち 交通:こうつう 起きた:おきた 起こる:おこる 置く:おく 原因:げんいん 用法:ようほう 普通形:ふつうけい 予想:よそう 話し合い:はなしあい 決定:けってい 結果:けっか 毎回:まいかい 会議:かいぎ 決めた:きめた 決まった:きまった 来月:らいげつ 時間:じかん 変化:へんか 新しい:あたらしい 発見:はっけん 来週:らいしゅう 友達:ともだち 会場:かいじょう 金曜日:きんようび 町:まち 手続き:てつづき 契約:けいやく 書類:しょるい 際して:さいして 反して:はんして 沿って:そって 沿わず:そわず 限らず:かぎらず 確かめて:たしかめて 日程:にってい 連絡:れんらく 上:うえ 一方:いっぽう 確認した:かくにんした 条件:じょうけん 調べた:しらべた 利用:りよう 先立って:さきだって 先立つ:さきだつ 先立った:さきだった 相談:そうだん 申請:しんせい 応募:おうぼ 費用:ひよう 比較:ひかく 身分証:みぶんしょう 提示:ていじ 受け取り:うけとり 署名:しょめい 事前:じぜん 特別:とくべつ 機会:きかい 準備:じゅんび 注意:ちゅうい 済ませて:すませて 順序:じゅんじょ 当てはまる:あてはまる 通常:つうじょう 異なる:ことなる 得る:える 述べます:のべます 事情:じじょう 認めます:みとめます 一つ:ひとつ 物事:ものごと 側面:そくめん 対比:たいひ 形容詞:けいようし 便利:べんり 維持:いじ 状況:じょうきょう 変わります:かわります 変わる:かわる 変えます:かえます 伴って:ともなって 利点:りてん 負担:ふたん 使いやすい:つかいやすい 操作:そうさ 簡単:かんたん 地域:ちいき 節約:せつやく 種類:しゅるい 短時間:たんじかん 参加者:さんかしゃ 望ましい:のぞましい 反対:はんたい 当初:とうしょ 期待:きたい 現場:げんば 増した:ました 裏腹:うらはら 相まって:あいまって 違い:ちがい 問わず:とわず 全員:ぜんいん 適用:てきよう 経験:けいけん 皮切り:かわきり 関係者:かんけいしゃ 意図:いと 担当者:たんとうしゃ 審査:しんさ 見通し:みとおし 参加:さんか 寄せられた:よせられた 理想:りそう 交渉:こうしょう 長引いた:ながびいた 要因:よういん 重なる:かさなる 扱い:あつかい 硬い:かたい 表現:ひょうげん 値する:あたいする 行為:こうい 評価:ひょうか 与える:あたえる 価値:かち 判断:はんだん 成果:せいか 称賛:しょうさん 感情:かんじょう 禁じ得なかった:きんじえなかった 禁じ得ない:きんじえない 自然:しぜん 生じる:しょうじる 反応:はんのう 抑えられない:おさえられない 抑えられなかった:おさえられなかった 手紙:てがみ 涙:なみだ 高く:たかく 強い:つよい 提案:ていあん 再検討:さいけんとう 結末:けつまつ 驚き:おどろき 検証:けんしょう 突然:とつぜん 戸惑い:とまどい 対応:たいおう 怒り:いかり 資料:しりょう 悲しみ:かなしみ 被害:ひがい 目の当たり:まのあたり 胸:むね 痛む:いたむ 問題例:もんだいれい 目安:めやす 中級:ちゅうきゅう 逆接:ぎゃくせつ 表現意図:ひょうげんいと 日本語能力試験:にほんごのうりょくしけん 公式問題集:こうしきもんだいしゅう 学習者用:がくしゅうしゃよう 学習者:がくしゅうしゃ 識別名:しきべつめい 漢字:かんじ 字:じ 読み:よみ 選ぶ:えらぶ 自動保存:じどうほぞん 指定:してい 分からない:わからない 開いて:ひらいて 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 再開:さいかい 終了:しゅうりょう 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
+開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 表した:あらわした 行った:いった 知らせます:しらせます 知らせ:しらせ 知り:しり 起こり:おこり 反する:はんする 取り扱い:とりあつかい 受け:うけ 本:ほん 意味:いみ 見分けます:みわけます 動作:どうさ 対象:たいしょう 表します:あらわします 伝わります:つたわります 形:かたち 語幹:ごかん 行き:いき 行う:おこなう 買い:かい 食べ:たべ 辞書形:じしょけい 取る:とる 今:いま 日本:にほん 変更:へんこう 理由:りゆう 知って:しって 知った:しった 工事:こうじ 悪天候:あくてんこう 予定表:よていひょう 機械:きかい 故障:こしょう 地図:ちず 見た:みた 読んだ:よんだ 先:さき 停電:ていでん 店:みせ 道路:どうろ 返事:へんじ 来た:きた 入り口:いりぐち 交通:こうつう 起きた:おきた 起こる:おこる 置く:おく 原因:げんいん 用法:ようほう 普通形:ふつうけい 予想:よそう 話し合い:はなしあい 決定:けってい 結果:けっか 毎回:まいかい 会議:かいぎ 決めた:きめた 決まった:きまった 来月:らいげつ 時間:じかん 変化:へんか 新しい:あたらしい 発見:はっけん 来週:らいしゅう 友達:ともだち 会場:かいじょう 金曜日:きんようび 町:まち 手続き:てつづき 契約:けいやく 書類:しょるい 際して:さいして 反して:はんして 沿って:そって 沿わず:そわず 限らず:かぎらず 確かめて:たしかめて 日程:にってい 連絡:れんらく 上:うえ 一方:いっぽう 確認した:かくにんした 条件:じょうけん 調べた:しらべた 利用:りよう 先立って:さきだって 先立つ:さきだつ 先立った:さきだった 相談:そうだん 申請:しんせい 応募:おうぼ 費用:ひよう 比較:ひかく 身分証:みぶんしょう 提示:ていじ 受け取り:うけとり 署名:しょめい 事前:じぜん 特別:とくべつ 機会:きかい 準備:じゅんび 注意:ちゅうい 済ませて:すませて 順序:じゅんじょ 当てはまる:あてはまる 通常:つうじょう 異なる:ことなる 得る:える 述べます:のべます 事情:じじょう 認めます:みとめます 一つ:ひとつ 物事:ものごと 側面:そくめん 対比:たいひ 形容詞:けいようし 便利:べんり 維持:いじ 状況:じょうきょう 変わります:かわります 変わる:かわる 変えます:かえます 伴って:ともなって 利点:りてん 負担:ふたん 使いやすい:つかいやすい 操作:そうさ 簡単:かんたん 地域:ちいき 節約:せつやく 種類:しゅるい 短時間:たんじかん 参加者:さんかしゃ 望ましい:のぞましい 反対:はんたい 当初:とうしょ 期待:きたい 現場:げんば 増した:ました 裏腹:うらはら 相まって:あいまって 違い:ちがい 問わず:とわず 全員:ぜんいん 適用:てきよう 経験:けいけん 皮切り:かわきり 関係者:かんけいしゃ 意図:いと 担当者:たんとうしゃ 審査:しんさ 見通し:みとおし 参加:さんか 寄せられた:よせられた 理想:りそう 交渉:こうしょう 長引いた:ながびいた 要因:よういん 重なる:かさなる 扱い:あつかい 硬い:かたい 表現:ひょうげん 値する:あたいする 行為:こうい 評価:ひょうか 与える:あたえる 価値:かち 判断:はんだん 成果:せいか 称賛:しょうさん 感情:かんじょう 禁じ得なかった:きんじえなかった 禁じ得ない:きんじえない 自然:しぜん 生じる:しょうじる 反応:はんのう 抑えられない:おさえられない 抑えられなかった:おさえられなかった 手紙:てがみ 涙:なみだ 高く:たかく 強い:つよい 提案:ていあん 再検討:さいけんとう 結末:けつまつ 驚き:おどろき 検証:けんしょう 突然:とつぜん 戸惑い:とまどい 対応:たいおう 怒り:いかり 資料:しりょう 悲しみ:かなしみ 被害:ひがい 目の当たり:まのあたり 胸:むね 痛む:いたむ 問題例:もんだいれい 目安:めやす 中級:ちゅうきゅう 逆接:ぎゃくせつ 表現意図:ひょうげんいと 日本語能力試験:にほんごのうりょくしけん 公式問題集:こうしきもんだいしゅう 学習者用:がくしゅうしゃよう 学習者:がくしゅうしゃ 識別名:しきべつめい 漢字:かんじ 字:じ 読み:よみ 選ぶ:えらぶ 自動保存:じどうほぞん 指定:してい 分からない:わからない 開いて:ひらいて 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 全画面:ぜんがめん 再開:さいかい 終了:しゅうりょう 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
 `.trim().split(/\s+/).map(entry=>entry.split(':')));
 
 const kanaRows = [
@@ -680,7 +690,9 @@ const kanaVocabulary = `
 `.trim().split(/\s+/);
 const wordKeys = [...Object.keys(lessonReadings),...kanaVocabulary].sort((a,b)=>b.length-a.length);
 const particles = {は:'wa',へ:'e',を:'o',に:'ni',が:'ga',の:'no',と:'to',で:'de',も:'mo',や:'ya',か:'ka'};
-const nextWord = (text,index) => wordKeys.find(key=>text.startsWith(key,index));
+// A word never ends just before a small kana or a long-vowel mark (じし|ょ would leave ょ on its own).
+const nextWord = (text,index) => wordKeys.find(key=>text.startsWith(key,index) &&
+ !/[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー]/.test(text[index+key.length] ?? ''));
 const kanaChar = /[ぁ-ゖァ-ヶー]/;
 const hanChar = /\p{Script=Han}/u;
 const counterPattern = /^([0-9０-９]{1,3})([時階分回週])/;
@@ -1058,10 +1070,30 @@ function exportRomanizationRuntime() {
  const patterns={inflections,adj,kanaChar,hanChar,counterPattern};
  for(const [name,value] of Object.entries(patterns)) literals.push('const '+name+'='+value+';');
  return literals.join('\n')+'\nconst nextWord='+nextWord.toString()+';\n'+
-  [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization,
+  [toggleFullscreen,romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization,
    hiraganaOf,noteReadingGroups,noteReadingMatch,noteLineReadings,noteRubyParts,noteRubyFill,noteBracketText].map(fn=>fn.toString()).join('\n');
 }
 
+const fullscreenLabels={
+ ja:['全画面','全画面を終了'],
+ en:['Full screen','Exit full screen'],
+ vi:['Toàn màn hình','Thoát toàn màn hình'],
+ th:['เต็มหน้าจอ','ออกจากเต็มหน้าจอ'],
+ id:['Layar penuh','Keluar layar penuh'],
+ ms:['Skrin penuh','Keluar skrin penuh'],
+ es:['Pantalla completa','Salir de pantalla completa']
+};
+function fullscreenContent(control,lang) {
+ const [enter,exit]=fullscreenLabels[lang];
+ control.replaceChildren();
+ element('span',enter,control).className='fullscreen-enter';
+ element('span',exit,control).className='fullscreen-exit';
+ return control;
+}
+function toggleFullscreen(doc) {
+ if(doc.fullscreenElement) doc.exitFullscreen?.();
+ else doc.documentElement.requestFullscreen?.().catch(()=>{});
+}
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
 function createWhiteboard(host,drills,lang,render) {
@@ -1091,6 +1123,7 @@ function createWhiteboard(host,drills,lang,render) {
  counter.setAttribute('role','status');
  button('copy',labels[9],bar);
  button('copyAll',labels[10],bar);
+ fullscreenContent(button('fullscreen','',bar),lang);
  button('close',labels[1],bar);
  drills.forEach((item,index)=>{
   const question=element('article','',top);
@@ -1191,6 +1224,7 @@ function installWhiteboards(root,storage) {
   printAnswers.forEach(item=>item.open=false);
   printAnswers=[];
  });
+ if(!root.fullscreenEnabled) root.documentElement.classList.add('no-fullscreen');
  function installMarker(board,onMarks) {
   const marker=board.querySelector('[data-board-action="marker"]');
   const formMarks=new WeakMap();
@@ -1651,6 +1685,7 @@ function installWhiteboards(root,storage) {
   return {
    open() { if(!board.open) {board.showModal();navigate(current);editor(rows()[0]).focus();} },
    close() {board.close();},
+   fullscreen() {toggleFullscreen(root);},
    next() {navigate(current+1);},
    previous() {navigate(current-1);},
    marker:marking.apply,
@@ -1838,6 +1873,7 @@ function hideTimer() {
  Object.assign(lessonTimer,{elapsed:0,startedAt:0,running:false,minutes:0});
  by('lesson-timer').hidden=true;
 }
+by('fullscreen').addEventListener('click',()=>toggleFullscreen(document));
 by('lesson-timer').addEventListener('click',event=>{
  const action=event.target.closest('[data-timer]')?.dataset.timer;
  if(action==='start') {
