@@ -1789,7 +1789,7 @@ function installWhiteboards(root,storage) {
  root.addEventListener('jlp-close-board',returnBoard);
  root.defaultView?.addEventListener('pagehide',returnBoard);
  // The size of the notes text is one setting for the page, remembered on this device.
- const zoomSteps=[.75,.9,1,1.15,1.3,1.5,1.75,2];
+ const zoomSteps=[.75,.9,1,1.15,1.3,1.5,1.75,2,2.5,3,3.5,4];
  let notesScale=1;
  try { notesScale=Number(root.defaultView?.localStorage.getItem('jlp-notes-scale')) || 1; } catch {}
  function showNotesScale(value,keep) {
