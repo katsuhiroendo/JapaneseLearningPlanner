@@ -107,10 +107,10 @@ button{font:inherit;font-weight:650;background:var(--surface);color:var(--text);
 button:hover:not(:disabled){border-color:var(--accent);color:var(--accent-strong)}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#generate,[data-board-action=open]{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;min-height:52px;margin:1.3rem 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:1.05rem;border-radius:12px;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
-#generate::after,[data-board-action=open]::after{content:'→'}
-#generate:hover,[data-board-action=open]:hover{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
-#generate rt,[data-board-action=open] rt{color:#dce9ff}
+#generate,[data-board-action=open],.board-jump{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:52px;margin:1.3rem 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:1.05rem;border-radius:12px;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+#generate::after,[data-board-action=open]::after,.board-jump::after{content:'→';margin-inline-start:.4rem}
+#generate:hover,[data-board-action=open]:hover,.board-jump:hover{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+#generate rt,[data-board-action=open] rt,.board-jump rt{color:#dce9ff}
 #learner-panel{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
 #learner-panel label{flex:1 1 13rem}
 #learner-panel button{margin:0;min-height:44px;background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
@@ -1550,7 +1550,8 @@ const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไ�
 
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
 // exercises (§ 7). Each page keeps its note number (data-note), so notes stay with their page when pages are added.
-function createWhiteboard(host,drills,lang,render) {
+// The open button sits on the teacher's page, so it speaks the page language; the board itself speaks `lang`.
+function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const labels=boardLabels[lang];
  const [romajiLabel,translationLabel,readingLabel,readingHelp]=boardReadingLabels[lang];
  const [previous,next,explanation,answer,hide]=cardLabels[lang];
@@ -1562,7 +1563,7 @@ function createWhiteboard(host,drills,lang,render) {
   control.dataset.boardAction=action;
   return control;
  }
- button('open',labels[0],shell);
+ button('open',boardLabels[pageLang][0],shell);
  const board=element('dialog','',shell);
  board.className='lesson-board';
  board.setAttribute('aria-label',labels[0]);
@@ -2463,7 +2464,7 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  if(grammarPages.length) toBoard(goalPages.length,lesson);
  createDeck(lesson,records,'grammar',lang,page.grammarCard);
  heading('h3',exercise+' ('+drills.length+')',lesson);
- createWhiteboard(lesson,pages,board.lang,pageCard);
+ createWhiteboard(lesson,pages,board.lang,pageCard,lang);
  const practice = element('aside','',lesson);
  heading('strong',labels[6],practice);
  glossed('p',topics[keys[0]][1],practice);
