@@ -1449,6 +1449,12 @@ function installWhiteboards(root,storage) {
     saved.splice(index,removed,retained,...Array(added-1).fill(''));
     entry.translation={lines:saved,language:entry.translation.language};
    }
+   if(entry.translation) {
+    // A translation stays while its Japanese is edited, but not once the Japanese of its line is erased.
+    const previous=translationLines(entry.translation);
+    const kept=lines.map((line,i)=>line.trim() ? previous[i] ?? '' : '');
+    entry.translation=kept.some(Boolean) ? {lines:kept,language:entry.translation.language} : null;
+   }
    entry.text=text;
    kana.value=entry.kana;
    renderRomanization();
