@@ -84,11 +84,12 @@ fieldset.grid{border:0;margin:0;padding:0;min-width:0}
 #fields:disabled input,#fields:disabled .ruby-picker summary{background:var(--bg);border-color:var(--line);color:var(--text);opacity:1;cursor:default}
 #fields:disabled .ruby-picker summary::after{display:none}
 .settings-note{margin:1rem 0 0;color:var(--muted);font-size:.9rem}
+.settings-note.settings-warning{color:#8a4b00;background:#fff6e5;border-left:4px solid #e39b2d;padding:.55rem .75rem;border-radius:6px;font-weight:650}
 .settings-actions{display:flex;gap:.5rem;flex-wrap:wrap}
 .settings-actions button{margin:.8rem 0 0}
-#register-settings{width:100%;min-height:52px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:1.05rem}
-#register-settings:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
-#register-settings rt{color:#dce9ff}
+#register-settings,#confirm-settings{flex:1 1 12rem;min-height:52px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:1.05rem}
+#register-settings:hover,#confirm-settings:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+#register-settings rt,#confirm-settings rt{color:#dce9ff}
 .student-edit{display:flex;align-items:center;gap:.45rem;margin-top:.8rem;font-weight:650}
 .student-edit[hidden]{display:none}
 .student-edit input{width:auto;min-height:0;margin:0}
@@ -265,7 +266,7 @@ aside>strong{color:var(--ok)}
 }
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
-<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="register-settings" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
+<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -646,7 +647,7 @@ function selectExercises(keys,phase,reading,minutes) {
 // Readings are scoped to the bundled beginner materials. Multi-character matches
 // distinguish compounds and inflected forms before individual characters.
 const lessonReadings = Object.fromEntries(`
-開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 表した:あらわした 行った:いった 知らせます:しらせます 知らせ:しらせ 知り:しり 起こり:おこり 反する:はんする 取り扱い:とりあつかい 受け:うけ 本:ほん 意味:いみ 見分けます:みわけます 動作:どうさ 対象:たいしょう 表します:あらわします 伝わります:つたわります 形:かたち 語幹:ごかん 行き:いき 行う:おこなう 買い:かい 食べ:たべ 辞書形:じしょけい 取る:とる 今:いま 日本:にほん 変更:へんこう 理由:りゆう 知って:しって 知った:しった 工事:こうじ 悪天候:あくてんこう 予定表:よていひょう 機械:きかい 故障:こしょう 地図:ちず 見た:みた 読んだ:よんだ 先:さき 停電:ていでん 店:みせ 道路:どうろ 返事:へんじ 来た:きた 入り口:いりぐち 交通:こうつう 起きた:おきた 起こる:おこる 置く:おく 原因:げんいん 用法:ようほう 普通形:ふつうけい 予想:よそう 話し合い:はなしあい 決定:けってい 結果:けっか 毎回:まいかい 会議:かいぎ 決めた:きめた 決まった:きまった 来月:らいげつ 時間:じかん 変化:へんか 新しい:あたらしい 発見:はっけん 来週:らいしゅう 友達:ともだち 会場:かいじょう 金曜日:きんようび 町:まち 手続き:てつづき 契約:けいやく 書類:しょるい 際して:さいして 反して:はんして 沿って:そって 沿わず:そわず 限らず:かぎらず 確かめて:たしかめて 日程:にってい 連絡:れんらく 上:うえ 一方:いっぽう 確認した:かくにんした 条件:じょうけん 調べた:しらべた 利用:りよう 先立って:さきだって 先立つ:さきだつ 先立った:さきだった 相談:そうだん 申請:しんせい 応募:おうぼ 費用:ひよう 比較:ひかく 身分証:みぶんしょう 提示:ていじ 受け取り:うけとり 署名:しょめい 事前:じぜん 特別:とくべつ 機会:きかい 準備:じゅんび 注意:ちゅうい 済ませて:すませて 順序:じゅんじょ 当てはまる:あてはまる 通常:つうじょう 異なる:ことなる 得る:える 述べます:のべます 事情:じじょう 認めます:みとめます 一つ:ひとつ 物事:ものごと 側面:そくめん 対比:たいひ 形容詞:けいようし 便利:べんり 維持:いじ 状況:じょうきょう 変わります:かわります 変わる:かわる 変えます:かえます 伴って:ともなって 利点:りてん 負担:ふたん 使いやすい:つかいやすい 操作:そうさ 簡単:かんたん 地域:ちいき 節約:せつやく 種類:しゅるい 短時間:たんじかん 参加者:さんかしゃ 望ましい:のぞましい 反対:はんたい 当初:とうしょ 期待:きたい 現場:げんば 増した:ました 裏腹:うらはら 相まって:あいまって 違い:ちがい 問わず:とわず 全員:ぜんいん 適用:てきよう 経験:けいけん 皮切り:かわきり 関係者:かんけいしゃ 意図:いと 担当者:たんとうしゃ 審査:しんさ 見通し:みとおし 参加:さんか 寄せられた:よせられた 理想:りそう 交渉:こうしょう 長引いた:ながびいた 要因:よういん 重なる:かさなる 扱い:あつかい 硬い:かたい 表現:ひょうげん 値する:あたいする 行為:こうい 評価:ひょうか 与える:あたえる 価値:かち 判断:はんだん 成果:せいか 称賛:しょうさん 感情:かんじょう 禁じ得なかった:きんじえなかった 禁じ得ない:きんじえない 自然:しぜん 生じる:しょうじる 反応:はんのう 抑えられない:おさえられない 抑えられなかった:おさえられなかった 手紙:てがみ 涙:なみだ 高く:たかく 強い:つよい 提案:ていあん 再検討:さいけんとう 結末:けつまつ 驚き:おどろき 検証:けんしょう 突然:とつぜん 戸惑い:とまどい 対応:たいおう 怒り:いかり 資料:しりょう 悲しみ:かなしみ 被害:ひがい 目の当たり:まのあたり 胸:むね 痛む:いたむ 問題例:もんだいれい 目安:めやす 中級:ちゅうきゅう 逆接:ぎゃくせつ 表現意図:ひょうげんいと 日本語能力試験:にほんごのうりょくしけん 公式問題集:こうしきもんだいしゅう 学習者用:がくしゅうしゃよう 学習者:がくしゅうしゃ 識別名:しきべつめい 漢字:かんじ 字:じ 読み:よみ 選ぶ:えらぶ 自動保存:じどうほぞん 指定:してい 分からない:わからない 開いて:ひらいて 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 全画面:ぜんがめん 縮小:しゅくしょう 拡大:かくだい 設定:せってい 押して:おして 変える:かえる 選んで:えらんで 作った:つくった 再開:さいかい 終了:しゅうりょう 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
+開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 表した:あらわした 行った:いった 知らせます:しらせます 知らせ:しらせ 知り:しり 起こり:おこり 反する:はんする 取り扱い:とりあつかい 受け:うけ 本:ほん 意味:いみ 見分けます:みわけます 動作:どうさ 対象:たいしょう 表します:あらわします 伝わります:つたわります 形:かたち 語幹:ごかん 行き:いき 行う:おこなう 買い:かい 食べ:たべ 辞書形:じしょけい 取る:とる 今:いま 日本:にほん 変更:へんこう 理由:りゆう 知って:しって 知った:しった 工事:こうじ 悪天候:あくてんこう 予定表:よていひょう 機械:きかい 故障:こしょう 地図:ちず 見た:みた 読んだ:よんだ 先:さき 停電:ていでん 店:みせ 道路:どうろ 返事:へんじ 来た:きた 入り口:いりぐち 交通:こうつう 起きた:おきた 起こる:おこる 置く:おく 原因:げんいん 用法:ようほう 普通形:ふつうけい 予想:よそう 話し合い:はなしあい 決定:けってい 結果:けっか 毎回:まいかい 会議:かいぎ 決めた:きめた 決まった:きまった 来月:らいげつ 時間:じかん 変化:へんか 新しい:あたらしい 発見:はっけん 来週:らいしゅう 友達:ともだち 会場:かいじょう 金曜日:きんようび 町:まち 手続き:てつづき 契約:けいやく 書類:しょるい 際して:さいして 反して:はんして 沿って:そって 沿わず:そわず 限らず:かぎらず 確かめて:たしかめて 日程:にってい 連絡:れんらく 上:うえ 一方:いっぽう 確認した:かくにんした 条件:じょうけん 調べた:しらべた 利用:りよう 先立って:さきだって 先立つ:さきだつ 先立った:さきだった 相談:そうだん 申請:しんせい 応募:おうぼ 費用:ひよう 比較:ひかく 身分証:みぶんしょう 提示:ていじ 受け取り:うけとり 署名:しょめい 事前:じぜん 特別:とくべつ 機会:きかい 準備:じゅんび 注意:ちゅうい 済ませて:すませて 順序:じゅんじょ 当てはまる:あてはまる 通常:つうじょう 異なる:ことなる 得る:える 述べます:のべます 事情:じじょう 認めます:みとめます 一つ:ひとつ 物事:ものごと 側面:そくめん 対比:たいひ 形容詞:けいようし 便利:べんり 維持:いじ 状況:じょうきょう 変わります:かわります 変わる:かわる 変えます:かえます 伴って:ともなって 利点:りてん 負担:ふたん 使いやすい:つかいやすい 操作:そうさ 簡単:かんたん 地域:ちいき 節約:せつやく 種類:しゅるい 短時間:たんじかん 参加者:さんかしゃ 望ましい:のぞましい 反対:はんたい 当初:とうしょ 期待:きたい 現場:げんば 増した:ました 裏腹:うらはら 相まって:あいまって 違い:ちがい 問わず:とわず 全員:ぜんいん 適用:てきよう 経験:けいけん 皮切り:かわきり 関係者:かんけいしゃ 意図:いと 担当者:たんとうしゃ 審査:しんさ 見通し:みとおし 参加:さんか 寄せられた:よせられた 理想:りそう 交渉:こうしょう 長引いた:ながびいた 要因:よういん 重なる:かさなる 扱い:あつかい 硬い:かたい 表現:ひょうげん 値する:あたいする 行為:こうい 評価:ひょうか 与える:あたえる 価値:かち 判断:はんだん 成果:せいか 称賛:しょうさん 感情:かんじょう 禁じ得なかった:きんじえなかった 禁じ得ない:きんじえない 自然:しぜん 生じる:しょうじる 反応:はんのう 抑えられない:おさえられない 抑えられなかった:おさえられなかった 手紙:てがみ 涙:なみだ 高く:たかく 強い:つよい 提案:ていあん 再検討:さいけんとう 結末:けつまつ 驚き:おどろき 検証:けんしょう 突然:とつぜん 戸惑い:とまどい 対応:たいおう 怒り:いかり 資料:しりょう 悲しみ:かなしみ 被害:ひがい 目の当たり:まのあたり 胸:むね 痛む:いたむ 問題例:もんだいれい 目安:めやす 中級:ちゅうきゅう 逆接:ぎゃくせつ 表現意図:ひょうげんいと 日本語能力試験:にほんごのうりょくしけん 公式問題集:こうしきもんだいしゅう 学習者用:がくしゅうしゃよう 学習者:がくしゅうしゃ 識別名:しきべつめい 漢字:かんじ 字:じ 読み:よみ 選ぶ:えらぶ 自動保存:じどうほぞん 指定:してい 分からない:わからない 開いて:ひらいて 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録後:とうろくご 変えられます:かえられます 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 全画面:ぜんがめん 縮小:しゅくしょう 拡大:かくだい 設定:せってい 押して:おして 変える:かえる 選んで:えらんで 作った:つくった 再開:さいかい 終了:しゅうりょう 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
 `.trim().split(/\s+/).map(entry=>entry.split(':')));
 
 const kanaRows = [
@@ -2386,38 +2387,49 @@ function downloadStudyPlan(includeLearnerNotes) {
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 const settingsLabels={
- ja:['変更','キャンセル','保存した設定です。変えるときは「変更」を押してください。','登録','登録しました。先生がこの内容で計画を作ります。変えるときは先生に知らせてください。','先生が作った計画です。変えるときは先生に知らせてください。','答えを選んで「登録」を押してください。先生がこの内容で計画を作ります。','生徒が登録した内容です。確かめて「計画と教材を作る」を押してください。','生徒の変更を許可','登録できませんでした。もう一度押してください。'],
- en:['Change','Cancel','These are the saved settings. Press Change to edit them.','Register','Registered. Your teacher will make your plan from these answers. To change them, tell your teacher.','This is the plan your teacher made. To change it, tell your teacher.','Choose your answers and press Register. Your teacher will make your plan from them.','These answers were registered by the student. Check them and press Create plan and lessons.','Let the student change the answers','Could not register. Please press it again.'],
- vi:['Thay đổi','Hủy','Đây là cài đặt đã lưu. Nhấn Thay đổi để chỉnh sửa.','Đăng ký','Đã đăng ký. Giáo viên sẽ lập kế hoạch từ các câu trả lời này. Muốn thay đổi, hãy báo giáo viên.','Đây là kế hoạch giáo viên đã lập. Muốn thay đổi, hãy báo giáo viên.','Hãy chọn câu trả lời và nhấn Đăng ký. Giáo viên sẽ lập kế hoạch từ đó.','Đây là câu trả lời học viên đã đăng ký. Hãy kiểm tra và nhấn Tạo kế hoạch và bài học.','Cho phép học viên thay đổi','Không thể đăng ký. Hãy nhấn lại.'],
- th:['เปลี่ยน','ยกเลิก','นี่คือการตั้งค่าที่บันทึกไว้ กด เปลี่ยน เพื่อแก้ไข','ลงทะเบียน','ลงทะเบียนแล้ว ครูจะทำแผนจากคำตอบนี้ ถ้าต้องการเปลี่ยน กรุณาบอกครู','นี่คือแผนที่ครูทำ ถ้าต้องการเปลี่ยน กรุณาบอกครู','เลือกคำตอบแล้วกด ลงทะเบียน ครูจะทำแผนจากคำตอบนี้','นี่คือคำตอบที่ผู้เรียนลงทะเบียนไว้ ตรวจสอบแล้วกด สร้างแผนและบทเรียน','อนุญาตให้ผู้เรียนเปลี่ยนคำตอบ','ลงทะเบียนไม่สำเร็จ กรุณากดอีกครั้ง'],
- id:['Ubah','Batal','Ini pengaturan yang tersimpan. Tekan Ubah untuk mengeditnya.','Daftar','Sudah terdaftar. Guru akan membuat rencana dari jawaban ini. Untuk mengubahnya, beri tahu guru.','Ini rencana yang dibuat guru. Untuk mengubahnya, beri tahu guru.','Pilih jawaban lalu tekan Daftar. Guru akan membuat rencana dari jawaban itu.','Ini jawaban yang didaftarkan pelajar. Periksa lalu tekan Buat rencana dan materi.','Izinkan pelajar mengubah jawaban','Gagal mendaftar. Tekan sekali lagi.'],
- ms:['Tukar','Batal','Ini tetapan yang disimpan. Tekan Tukar untuk mengeditnya.','Daftar','Sudah didaftarkan. Guru akan membuat pelan daripada jawapan ini. Untuk menukarnya, beritahu guru.','Ini pelan yang dibuat oleh guru. Untuk menukarnya, beritahu guru.','Pilih jawapan dan tekan Daftar. Guru akan membuat pelan daripadanya.','Ini jawapan yang didaftarkan oleh pelajar. Semak dan tekan Jana pelan dan bahan.','Benarkan pelajar menukar jawapan','Tidak dapat mendaftar. Tekan sekali lagi.'],
- es:['Cambiar','Cancelar','Esta es la configuración guardada. Pulsa Cambiar para editarla.','Registrar','Registrado. Tu profesor hará tu plan con estas respuestas. Para cambiarlas, avisa a tu profesor.','Este es el plan que hizo tu profesor. Para cambiarlo, avisa a tu profesor.','Elige tus respuestas y pulsa Registrar. Tu profesor hará tu plan con ellas.','Estas respuestas las registró el estudiante. Revísalas y pulsa Crear plan y materiales.','Permitir que el estudiante cambie las respuestas','No se pudo registrar. Pulsa otra vez.']
+ ja:['変更','キャンセル','保存した設定です。変えるときは「変更」を押してください。','登録','登録しました。先生がこの内容で計画を作ります。変えるときは「変更リクエスト」を押してください。','先生が作った計画です。変えるときは「変更リクエスト」を押してください。','答えを選んで「確認」を押してください。先生がこの内容で計画を作ります。','生徒が登録した内容です。確かめて「計画と教材を作る」を押してください。','生徒の変更を許可','登録できませんでした。もう一度押してください。','確認','登録後の変更は、教師に変更をリクエストしてください。','変更リクエスト','変更をリクエストしました。先生が許可すると、答えを変えてもう一度登録できます。','リクエストできませんでした。もう一度押してください。','生徒から変更リクエストがあります。「生徒の変更を許可」にチェックすると、生徒が答えを変えられます。'],
+ en:['Change','Cancel','These are the saved settings. Press Change to edit them.','Register','Registered. Your teacher will make your plan from these answers. To change them, press Request a change.','This is the plan your teacher made. To change it, press Request a change.','Choose your answers and press Confirm. Your teacher will make your plan from them.','These answers were registered by the student. Check them and press Create plan and lessons.','Let the student change the answers','Could not register. Please press it again.','Confirm','To change your answers after registering, ask your teacher with a change request.','Request a change','Change requested. When your teacher allows it, you can change your answers and register again.','Could not send the request. Please press it again.','The student asked to change the answers. Tick "Let the student change the answers" to allow it.'],
+ vi:['Thay đổi','Hủy','Đây là cài đặt đã lưu. Nhấn Thay đổi để chỉnh sửa.','Đăng ký','Đã đăng ký. Giáo viên sẽ lập kế hoạch từ các câu trả lời này. Muốn thay đổi, hãy nhấn Yêu cầu thay đổi.','Đây là kế hoạch giáo viên đã lập. Muốn thay đổi, hãy nhấn Yêu cầu thay đổi.','Hãy chọn câu trả lời và nhấn Xác nhận. Giáo viên sẽ lập kế hoạch từ đó.','Đây là câu trả lời học viên đã đăng ký. Hãy kiểm tra và nhấn Tạo kế hoạch và bài học.','Cho phép học viên thay đổi','Không thể đăng ký. Hãy nhấn lại.','Xác nhận','Sau khi đăng ký, muốn thay đổi hãy gửi yêu cầu thay đổi cho giáo viên.','Yêu cầu thay đổi','Đã gửi yêu cầu thay đổi. Khi giáo viên cho phép, bạn có thể sửa câu trả lời và đăng ký lại.','Không gửi được yêu cầu. Hãy nhấn lại.','Học viên muốn thay đổi câu trả lời. Đánh dấu "Cho phép học viên thay đổi" để cho phép.'],
+ th:['เปลี่ยน','ยกเลิก','นี่คือการตั้งค่าที่บันทึกไว้ กด เปลี่ยน เพื่อแก้ไข','ลงทะเบียน','ลงทะเบียนแล้ว ครูจะทำแผนจากคำตอบนี้ ถ้าต้องการเปลี่ยน กด ขอเปลี่ยน','นี่คือแผนที่ครูทำ ถ้าต้องการเปลี่ยน กด ขอเปลี่ยน','เลือกคำตอบแล้วกด ยืนยัน ครูจะทำแผนจากคำตอบนี้','นี่คือคำตอบที่ผู้เรียนลงทะเบียนไว้ ตรวจสอบแล้วกด สร้างแผนและบทเรียน','อนุญาตให้ผู้เรียนเปลี่ยนคำตอบ','ลงทะเบียนไม่สำเร็จ กรุณากดอีกครั้ง','ยืนยัน','หลังลงทะเบียนแล้ว ถ้าต้องการเปลี่ยน กรุณาส่งคำขอเปลี่ยนถึงครู','ขอเปลี่ยน','ส่งคำขอเปลี่ยนแล้ว เมื่อครูอนุญาต คุณจะแก้คำตอบและลงทะเบียนใหม่ได้','ส่งคำขอไม่สำเร็จ กรุณากดอีกครั้ง','ผู้เรียนขอเปลี่ยนคำตอบ ติ๊ก "อนุญาตให้ผู้เรียนเปลี่ยนคำตอบ" เพื่ออนุญาต'],
+ id:['Ubah','Batal','Ini pengaturan yang tersimpan. Tekan Ubah untuk mengeditnya.','Daftar','Sudah terdaftar. Guru akan membuat rencana dari jawaban ini. Untuk mengubahnya, tekan Minta perubahan.','Ini rencana yang dibuat guru. Untuk mengubahnya, tekan Minta perubahan.','Pilih jawaban lalu tekan Konfirmasi. Guru akan membuat rencana dari jawaban itu.','Ini jawaban yang didaftarkan pelajar. Periksa lalu tekan Buat rencana dan materi.','Izinkan pelajar mengubah jawaban','Gagal mendaftar. Tekan sekali lagi.','Konfirmasi','Untuk mengubah jawaban setelah mendaftar, kirim permintaan perubahan ke guru.','Minta perubahan','Permintaan perubahan terkirim. Jika guru mengizinkan, kamu bisa mengubah jawaban dan mendaftar lagi.','Permintaan gagal dikirim. Tekan sekali lagi.','Pelajar meminta mengubah jawaban. Centang "Izinkan pelajar mengubah jawaban" untuk mengizinkan.'],
+ ms:['Tukar','Batal','Ini tetapan yang disimpan. Tekan Tukar untuk mengeditnya.','Daftar','Sudah didaftarkan. Guru akan membuat pelan daripada jawapan ini. Untuk menukarnya, tekan Minta perubahan.','Ini pelan yang dibuat oleh guru. Untuk menukarnya, tekan Minta perubahan.','Pilih jawapan dan tekan Sahkan. Guru akan membuat pelan daripadanya.','Ini jawapan yang didaftarkan oleh pelajar. Semak dan tekan Jana pelan dan bahan.','Benarkan pelajar menukar jawapan','Tidak dapat mendaftar. Tekan sekali lagi.','Sahkan','Untuk menukar jawapan selepas mendaftar, hantar permintaan perubahan kepada guru.','Minta perubahan','Permintaan perubahan dihantar. Apabila guru membenarkan, anda boleh menukar jawapan dan mendaftar semula.','Permintaan tidak dapat dihantar. Tekan sekali lagi.','Pelajar meminta untuk menukar jawapan. Tandakan "Benarkan pelajar menukar jawapan" untuk membenarkannya.'],
+ es:['Cambiar','Cancelar','Esta es la configuración guardada. Pulsa Cambiar para editarla.','Registrar','Registrado. Tu profesor hará tu plan con estas respuestas. Para cambiarlas, pulsa Pedir un cambio.','Este es el plan que hizo tu profesor. Para cambiarlo, pulsa Pedir un cambio.','Elige tus respuestas y pulsa Confirmar. Tu profesor hará tu plan con ellas.','Estas respuestas las registró el estudiante. Revísalas y pulsa Crear plan y materiales.','Permitir que el estudiante cambie las respuestas','No se pudo registrar. Pulsa otra vez.','Confirmar','Para cambiar tus respuestas después de registrarlas, pide un cambio a tu profesor.','Pedir un cambio','Cambio solicitado. Cuando tu profesor lo permita, podrás cambiar tus respuestas y registrarlas otra vez.','No se pudo enviar la solicitud. Pulsa otra vez.','El estudiante pidió cambiar las respuestas. Marca "Permitir que el estudiante cambie las respuestas" para permitirlo.']
 };
 // The settings of a learner with a saved plan are locked; 変更 unlocks them until a plan is made or キャンセル is pressed.
 let editingSettings=false;
+// A student checks the answers (確認) before registering them (登録 / キャンセル).
+let confirmingRegistration=false;
 function savedValues() {
  return activeLearner ? storedPlan(activeLearner)?.values : undefined;
 }
 function showSettingsLock() {
- const [change,cancel,note,register,registered,planMade,firstTime,studentAnswers,allowEdit]=settingsLabels[by('lang').value];
+ const [change,cancel,note,register,registered,planMade,firstTime,studentAnswers,allowEdit,,confirm,confirmNote,changeRequest,requested,,changeAsked]=settingsLabels[by('lang').value];
  setUiText(by('edit-settings'),change);
  setUiText(by('cancel-settings'),cancel);
  setUiText(by('register-settings'),register);
+ setUiText(by('confirm-settings'),confirm);
+ setUiText(by('request-change'),changeRequest);
  setUiText(by('student-edit').querySelector('span'),allowEdit);
  const closePickers=()=>{for(const picker of by('fields').querySelectorAll('.ruby-picker[open]')) picker.open=false;};
  // A student registers answers once; the teacher can allow one more registration (§ 生徒画面).
  if(jls.role==='student') {
   const locked=!jls.canRegister;
-  by('fields').disabled=locked;
-  if(locked) closePickers();
-  setUiText(by('settings-note'),locked ? (jls.plan ? planMade : registered) : firstTime);
+  const confirming=!locked && confirmingRegistration;
+  const asked=Boolean(jls.request?.changeRequested);
+  by('fields').disabled=locked || confirming;
+  if(locked || confirming) closePickers();
+  by('settings-note').classList.toggle('settings-warning',confirming);
+  setUiText(by('settings-note'),locked ? (asked ? requested : jls.plan ? planMade : registered) : confirming ? confirmNote : firstTime);
   by('settings-note').hidden=false;
-  for(const id of ['edit-settings','cancel-settings','generate','student-edit']) by(id).hidden=true;
-  by('register-settings').hidden=locked;
+  for(const id of ['edit-settings','generate','student-edit']) by(id).hidden=true;
+  by('confirm-settings').hidden=locked || confirming;
+  by('register-settings').hidden=!confirming;
+  by('cancel-settings').hidden=!confirming;
+  by('request-change').hidden=!locked;
+  by('request-change').disabled=asked;
   return;
  }
- by('register-settings').hidden=true;
+ for(const id of ['register-settings','confirm-settings','request-change']) by(id).hidden=true;
  const request=jls.on && activeLearner ? jls.request : null;
  by('student-edit').hidden=!request;
  by('student-edit').querySelector('input').checked=Boolean(request?.editAllowed);
@@ -2427,8 +2439,10 @@ function showSettingsLock() {
  if(locked) closePickers();
  // Answers the student registered after the last plan are shown for the teacher to check.
  const pending=Boolean(request?.pending) && !locked;
- setUiText(by('settings-note'),pending ? studentAnswers : note);
- by('settings-note').hidden=!locked && !pending;
+ const asked=Boolean(request?.changeRequested) && !request.editAllowed;
+ by('settings-note').classList.toggle('settings-warning',asked && !pending);
+ setUiText(by('settings-note'),pending ? studentAnswers : asked ? changeAsked : note);
+ by('settings-note').hidden=!locked && !pending && !asked;
  by('edit-settings').hidden=!locked;
  by('cancel-settings').hidden=!(saved && editingSettings);
  by('generate').hidden=locked;
@@ -2439,11 +2453,37 @@ by('edit-settings').addEventListener('click',()=>{
  by('fields').querySelector('summary, input:not([type=hidden])')?.focus();
 });
 by('cancel-settings').addEventListener('click',()=>{
+ if(jls.role==='student') {
+  confirmingRegistration=false;
+  showSettingsLock();
+  by('confirm-settings').focus();
+  return;
+ }
  editingSettings=false;
  const values=savedValues();
  if(values) renderForm(values);
  setUiText(by('status'),'');
  showSettingsLock();
+});
+by('confirm-settings').addEventListener('click',()=>{
+ if(!checkedAnswers()) return;
+ setUiText(by('status'),'');
+ confirmingRegistration=true;
+ showSettingsLock();
+ by('register-settings').focus();
+});
+by('request-change').addEventListener('click',async()=>{
+ const button=by('request-change');
+ button.disabled=true;
+ try {
+  await jlsFetch('POST','/api/v1/student/planner/request/change');
+  if(jls.request) jls.request.changeRequested=true;
+  setUiText(by('status'),'');
+ } catch {
+  setUiText(by('status'),settingsLabels[by('lang').value][14]);
+ } finally {
+  showSettingsLock();
+ }
 });
 by('register-settings').addEventListener('click',async()=>{
  const values=checkedAnswers();
@@ -2452,7 +2492,8 @@ by('register-settings').addEventListener('click',async()=>{
  button.disabled=true;
  try {
   await jlsFetch('PUT','/api/v1/student/planner/request',{values});
-  Object.assign(jls,{request:{values,pending:true,editAllowed:false},canRegister:false});
+  Object.assign(jls,{request:{values,pending:true,editAllowed:false,changeRequested:false},canRegister:false});
+  confirmingRegistration=false;
   setUiText(by('status'),'');
  } catch {
   setUiText(by('status'),settingsLabels[by('lang').value][9]);
@@ -2466,7 +2507,11 @@ by('student-edit').querySelector('input').addEventListener('change',async event=
  const id=activeLearner;
  try {
   await jlsApi('PUT','/students/'+encodeURIComponent(id)+'/request-edit',{allowed});
-  if(jls.request && activeLearner===id) jls.request.editAllowed=allowed;
+  if(jls.request && activeLearner===id) {
+   jls.request.editAllowed=allowed;
+   if(allowed) jls.request.changeRequested=false;
+   showSettingsLock();
+  }
  } catch(error) {
   event.target.checked=!allowed;
   jlsFailed(error);
