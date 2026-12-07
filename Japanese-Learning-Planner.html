@@ -167,6 +167,10 @@ aside>strong{color:var(--ok)}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{font-weight:750}
 .board-notes-editor>.board-notes{background:transparent;border-radius:0;outline:0;overflow:hidden;resize:none}
+.board-notes-ruby{grid-area:1 / 1;display:none;min-width:0;font-weight:750;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.board-notes-ruby rt{font-size:.5em;font-weight:500;line-height:1}
+.board-notes-editor.show-ruby>.board-notes-ruby{display:block}
+.board-notes-editor.show-ruby>.board-notes,.board-notes-editor.show-ruby>.board-notes-measure{opacity:0;pointer-events:none}
 .board-notes-measure,.board-marker-measure{color:transparent;pointer-events:none;user-select:none}
 .board-marker-ink{background:#ffe07a;color:inherit;border-radius:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .board-marker-editor{display:grid;min-width:0}
@@ -879,13 +883,127 @@ function boardRomanization(text) {
  if(lines.some(line=>line.some(token=>!token.kana && /[\p{Script=Han}々]/u.test(token.display)))) return null;
  return lines.map(romanizeTokens).join('\n');
 }
+function hiraganaOf(text) {
+ return text.replace(/[ァ-ヶ]/g,char=>String.fromCharCode(char.charCodeAt(0)-96));
+}
+// Words of one note line with their offsets in the line and, for kanji, a reading. A kana reading typed by the
+// teacher for the line fills in unknown kanji (and corrects dictionary readings when they do not fit it).
+function noteRubyParts(line,override) {
+ const han=/[\p{Script=Han}々]/u;
+ const tokens=[];
+ let at=0;
+ for(const part of readingTokens(line)) {
+  const found=line.indexOf(part.display,at);
+  if(found<0) continue;
+  if(found>at) tokens.push({display:line.slice(at,found),start:at});
+  tokens.push({display:part.display,kana:part.kana,start:found});
+  at=found+part.display.length;
+ }
+ if(at<line.length) tokens.push({display:line.slice(at),start:at});
+ const groups=[];
+ for(const token of tokens) {
+  const unknown=!token.kana && han.test(token.display);
+  const last=groups.at(-1);
+  if(unknown && last?.unknown && last.start+last.display.length===token.start) {
+   last.display+=token.display;
+   continue;
+  }
+  groups.push({...token,unknown});
+ }
+ const reading=hiraganaOf((override ?? '').replace(/\s+/g,''));
+ if(reading) {
+  const escape=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  for(const loose of [false,true]) {
+   const slots=[];
+   const source=groups.map((group,index)=>{
+    if(group.unknown || (loose && group.kana && han.test(group.display))) {
+     slots.push(index);
+     return '(.+?)';
+    }
+    if(group.kana) return escape(hiraganaOf(group.kana));
+    const plain=group.display.replace(/\s+/g,'');
+    return plain ? '(?:'+escape(plain)+')?' : '';
+   }).join('');
+   const match=reading.match(new RegExp('^'+source+'$','u'));
+   if(match) {
+    slots.forEach((index,n)=>groups[index].kana=match[n+1]);
+    break;
+   }
+  }
+ }
+ return groups.map(group=>{
+  if(!group.kana || !han.test(group.display)) return {display:group.display,start:group.start};
+  // Okurigana and leading kana stay on the baseline, as in the question text.
+  let end=group.display.length;
+  let readingEnd=group.kana.length;
+  while(end>0 && readingEnd>0 && hiraganaOf(group.display[end-1])===hiraganaOf(group.kana[readingEnd-1]) &&
+    !han.test(group.display[end-1])) {
+   end--;
+   readingEnd--;
+  }
+  let start=0;
+  while(start<end && hiraganaOf(group.display[start])===hiraganaOf(group.kana[start]) && !han.test(group.display[start])) start++;
+  return {display:group.display,start:group.start,base:[start,end],kana:group.kana.slice(start,readingEnd)};
+ });
+}
+// The note line with ruby, for a whiteboard line that is not being edited. Every piece carries its offset in the
+// line (data-at) so a click or a highlight maps back to the text field.
+function noteRubyFill(node,line,override,ranges) {
+ const doc=node.ownerDocument;
+ const inside=position=>ranges.findIndex(([from,to])=>from<=position && position<to);
+ const nodes=[];
+ function text(value,start) {
+  for(let i=0;i<value.length;) {
+   const range=inside(start+i);
+   let j=i+1;
+   while(j<value.length && inside(start+j)===range) j++;
+   const piece=doc.createElement(range<0 ? 'span' : 'mark');
+   if(range>=0) piece.className='board-marker-ink';
+   piece.dataset.at=String(start+i);
+   piece.textContent=value.slice(i,j);
+   nodes.push(piece);
+   i=j;
+  }
+ }
+ for(const part of noteRubyParts(line,override)) {
+  if(!part.base) {
+   text(part.display,part.start);
+   continue;
+  }
+  const [from,to]=part.base;
+  text(part.display.slice(0,from),part.start);
+  const ruby=doc.createElement('ruby');
+  ruby.dataset.at=String(part.start+from);
+  ruby.dataset.end=String(part.start+to);
+  ruby.append(doc.createTextNode(part.display.slice(from,to)));
+  const rt=doc.createElement('rt');
+  rt.textContent=part.kana;
+  ruby.append(rt);
+  if(ranges.some(([start,end])=>start<part.start+to && part.start+from<end)) {
+   const mark=doc.createElement('mark');
+   mark.className='board-marker-ink';
+   mark.append(ruby);
+   nodes.push(mark);
+  } else {
+   nodes.push(ruby);
+  }
+  text(part.display.slice(to),part.start+to);
+ }
+ node.replaceChildren(...nodes);
+}
+// The note line for plain text (the Preply chat): readings in brackets after kanji words.
+function noteBracketText(line,override) {
+ return noteRubyParts(line,override).map(part=>part.base ?
+  part.display+'（'+part.display.slice(0,part.base[0])+part.kana+part.display.slice(part.base[1])+'）' : part.display).join('');
+}
 function exportRomanizationRuntime() {
  const data={lessonReadings,kanaSounds,minuteReadings,wordKeys,particles};
  const literals=Object.entries(data).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';');
  const patterns={inflections,adj,kanaChar,hanChar,counterPattern};
  for(const [name,value] of Object.entries(patterns)) literals.push('const '+name+'='+value+';');
  return literals.join('\n')+'\nconst nextWord='+nextWord.toString()+';\n'+
-  [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization].map(fn=>fn.toString()).join('\n');
+  [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization,
+   hiraganaOf,noteRubyParts,noteRubyFill,noteBracketText].map(fn=>fn.toString()).join('\n');
 }
 
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
@@ -948,6 +1066,10 @@ function createWhiteboard(host,drills,lang,render) {
  input.rows=1;
  input.className='board-notes';
  input.setAttribute('aria-label',labels[2]);
+ const rubyView=element('div','',editor);
+ rubyView.className='board-notes-ruby';
+ rubyView.lang='ja';
+ rubyView.setAttribute('aria-hidden','true');
  const target=element('label',labels[3],tools);
  const select=element('select','',target);
  languages.forEach(([code,name])=>{
@@ -1013,7 +1135,7 @@ function installWhiteboards(root,storage) {
   printAnswers.forEach(item=>item.open=false);
   printAnswers=[];
  });
- function installMarker(board) {
+ function installMarker(board,onMarks) {
   const marker=board.querySelector('[data-board-action="marker"]');
   const formMarks=new WeakMap();
   let pending=null;
@@ -1050,7 +1172,58 @@ function installWhiteboards(root,storage) {
    if(!selected?.rangeCount || selected.isCollapsed) return null;
    const range=selected.getRangeAt(0);
    if(!board.contains(range.startContainer) || !board.contains(range.endContainer)) return null;
+   const views=[...board.querySelectorAll('.board-notes-editor.show-ruby>.board-notes-ruby')];
+   const first=views.findIndex(view=>view.contains(range.startContainer));
+   const last=views.findIndex(view=>view.contains(range.endContainer));
+   if(first>=0 || last>=0) {
+    // A selection on note lines shown with ruby marks their text fields.
+    const from=first<0 ? 0 : first;
+    const to=last<0 ? views.length-1 : last;
+    const fields=[];
+    for(let index=from;index<=to;index++) {
+     const field=views[index].parentElement.querySelector('textarea');
+     const start=index===first ? rubyOffset(views[index],range.startContainer,range.startOffset,false) : 0;
+     const end=index===last ? rubyOffset(views[index],range.endContainer,range.endOffset,true) : field.value.length;
+     if(end>start) fields.push({field,value:field.value,start,end});
+    }
+    return fields.length ? {fields} : null;
+   }
    return {range:range.cloneRange()};
+  }
+  function rubyOffset(view,container,offset,isEnd) {
+   const field=view.parentElement.querySelector('textarea');
+   if(container.nodeType!==3) {
+    const child=container.childNodes[offset];
+    if(!child) {
+     const before=container.childNodes[offset-1];
+     const piece=before?.nodeType===1 ? (before.matches('[data-at]') ? before : [...before.querySelectorAll('[data-at]')].at(-1)) : null;
+     if(!piece) return container===view ? field.value.length : rubyOffset(view,container.parentNode,[...container.parentNode.childNodes].indexOf(container)+1,isEnd);
+     return piece.dataset.end ? Number(piece.dataset.end) : Number(piece.dataset.at)+piece.textContent.length;
+    }
+    const piece=child.nodeType===1 ? (child.matches('[data-at]') ? child : child.querySelector('[data-at]')) : null;
+    if(piece) return Number(piece.dataset.at);
+    return rubyOffset(view,child,0,isEnd);
+   }
+   const piece=container.parentElement.closest('[data-at]');
+   if(!piece || !view.contains(piece)) return isEnd ? field.value.length : 0;
+   if(piece.matches('ruby')) {
+    if(container.parentElement.closest('rt')) return Number(isEnd ? piece.dataset.end : piece.dataset.at);
+    return Number(piece.dataset.at)+offset;
+   }
+   return Number(piece.dataset.at)+offset;
+  }
+  function markField(field,value,start,end) {
+   const previous=formMarks.get(field);
+   const ranges=[...(previous?.value===value ? previous.ranges : []),[start,end]].sort((a,b)=>a[0]-b[0]);
+   const merged=[];
+   for(const [from,to] of ranges) {
+    const last=merged.at(-1);
+    if(last && from<=last[1]) last[1]=Math.max(last[1],to);
+    else merged.push([from,to]);
+   }
+   formMarks.set(field,{value,ranges:merged});
+   const measure=field.parentElement.querySelector('.board-notes-measure,.board-marker-measure');
+   sync(field,measure);
   }
   function paintRange(range) {
    if(range.collapsed || !board.contains(range.commonAncestorContainer)) return;
@@ -1058,7 +1231,7 @@ function installWhiteboards(root,storage) {
    const walker=doc.createTreeWalker(board,4);
    const portions=[];
    for(let text=walker.nextNode();text;text=walker.nextNode()) {
-    if(!text.length || text.parentElement.closest('mark,.board-notes-measure,.board-marker-measure,[hidden],textarea')) continue;
+    if(!text.length || text.parentElement.closest('mark,.board-notes-measure,.board-marker-measure,.board-notes-ruby,[hidden],textarea')) continue;
     if(!range.intersectsNode(text)) continue;
     const start=text===range.startContainer ? range.startOffset : 0;
     const end=text===range.endContainer ? range.endOffset : text.length;
@@ -1083,6 +1256,11 @@ function installWhiteboards(root,storage) {
   });
   return {
    sync,
+   rubyOffset,
+   ranges(field) {
+    const data=formMarks.get(field);
+    return data?.value===field.value ? data.ranges : [];
+   },
    clearInputs() {
     for(const field of board.querySelectorAll('textarea')) formMarks.delete(field);
     pending=null;
@@ -1095,19 +1273,18 @@ function installWhiteboards(root,storage) {
      paintRange(selected.range);
      return;
     }
+    if(selected.fields) {
+     for(const {field,value,start,end} of selected.fields) {
+      if(board.contains(field) && field.value===value) markField(field,value,start,end);
+     }
+     board.ownerDocument.getSelection()?.removeAllRanges();
+     onMarks?.();
+     return;
+    }
     const {field,value,start,end}=selected;
     if(!board.contains(field) || field.value!==value) return;
-    const previous=formMarks.get(field);
-    const ranges=[...(previous?.value===value ? previous.ranges : []),[start,end]].sort((a,b)=>a[0]-b[0]);
-    const merged=[];
-    for(const [from,to] of ranges) {
-     const last=merged.at(-1);
-     if(last && from<=last[1]) last[1]=Math.max(last[1],to);
-     else merged.push([from,to]);
-    }
-    formMarks.set(field,{value,ranges:merged});
-    const measure=field.parentElement.querySelector('.board-notes-measure,.board-marker-measure');
-    sync(field,measure);
+    markField(field,value,start,end);
+    onMarks?.();
     field.focus({preventScroll:true});
     field.setSelectionRange(end,end);
    }
@@ -1116,7 +1293,7 @@ function installWhiteboards(root,storage) {
  function connect(shell) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
-  const marking=installMarker(board);
+  const marking=installMarker(board,()=>renderRomanization());
   const writing=board.querySelector('.board-writing');
   const template=writing.querySelector('.board-line').cloneNode(true);
   const kana=board.querySelector('.board-kana');
@@ -1177,6 +1354,8 @@ function installWhiteboards(root,storage) {
     const field=editor(row);
     if(field.value!==line) field.value=line;
     marking.sync(field,row.querySelector('.board-notes-measure'));
+    noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index]?.trim(),marking.ranges(field));
+    showRuby(row);
     const result=line.trim() ? boardRomanization(readings[index]?.trim() || line) : '';
     const roman=row.querySelector('.board-romaji');
     roman.hidden=!result;
@@ -1189,6 +1368,30 @@ function installWhiteboards(root,storage) {
    readingHelp.hidden=!missing;
    if(missing && !entry.kana) reading.open=true;
   }
+  // A note line shows its kanji with ruby while it is not being edited; click it (or Tab to it) to type again.
+  function showRuby(row,editing=board.ownerDocument.activeElement===editor(row)) {
+   const field=editor(row);
+   field.parentElement.classList.toggle('show-ruby',!editing && Boolean(field.value.trim()));
+  }
+  writing.addEventListener('focusin',event=>{
+   const row=event.target.closest('.board-line');
+   if(row && event.target===editor(row)) showRuby(row,true);
+  });
+  writing.addEventListener('focusout',event=>{
+   const row=event.target.closest('.board-line');
+   if(row && event.target===editor(row)) showRuby(row,false);
+  });
+  writing.addEventListener('click',event=>{
+   const view=event.target.closest('.board-notes-ruby');
+   if(!view) return;
+   const selected=board.ownerDocument.getSelection();
+   if(selected && !selected.isCollapsed && view.contains(selected.anchorNode)) return;
+   const field=view.parentElement.querySelector('textarea');
+   const caret=selected?.rangeCount && view.contains(selected.anchorNode) ?
+    marking.rubyOffset(view,selected.anchorNode,selected.anchorOffset,true) : field.value.length;
+   field.focus({preventScroll:true});
+   field.setSelectionRange(caret,caret);
+  });
   function updateNotes(lines,focusIndex,caret,lineChange) {
    const entry=notesByQuestion[current];
    const text=lines.join('\n');
@@ -1353,7 +1556,7 @@ function installWhiteboards(root,storage) {
    const readings=entry.kana.split('\n');
    const notes=entry.text.split('\n').flatMap((line,i)=>{
     if(!line.trim()) return [];
-    return [line,boardRomanization(readings[i]?.trim() || line),translated[i]].filter(Boolean);
+    return [noteBracketText(line,readings[i]?.trim()),boardRomanization(readings[i]?.trim() || line),translated[i]].filter(Boolean);
    });
    if(notes.length) out.push('✏️',...notes);
    return out.join('\n');
@@ -1542,6 +1745,8 @@ function resetExportedBoard(board) {
  [...board.querySelectorAll('.board-line')].slice(1).forEach(row=>row.remove());
  board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
  board.querySelector('.board-notes-measure').textContent=' ';
+ board.querySelector('.board-notes-ruby').replaceChildren();
+ board.querySelector('.board-notes-editor').classList.remove('show-ruby');
  board.querySelector('.board-marker-measure').textContent='';
  for(const result of board.querySelectorAll('.board-result')) {
   result.hidden=true;
