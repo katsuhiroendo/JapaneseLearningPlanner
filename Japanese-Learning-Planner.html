@@ -568,16 +568,6 @@ function learnerText(tag,text,parent,showRomaji) {
  return addReading(element(tag,'',parent),text,showRomaji);
 }
 
-const teacherPractice = {
- ja:'教師が相手役をします。生徒は例文を見ずに答え、教師からの質問にもう一度答えます。最後に、教師と文型と伝わった内容を確認しましょう。',
- en:'The teacher plays the other role. Answer without reading the examples, then respond to a follow-up question. Check the grammar and what you conveyed with your teacher.',
- vi:'Giáo viên đóng vai người đối thoại. Hãy trả lời mà không nhìn ví dụ, rồi trả lời câu hỏi tiếp theo. Cùng giáo viên kiểm tra mẫu câu và nội dung bạn đã truyền đạt.',
- th:'ครูเป็นคู่สนทนา ให้ตอบโดยไม่ดูตัวอย่าง แล้วตอบคำถามต่อเนื่อง จากนั้นตรวจรูปประโยคและสิ่งที่สื่อสารกับครู',
- id:'Guru berperan sebagai lawan bicara. Jawab tanpa melihat contoh, lalu jawab pertanyaan lanjutan. Periksa pola dan pesan yang tersampaikan bersama guru.',
- ms:'Guru menjadi pasangan dialog. Jawab tanpa melihat contoh, kemudian jawab soalan susulan. Semak pola ayat dan mesej yang disampaikan bersama guru.',
- es:'El profesor hace de interlocutor. Responde sin mirar los ejemplos y contesta una pregunta adicional. Revisa con tu profesor la estructura y lo que lograste comunicar.'
-};
-
 const cardLabels = {
  ja:['前のカード','次のカード','解説を見る','解答を見る','隠す'],
  en:['Previous card','Next card','Show explanation','Show answer','Hide'],
@@ -1185,7 +1175,6 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  const practice = element('aside','',lesson);
  heading('strong',labels[6],practice);
  japanese('p',topics[keys[0]][1],practice);
- heading('p',teacherPractice[lang],practice);
  if (minutes >= 45) {
   for (const [, ,example] of records.slice(0,minutes >= 75 ? 3 : 2)) {
    const variation = heading('p',labels[3]+' ',practice);
