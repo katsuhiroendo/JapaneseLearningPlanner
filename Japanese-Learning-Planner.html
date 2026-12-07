@@ -39,7 +39,7 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-counter{font-weight:700;font-variant-numeric:tabular-nums}
 .board-question h4,.board-question p{margin:.45rem 0}
 .board-question p{font-size:clamp(1.05rem,2.6vw,1.55rem);font-weight:700}
-.board-blank{display:inline-block;min-width:1.45em;margin-inline:.17em;padding:0 .16em;border:2px solid #925500;border-radius:.25em;background:#ffe5a3;color:#633800;font-weight:750;line-height:1.18;text-align:center;vertical-align:baseline}
+.board-blank{display:inline-block;margin-inline:.12em;color:#124638;font-weight:750;white-space:nowrap}
 .board-question details{padding:.25rem 0;margin-top:.55rem}
 .board-work{padding:clamp(.6rem,2vw,1.4rem);display:grid;gap:.75rem}
 .board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
@@ -515,7 +515,7 @@ function appendReadingText(node,text,blankLabel) {
  }
  text.split('□').forEach((part,index)=>{
   if(index) {
-   const blank=element('span','□',node);
+   const blank=element('span','【　　】',node);
    blank.className='board-blank';
    blank.setAttribute('role','img');
    blank.setAttribute('aria-label',blankLabel);
