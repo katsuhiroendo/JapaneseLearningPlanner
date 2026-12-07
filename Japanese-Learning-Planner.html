@@ -38,7 +38,8 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-bar [data-board-action=close]{margin-inline-start:auto}
 .board-counter{font-weight:700;font-variant-numeric:tabular-nums}
 .board-question h4,.board-question p{margin:.45rem 0}
-.board-question p{font-size:clamp(1.05rem,2.6vw,1.55rem)}
+.board-question p{font-size:clamp(1.05rem,2.6vw,1.55rem);font-weight:700}
+.board-blank{display:inline-block;min-width:1.45em;margin-inline:.17em;padding:0 .16em;border:2px solid #925500;border-radius:.25em;background:#ffe5a3;color:#633800;font-weight:750;line-height:1.18;text-align:center;vertical-align:baseline}
 .board-question details{padding:.25rem 0;margin-top:.55rem}
 .board-work{padding:clamp(.6rem,2vw,1.4rem);display:grid;gap:.75rem}
 .board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
@@ -49,9 +50,12 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-writing:focus-within{outline:2px solid #2959b9;outline-offset:-1px}
 .board-notes-editor{display:grid;min-width:0}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{font-weight:750}
 .board-notes-editor>.board-notes{background:transparent;border-radius:0;outline:0;overflow:hidden;resize:none}
 .board-notes-measure{visibility:hidden}
 .board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.board-romaji output,.board-question .romaji{color:#204f9a}
+.board-translation output{color:#7a2853}
 .board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .board-work textarea.board-kana{font-size:1rem;min-height:4.5rem}
 .board-reading{padding:.35rem 0}
@@ -504,7 +508,22 @@ function romanizeTokens(parts) {
  }
  return words.join(' ').replace(/\s+([,.!?])/g,'$1').replace(/\?\s*\./g,'?');
 }
-function addReading(node,text,showRomaji) {
+function appendReadingText(node,text,blankLabel) {
+ if(!blankLabel || !text.includes('□')) {
+  node.append(document.createTextNode(text));
+  return;
+ }
+ text.split('□').forEach((part,index)=>{
+  if(index) {
+   const blank=element('span','□',node);
+   blank.className='board-blank';
+   blank.setAttribute('role','img');
+   blank.setAttribute('aria-label',blankLabel);
+  }
+  node.append(document.createTextNode(part));
+ });
+}
+function addReading(node,text,showRomaji,blankLabel) {
  const parts = readingTokens(text);
  node.lang='ja';
  for (const {display,kana} of parts) {
@@ -524,11 +543,12 @@ function addReading(node,text,showRomaji) {
    element('rt',kana.slice(start,readingEnd),ruby);
    node.append(document.createTextNode(display.slice(end)));
   } else {
-   node.append(document.createTextNode(display));
+   appendReadingText(node,display,blankLabel);
   }
  }
  if (showRomaji && parts.some(part=>part.kana)) {
-  const roman=element('span',romanizeTokens(parts),node);
+  const roman=element('span','',node);
+  appendReadingText(roman,romanizeTokens(parts),blankLabel);
   roman.className='romaji';
   roman.lang='ja-Latn';
  }
@@ -1075,7 +1095,7 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  heading('h3',exercise+' ('+drills.length+')',lesson);
  createWhiteboard(lesson,drills,lang,({format,prompt,record,answer},front,back,index)=>{
   heading('h4',(index+1)+'. '+labels[format+1],front);
-  japanese('p',prompt,front);
+  addReading(element('p','',front),prompt,showRomaji,format===0 ? labels[1] : undefined);
   heading('h4',check,back);
   japanese('p',answer,back);
   japanese('p',record[1],back);
