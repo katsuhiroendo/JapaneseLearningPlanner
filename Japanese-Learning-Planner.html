@@ -252,6 +252,10 @@ aside>strong{color:var(--ok)}
 .board-bar [data-board-action=marker]{background:#ffe07a;border-color:#f0cf5a;color:#4b3700}
 .board-bar [data-board-action=marker]:hover{border-color:#c9a21c;color:#4b3700}
 .board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.board-result output[contenteditable]{border-radius:6px;cursor:text;outline:none}
+.board-result output[contenteditable]:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.board-result output[contenteditable]:focus{background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.board-romaji.corrected output{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:.2em}
 .board-romaji output,.board-question .romaji{color:#204f9a}
 .board-translation output{color:#7a2853}
 .board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1541,6 +1545,7 @@ function toggleFullscreen(doc) {
 }
 const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ','Phóng to'],th:['ย่อ','ขยาย'],id:['Perkecil','Perbesar'],ms:['Kecilkan','Besarkan'],es:['Reducir','Ampliar']};
 const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで変更、ダブルクリックで元に戻す）',en:'Notes height (drag or use the arrow keys; double-click to reset)',vi:'Chiều cao ô ghi chú (kéo hoặc dùng phím mũi tên; nhấp đúp để đặt lại)',th:'ความสูงช่องบันทึก (ลากหรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อรีเซ็ต)',id:'Tinggi kotak catatan (seret atau pakai tombol panah; klik dua kali untuk mengatur ulang)',ms:'Ketinggian kotak nota (seret atau guna kekunci anak panah; klik dua kali untuk set semula)',es:'Altura de las notas (arrastra o usa las flechas; doble clic para restablecer)'};
+const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
@@ -1662,7 +1667,12 @@ function createWhiteboard(host,drills,lang,render) {
  translated.className='board-result board-translation';
  translated.hidden=true;
  element('strong',translationLabel,translated).className='board-result-label';
- element('output','',translated);
+ // The romaji and the translation of a line can be corrected by hand: click the line and type.
+ for(const output of [romanOutput,element('output','',translated)]) {
+  output.setAttribute('contenteditable','plaintext-only');
+  output.spellcheck=false;
+  output.title=resultEditLabels[lang];
+ }
  const fallback=element('a',labels[5],row);
  fallback.className='board-fallback';
  fallback.target='_blank';
@@ -1987,7 +1997,7 @@ function installWhiteboards(root,storage) {
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
   const notesByQuestion=questions.map((question,index)=>{
    const saved=storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
-   return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null};
+   return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null,romaji:saved?.romaji ?? null};
   });
   let current=0;
   let version=0;
@@ -2019,10 +2029,35 @@ function installWhiteboards(root,storage) {
     const translation=row.querySelector('.board-translation');
     const output=translation.querySelector('output');
     const text=lines[index] ?? '';
-    if(output.textContent!==text) output.textContent=text;
+    const editing=board.ownerDocument.activeElement===output;
+    if(!editing && output.textContent!==text) output.textContent=text;
     output.lang=result?.language ?? '';
-    translation.hidden=!lines[index];
+    translation.hidden=!lines[index] && !editing;
    });
+  }
+  // A romaji correction belongs to the Japanese of its line: it shows while that line reads the same.
+  const correctedRomaji=(entry,line)=>entry.romaji?.find(item=>item.source===line)?.text;
+  const romajiOf=(entry,line,reading)=>correctedRomaji(entry,line) ?? boardRomanization(reading || line);
+  function correctResult(row,output) {
+   const entry=notesByQuestion[current];
+   const lines=sourceLines();
+   const index=rows().indexOf(row);
+   const text=output.textContent.replace(/\s*\n\s*/g,' ');
+   if(output.closest('.board-romaji')) {
+    const line=lines[index];
+    const automatic=boardRomanization(noteLineReadings(lines,entry.kana)[index] || line);
+    // Corrections for lines no longer in the notes are dropped; an empty or automatic one is no correction.
+    const kept=(entry.romaji ?? []).filter(item=>item.source!==line && lines.includes(item.source));
+    if(text.trim() && text!==automatic) kept.push({source:line,text});
+    entry.romaji=kept.length ? kept : null;
+    row.querySelector('.board-romaji').classList.toggle('corrected',Boolean(text.trim() && text!==automatic));
+   } else {
+    const previous=translationLines(entry.translation);
+    const translated=lines.map((_,i)=>previous[i] ?? '');
+    translated[index]=text;
+    entry.translation=translated.some(Boolean) ? {lines:translated,language:entry.translation?.language ?? target.value} : null;
+   }
+   saveCurrent();
   }
   function renderRomanization() {
    const entry=notesByQuestion[current];
@@ -2039,11 +2074,13 @@ function installWhiteboards(root,storage) {
     marking.sync(field,row.querySelector('.board-notes-measure'));
     noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index],marking.ranges(field));
     showRuby(row);
-    const result=line.trim() ? boardRomanization(readings[index] || line) : '';
+    const result=line.trim() ? romajiOf(entry,line,readings[index]) : '';
     const roman=row.querySelector('.board-romaji');
-    roman.hidden=!result;
     const output=roman.querySelector('output');
-    if(output.textContent!==(result ?? '')) output.textContent=result ?? '';
+    const editing=board.ownerDocument.activeElement===output;
+    roman.hidden=!result && !editing;
+    roman.classList.toggle('corrected',Boolean(line.trim() && correctedRomaji(entry,line)));
+    if(!editing && output.textContent!==(result ?? '')) output.textContent=result ?? '';
     missing ||= result===null;
    });
    marking.sync(kana,board.querySelector('.board-marker-measure'));
@@ -2061,6 +2098,11 @@ function installWhiteboards(root,storage) {
    if(row && event.target===editor(row)) showRuby(row,true);
   });
   writing.addEventListener('focusout',event=>{
+   // After a correction, show the automatic romaji again where it was erased, and hide an emptied translation.
+   if(event.target.closest?.('.board-result output')) {
+    setTimeout(()=>{renderRomanization();displayTranslation(notesByQuestion[current].translation);});
+    return;
+   }
    const row=event.target.closest('.board-line');
    if(row && event.target===editor(row)) showRuby(row,false);
   });
@@ -2178,6 +2220,8 @@ function installWhiteboards(root,storage) {
   writing.addEventListener('input',event=>{
    const row=event.target.closest('.board-line');
    if(!row) return;
+   const corrected=event.target.closest('.board-result output');
+   if(corrected) {correctResult(row,corrected);return;}
    const index=rows().indexOf(row);
    const lines=sourceLines();
    const value=event.target.value;
@@ -2192,6 +2236,11 @@ function installWhiteboards(root,storage) {
   });
   writing.addEventListener('keydown',event=>{
    if(event.isComposing || event.keyCode===229) return;
+   // A corrected line is one line: Enter or Escape ends the correction.
+   if(event.target.closest?.('.board-result output')) {
+    if(event.key==='Enter' || event.key==='Escape') {event.preventDefault();event.target.blur();}
+    return;
+   }
    const field=event.target;
    const row=field.closest('.board-line');
    if(!row || editor(row)!==field || field.selectionStart!==field.selectionEnd) return;
@@ -2251,7 +2300,7 @@ function installWhiteboards(root,storage) {
    const readings=noteLineReadings(entry.text.split('\n'),entry.kana);
    const notes=entry.text.split('\n').flatMap((line,i)=>{
     if(!line.trim()) return [];
-    return [noteBracketText(line,readings[i]),boardRomanization(readings[i] || line),translated[i]].filter(Boolean);
+    return [noteBracketText(line,readings[i]),romajiOf(entry,line,readings[i]),translated[i]].filter(Boolean);
    });
    if(notes.length) out.push('✏️',...notes);
    return out.join('\n');
@@ -3196,7 +3245,8 @@ const boardStorage = {
   }
   const student=activeLearner;
   const note={boardKey:board.dataset.boardKey,index,prompt:this.prompt(board,index),
-   text:entry.text ?? '',kana:entry.kana ?? '',translation:entry.translation ?? null};
+   text:entry.text ?? '',kana:entry.kana ?? '',translation:entry.translation ?? null,
+   ...(entry.romaji?.length ? {romaji:entry.romaji} : {})};
   if(!note.prompt) return;
   const id=note.boardKey+'\n'+index;
   jls.notes.set(id,note);
