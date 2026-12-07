@@ -41,15 +41,28 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-question p{font-size:clamp(1.05rem,2.6vw,1.55rem)}
 .board-question details{padding:.25rem 0;margin-top:.55rem}
 .board-work{padding:clamp(.6rem,2vw,1.4rem);display:grid;gap:.75rem}
-.board-work textarea{display:block;width:100%;min-height:max(48dvh,230px);padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
+.board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
 .board-bar label{display:flex;align-items:center;gap:.35rem}
 .board-bar select{width:auto;margin:0}
-.board-translation{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf5ef;border-radius:8px;padding:.7rem}
+ .board-result{background:#edf5ef;border-radius:8px;padding:.65rem .85rem}
+.board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.2rem;font-size:clamp(1.05rem,2vw,1.3rem)}
+.board-romaji{background:#f0f4f8}
+.board-work textarea.board-kana{font-size:1rem;min-height:4.5rem}
+.board-reading{padding:.35rem 0}
+.board-reading label{margin-top:.4rem}
+.board-reading-help{margin:.35rem 0}
 .board-status:empty{display:none}
 @media print{.whiteboard-shell>button,.board-bar,.board-work{display:none!important}.lesson-board{display:contents!important;position:static}.board-top{padding:0;background:white;border:0}.board-question[hidden]{display:block!important}.board-question{break-inside:avoid;border-bottom:1px solid #aaa;padding:.35rem 0}}
+
+.learner-manager{background:#fff;border:1px solid #d4dfd7;border-radius:14px;padding:1rem;margin:0 0 1rem}
+#learner-panel{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
+#learner-panel label{flex:1 1 13rem}
+#learner-panel button{margin:0}
+#learner-status{margin:.55rem 0 0}
+@media print{.learner-manager{display:none}}
 </style>
 <header><div><div id="language-picker"></div><input type="hidden" id="lang" value="ja"><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
-<main><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
+<main><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -322,7 +335,7 @@ function selectExercises(keys,phase,reading,minutes) {
 // Readings are scoped to the bundled beginner materials. Multi-character matches
 // distinguish compounds and inflected forms before individual characters.
 const lessonReadings = Object.fromEntries(`
-開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
+開く:ひらく 閉じる:とじる 音声:おんせい 停止:ていし 学習者用:がくしゅうしゃよう 学習者:がくしゅうしゃ 識別名:しきべつめい 漢字:かんじ 字:じ 読み:よみ 選ぶ:えらぶ 自動保存:じどうほぞん 指定:してい 分からない:わからない 開いて:ひらいて 翻訳先:ほんやくさき 翻訳中:ほんやくちゅう 翻訳:ほんやく 外部:がいぶ 許可:きょか 言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使えます:つかえます 使えません:つかえません 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
 `.trim().split(/\s+/).map(entry=>entry.split(':')));
 
 const kanaRows = [
@@ -620,8 +633,32 @@ const boardLabels = {
  es:['Abrir pizarra','Cerrar','Escribe notas en japonés','Dictar','Detener dictado','Traducir a','Traducir','Abrir traductor externo','Traduciendo…','Escribe primero unas notas en japonés.','Dictado no disponible. Comprueba los permisos del micrófono o el navegador.','Traducción no disponible. Puedes abrir el traductor externo.']
 };
 
+const boardReadingLabels = {
+ ja:['ローマ字','翻訳','かなの読みを指定','読みが分からない漢字があります。「かなの読みを指定」を開いて入力してください。'],
+ en:['Romaji','Translation','Enter a kana reading','Some kanji readings are unknown. Open “Enter a kana reading” and type the reading.'],
+ vi:['Romaji','Bản dịch','Nhập cách đọc bằng kana','Có chữ Hán chưa xác định được cách đọc. Hãy mở mục nhập cách đọc và gõ bằng kana.'],
+ th:['โรมาจิ','คำแปล','ระบุคำอ่านด้วยคานะ','ยังไม่ทราบคำอ่านของคันจิบางตัว เปิดช่องระบุคำอ่านแล้วพิมพ์ด้วยคานะ'],
+ id:['Romaji','Terjemahan','Masukkan bacaan kana','Ada kanji yang bacaannya belum diketahui. Buka dan ketik bacaannya dengan kana.'],
+ ms:['Romaji','Terjemahan','Masukkan bacaan kana','Bacaan sesetengah kanji belum diketahui. Buka ruangan bacaan dan taip dalam kana.'],
+ es:['Rōmaji','Traducción','Introduce la lectura en kana','Falta la lectura de algunos kanji. Abre el campo de lectura y escríbela en kana.']
+};
+function boardRomanization(text) {
+ const lines=text.trim().split(/\r?\n/).map(readingTokens);
+ if(lines.some(line=>line.some(token=>!token.kana && /[\p{Script=Han}々]/u.test(token.display)))) return null;
+ return lines.map(romanizeTokens).join('\n');
+}
+function exportRomanizationRuntime() {
+ const data={lessonReadings,kanaSounds,minuteReadings,wordKeys,particles};
+ const literals=Object.entries(data).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';');
+ const patterns={inflections,adj,kanaChar,hanChar,counterPattern};
+ for(const [name,value] of Object.entries(patterns)) literals.push('const '+name+'='+value+';');
+ return literals.join('\n')+'\nconst nextWord='+nextWord.toString()+';\n'+
+  [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization].map(fn=>fn.toString()).join('\n');
+}
+
 function createWhiteboard(host,drills,lang,render) {
  const labels=boardLabels[lang];
+ const [romajiLabel,translationLabel,readingLabel,readingHelp]=boardReadingLabels[lang];
  const [previous,next,,answer,hide]=cardLabels[lang];
  const shell=element('div','',host);
  shell.className='whiteboard-shell';
@@ -666,7 +703,8 @@ function createWhiteboard(host,drills,lang,render) {
  speech.setAttribute('aria-pressed','false');
  const notes=element('label',labels[2],work);
  const input=element('textarea','',notes);
- input.rows=10;
+ input.rows=5;
+ input.className='board-notes';
  const target=element('label',labels[5],tools);
  const select=element('select','',target);
  languages.forEach(([code,name])=>{
@@ -681,9 +719,29 @@ function createWhiteboard(host,drills,lang,render) {
  fallback.target='_blank';
  fallback.rel='noopener noreferrer';
  fallback.hidden=true;
- const translated=element('output','',work);
- translated.className='board-translation';
+ const romaji=element('div','',work);
+ romaji.className='board-result board-romaji';
+ romaji.hidden=true;
+ element('strong',romajiLabel,romaji);
+ const romanOutput=element('output','',romaji);
+ romanOutput.lang='ja-Latn';
+ const translated=element('div','',work);
+ translated.className='board-result board-translation';
  translated.hidden=true;
+ element('strong',translationLabel,translated);
+ element('output','',translated);
+ const reading=element('details','',work);
+ reading.className='board-reading';
+ reading.hidden=true;
+ element('summary',readingLabel,reading);
+ const readingField=element('label',readingLabel,reading);
+ const kana=element('textarea','',readingField);
+ kana.rows=2;
+ kana.lang='ja';
+ kana.className='board-kana';
+ const help=element('p',readingHelp,reading);
+ help.className='board-reading-help';
+ help.hidden=true;
  const status=element('div','',work);
  status.className='board-status';
  status.setAttribute('role','status');
@@ -696,7 +754,7 @@ function createWhiteboard(host,drills,lang,render) {
 }
 
 // Self-contained so the same classroom interaction runs in exported HTML.
-function installWhiteboards(root) {
+function installWhiteboards(root,storage) {
  const controllers=new WeakMap();
  let printAnswers=[];
  root.defaultView?.addEventListener('beforeprint',()=>{
@@ -710,13 +768,22 @@ function installWhiteboards(root) {
  function connect(shell) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
-  const notes=board.querySelector('textarea');
+  const notes=board.querySelector('.board-notes');
+  const kana=board.querySelector('.board-kana');
+  const roman=board.querySelector('.board-romaji');
+  const romanOutput=roman.querySelector('output');
+  const reading=board.querySelector('.board-reading');
+  const readingHelp=board.querySelector('.board-reading-help');
   const target=board.querySelector('select');
-  const output=board.querySelector('output');
+  const translation=board.querySelector('.board-translation');
+  const output=translation.querySelector('output');
   const fallback=board.querySelector('.board-fallback');
   const messages=[...board.querySelectorAll('[data-board-message]')];
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
-  const notesByQuestion=questions.map(()=>'');
+  const notesByQuestion=questions.map((question,index)=>{
+   const saved=storage?.read(board,index) ?? JSON.parse(question.dataset.savedNote ?? 'null');
+   return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null};
+  });
   let current=0;
   let recognition;
   let version=0;
@@ -726,11 +793,45 @@ function installWhiteboards(root) {
   function resetTranslation() {
    version++;
    status();
-   output.hidden=true;
+   translation.hidden=true;
    output.textContent='';
    fallback.hidden=true;
    fallback.removeAttribute('href');
    button('translate').setAttribute('aria-busy','false');
+  }
+  function saveCurrent() {
+   storage?.write(board,current,notesByQuestion[current]);
+  }
+  function displayTranslation(result) {
+   output.textContent=result.text;
+   output.lang=result.language;
+   translation.hidden=false;
+  }
+  function renderSavedTranslation() {
+   const result=notesByQuestion[current].translation;
+   if(result) {
+    target.value=result.language;
+    displayTranslation(result);
+   }
+  }
+  function renderRomanization() {
+   const entry=notesByQuestion[current];
+   const input=entry.text.trim();
+   const result=input ? boardRomanization(entry.kana.trim() || input) : '';
+   roman.hidden=!result;
+   romanOutput.textContent=result ?? '';
+   reading.hidden=!input;
+   readingHelp.hidden=result!==null;
+   if (result===null && !entry.kana) reading.open=true;
+  }
+  function updateNotes() {
+   const entry=notesByQuestion[current];
+   if (entry.text!==notes.value) {entry.kana='';entry.translation=null;}
+   entry.text=notes.value;
+   kana.value=entry.kana;
+   renderRomanization();
+   resetTranslation();
+   saveCurrent();
   }
   function stopSpeech(abort=true) {
    const active=recognition;
@@ -747,8 +848,12 @@ function installWhiteboards(root) {
    questions[current].querySelector('details').open=false;
    current=index;
    questions[current].hidden=false;
-   notes.value=notesByQuestion[current];
+   notes.value=notesByQuestion[current].text;
+   kana.value=notesByQuestion[current].kana;
+   reading.open=Boolean(kana.value);
+   renderRomanization();
    resetTranslation();
+   renderSavedTranslation();
    board.querySelector('.board-counter').textContent=(current+1)+' / '+questions.length;
    button('previous').disabled=current===0;
    button('next').disabled=current===questions.length-1;
@@ -764,9 +869,8 @@ function installWhiteboards(root) {
    active.onresult=event=>{
     if(recognition!==active) return;
     const text=Array.from(event.results).slice(event.resultIndex).map(result=>result[0].transcript).join('');
-    notesByQuestion[current]+=(notesByQuestion[current] ? '\n' : '')+text;
-    notes.value=notesByQuestion[current];
-    resetTranslation();
+    notes.value+=(notes.value ? '\n' : '')+text;
+    updateNotes();
    };
    active.onerror=()=>{if(recognition===active) {stopSpeech();status('speechError');}};
    active.onend=()=>{if(recognition===active) stopSpeech(false);};
@@ -783,14 +887,15 @@ function installWhiteboards(root) {
   }
   async function translate() {
    resetTranslation();
-   const text=notesByQuestion[current].trim();
+   const text=notesByQuestion[current].text.trim();
    if(!text) {status('empty');return;}
    const language=target.value;
    const ticket=version;
    if(language==='ja') {
-    output.textContent=text;
-    output.lang='ja';
-    output.hidden=false;
+    const result={text,language};
+    notesByQuestion[current].translation=result;
+    displayTranslation(result);
+    saveCurrent();
     return;
    }
    const params=new URLSearchParams({sl:'ja',tl:language,text,op:'translate'});
@@ -803,9 +908,10 @@ function installWhiteboards(root) {
     if(ticket!==version || !board.open) return;
     const result=await translator.translate(text);
     if(ticket!==version || !board.open) return;
-    output.textContent=result;
-    output.lang=language;
-    output.hidden=false;
+    const translated={text:result,language};
+    notesByQuestion[current].translation=translated;
+    displayTranslation(translated);
+    saveCurrent();
     status();
    } catch {
     if(ticket!==version || !board.open) return;
@@ -817,7 +923,12 @@ function installWhiteboards(root) {
     if(ticket===version) button('translate').setAttribute('aria-busy','false');
    }
   }
-  notes.addEventListener('input',()=>{notesByQuestion[current]=notes.value;resetTranslation();});
+  notes.addEventListener('input',updateNotes);
+  kana.addEventListener('input',()=>{
+   notesByQuestion[current].kana=kana.value;
+   renderRomanization();
+   saveCurrent();
+  });
   target.addEventListener('change',resetTranslation);
   board.addEventListener('close',()=>{stopSpeech();resetTranslation();});
   return {
@@ -891,9 +1002,12 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
   if (license) element('a',' · CC BY 4.0 · '+labels[5],item).href=license;
  }
 }
-function renderPlan(values) {
+function renderPlan(values,planStart=today()) {
+ currentPlan={...values};
+ currentPlanStart=planStart;
+ if(activeLearner) writeLocal('plan:'+activeLearner,{values:currentPlan,start:planStart});
  const t = translation();
- const result = build(values,today());
+ const result = build(values,planStart);
  const [session,min,week,omitted] = split(t[17]);
  const showRomaji=values.reading === '0';
  const local = (tag,text,parent) => by('lang').value === 'ja' ? learnerText(tag,text,parent,showRomaji) : element(tag,text,parent);
@@ -916,6 +1030,9 @@ function renderPlan(values) {
   const time = timeParts(result.minutes);
   split(t[19]).forEach((step,i)=> local('li',time[i]+' '+min+' · '+step,timing));
   renderMaterials(lesson,key ? [key] : keys,phase,values,result.minutes,t);
+  lesson.querySelector('.lesson-board').dataset.boardKey=JSON.stringify(
+   ['v1',values.goal,values.priority,values.reading,values.speaking,values.minutes,key ?? keys,phase]);
+
  });
  plan.focus();
 }
@@ -952,7 +1069,8 @@ function changeLanguage() {
  const values=answers();
  const generated=!by('plan').hidden || by('status').textContent;
  renderForm(values);
- if (generated) generatePlan();
+ renderLearners();
+ if (generated && currentPlan) renderPlan(currentPlan,currentPlanStart);
 }
 by('form').addEventListener('submit',event=>{event.preventDefault();generatePlan();});
 document.addEventListener('click',event=>{
@@ -967,15 +1085,20 @@ function resetExportedBoard(board) {
   question.querySelector('details').open=false;
  });
  board.querySelector('.board-counter').textContent='1 / '+board.querySelectorAll('.board-question').length;
- board.querySelector('textarea').value='';
- board.querySelector('output').textContent='';
- board.querySelector('output').hidden=true;
+ board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
+ for(const result of board.querySelectorAll('.board-result')) {
+  result.hidden=true;
+  result.querySelector('output').textContent='';
+ }
+ board.querySelector('.board-reading').open=false;
+ board.querySelector('.board-reading').hidden=true;
+ board.querySelector('.board-reading-help').hidden=true;
  const fallback=board.querySelector('.board-fallback');
  fallback.hidden=true;
  fallback.removeAttribute('href');
  board.querySelectorAll('[data-board-message]').forEach(message=>message.hidden=true);
 }
-function exportStudyPlan() {
+function exportStudyPlan(includeLearnerNotes=false) {
  const shared = document.implementation.createHTMLDocument('Japanese Study Plan');
  shared.documentElement.lang = document.documentElement.lang;
  const meta = shared.createElement('meta');
@@ -992,7 +1115,23 @@ function exportStudyPlan() {
  shared.body.append(main);
  // Start every shared deck at its first card with all backs concealed.
  for (const lesson of copy.querySelectorAll(':scope > details')) lesson.open = true;
- for(const board of copy.querySelectorAll('.lesson-board')) resetExportedBoard(board);
+ for(const board of copy.querySelectorAll('.lesson-board')) {
+  resetExportedBoard(board);
+  board.querySelectorAll('.board-question').forEach((question,index)=>{
+   if(!includeLearnerNotes) return;
+   const entry=boardStorage.read(board,index);
+   if(entry?.text || entry?.kana || entry?.translation) question.dataset.savedNote=JSON.stringify(entry);
+  });
+  delete board.dataset.boardKey;
+ }
+ if(includeLearnerNotes) {
+  const name=learners().find(item=>item.id===activeLearner)?.name;
+  if(name) {
+   const recipient=shared.createElement('p');
+   recipient.textContent=name;
+   copy.prepend(recipient);
+  }
+ }
  for (const deck of copy.querySelectorAll('.card-deck')) {
   const cards=[...deck.querySelectorAll('.study-card')];
   cards.forEach((card,index)=>{
@@ -1008,25 +1147,133 @@ function exportStudyPlan() {
   deck.querySelector('[data-card-action="next"]').disabled=cards.length===1;
  }
  const script=shared.createElement('script');
- script.textContent='('+installCardControls.toString()+')(document);('+installWhiteboards.toString()+')(document);';
+ script.textContent='(()=>{\n'+exportRomanizationRuntime()+'\n('+installCardControls.toString()+')(document);('+installWhiteboards.toString()+')(document);})();';
  shared.body.append(script);
  return '<!doctype html>'+shared.documentElement.outerHTML;
 }
-by('share').addEventListener('click',() => {
- const blob = new Blob([exportStudyPlan()],{type:'text/html;charset=utf-8'});
- const url = URL.createObjectURL(blob);
- const link = document.createElement('a');
- link.href = url;
- link.download = 'Japanese-Study-Plan.html';
+function downloadStudyPlan(includeLearnerNotes) {
+ const blob=new Blob([exportStudyPlan(includeLearnerNotes)],{type:'text/html;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ const name=includeLearnerNotes ? learners().find(item=>item.id===activeLearner)?.name : '';
+ const suffix=name ? '-'+name.replace(/[^\p{L}\p{N}_-]/gu,'_') : '';
+ link.download='Japanese-Study-Plan'+suffix+'.html';
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),10000);
-});
+}
+const learnerLabels = {
+ ja:['学習者','学習者を選ぶ','名前または識別名','学習者を追加','学習者用HTMLを保存','学習者を選ぶと、メモと翻訳をこのブラウザーに自動保存します。','ブラウザーに保存できません。学習者用HTMLを保存してください。'],
+ en:['Learner','Select learner','Name or nickname','Add learner','Save learner HTML','Select a learner to save notes and translations in this browser.','Browser storage is unavailable. Save the learner HTML.'],
+ vi:['Học viên','Chọn học viên','Tên hoặc biệt danh','Thêm học viên','Lưu HTML cho học viên','Chọn học viên để tự động lưu ghi chú và bản dịch trong trình duyệt.','Không thể lưu trong trình duyệt. Hãy lưu HTML cho học viên.'],
+ th:['ผู้เรียน','เลือกผู้เรียน','ชื่อหรือชื่อเล่น','เพิ่มผู้เรียน','บันทึก HTML ของผู้เรียน','เลือกผู้เรียนเพื่อบันทึกบันทึกย่อและคำแปลในเบราว์เซอร์นี้','บันทึกในเบราว์เซอร์ไม่ได้ โปรดบันทึก HTML ของผู้เรียน'],
+ id:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan catatan dan terjemahan di peramban ini.','Penyimpanan peramban tidak tersedia. Simpan HTML pelajar.'],
+ ms:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan nota dan terjemahan dalam pelayar ini.','Storan pelayar tidak tersedia. Simpan HTML pelajar.'],
+ es:['Estudiante','Selecciona un estudiante','Nombre o apodo','Añadir estudiante','Guardar HTML del estudiante','Selecciona un estudiante para guardar notas y traducciones en este navegador.','El navegador no permite guardar. Guarda el HTML del estudiante.']
+};
+const storagePrefix='jlp-classroom-v1:';
+const pendingWrites=new Map();
+let learnerStorageFailed=false;
+function readLocal(key,fallback) {
+ if(pendingWrites.has(key)) return pendingWrites.get(key);
+ try {
+  return JSON.parse(window.localStorage.getItem(storagePrefix+key)) ?? fallback;
+ } catch {
+  learnerStorageFailed=true;
+  return fallback;
+ }
+}
+function writeLocal(key,value) {
+ try {
+  window.localStorage.setItem(storagePrefix+key,JSON.stringify(value));
+  pendingWrites.delete(key);
+ } catch {
+  pendingWrites.set(key,value);
+  learnerStorageFailed=true;
+ }
+ if(learnerStorageFailed) showLearnerStatus();
+}
+const learners=()=>readLocal('learners',[]);
+let activeLearner=readLocal('active','');
+let currentPlan;
+let currentPlanStart;
+const learnerTextLabels=()=>learnerLabels[by('lang').value];
+function showLearnerStatus() {
+ const labels=learnerTextLabels();
+ setUiText(by('learner-status'),labels[learnerStorageFailed ? 6 : 5]);
+}
+function restoreLearnerPlan() {
+ const plan=activeLearner && readLocal('plan:'+activeLearner,null);
+ if(!plan?.values) return false;
+ renderForm(plan.values);
+ if(!by('form').checkValidity()) return false;
+ renderPlan(plan.values,plan.start);
+ return true;
+}
+function renderLearners() {
+ const labels=learnerTextLabels();
+ const host=by('learner-panel');
+ host.replaceChildren();
+ const list=learners();
+ if(!list.some(item=>item.id===activeLearner)) activeLearner='';
+ const selection=element('label',labels[0],host);
+ const select=element('select','',selection);
+ element('option',by('lang').value==='ja' ? 'がくしゅうしゃを えらぶ' : labels[1],select).value='';
+ for(const {id,name} of list) {
+  const option=element('option','',select);
+  option.textContent=name;
+  option.value=id;
+ }
+ select.value=activeLearner;
+ select.addEventListener('change',()=>{
+  activeLearner=select.value;
+  writeLocal('active',activeLearner);
+  by('share-learner').disabled=!activeLearner;
+  if(!restoreLearnerPlan() && currentPlan) renderPlan(currentPlan);
+ });
+ const naming=element('label',labels[2],host);
+ const nameField=element('input','',naming);
+ nameField.type='text';
+ nameField.maxLength=60;
+ const add=element('button',labels[3],host);
+ add.type='button';
+ add.addEventListener('click',()=>{
+  const name=nameField.value.trim();
+  if(!name) {nameField.focus();return;}
+  const list=learners();
+  const existing=list.find(item=>item.name===name);
+  const id=existing?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+  if(!existing) writeLocal('learners',[...list,{id,name}]);
+  activeLearner=id;
+  writeLocal('active',id);
+  renderLearners();
+  if(!restoreLearnerPlan() && currentPlan) renderPlan(currentPlan);
+ });
+ setUiText(by('share-learner'),labels[4]);
+ by('share-learner').disabled=!activeLearner;
+ showLearnerStatus();
+}
+// Independent keys avoid one learner or question replacing another record.
+const boardStorage = {
+ key(board,index) {return 'note:'+activeLearner+':'+board.dataset.boardKey+':'+index;},
+ read(board,index) {
+  return activeLearner ? readLocal(this.key(board,index),null) : null;
+ },
+ write(board,index,entry) {
+  if(activeLearner) writeLocal(this.key(board,index),entry);
+ }
+};
+
+by('share').addEventListener('click',()=>downloadStudyPlan(false));
+by('share-learner').addEventListener('click',()=>{if(activeLearner) downloadStudyPlan(true);});
 by('print').addEventListener('click',printWithLessons);
 installCardControls(document);
-installWhiteboards(document);
+installWhiteboards(document,boardStorage);
 const languagePicker=by('language-picker');
 element('div','Language / 言語',languagePicker);
 rubyPicker(languagePicker,by('lang'),languages,'Language / 言語',changeLanguage);
 renderForm(defaults);
+renderLearners();
+restoreLearnerPlan();
 </script>
 </html>
