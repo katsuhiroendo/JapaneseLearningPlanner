@@ -206,6 +206,8 @@ aside>strong{color:var(--ok)}
 /* the notes box takes the height left under the question (§ ホワイトボードの配置) */
 .lesson-board[open]{display:flex;flex-direction:column}
 .lesson-board[open]>.board-top{flex:none}
+.lesson-board>.board-bar{position:sticky;top:0;z-index:3;flex:none;background:var(--bg);padding:clamp(.6rem,2vw,1.4rem) clamp(.6rem,2vw,1.4rem) .6rem;border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(16,24,40,.06)}
+.lesson-board>.board-bar+.board-top{border-top:0}
 .lesson-board[open]>.board-work{flex:1 0 auto}
 .board-work>div:has(>.board-writing){flex:1 1 auto;display:flex;flex-direction:column}
 .board-tools{display:contents}
@@ -1553,10 +1555,11 @@ function createWhiteboard(host,drills,lang,render) {
  const board=element('dialog','',shell);
  board.className='lesson-board';
  board.setAttribute('aria-label',labels[0]);
+ // The control bar is the whiteboard's header: it stays at the top while the page and notes scroll under it.
+ const bar=element('div','',board);
+ bar.className='board-bar';
  const top=element('div','',board);
  top.className='board-top';
- const bar=element('div','',top);
- bar.className='board-bar';
  // Tabs to switch between the lesson goal, the grammar and the exercises (only the parts this board has).
  const [goalTab,,,exerciseTab]=split(i18n[lang][18]);
  const sectionNames={goal:goalTab,grammar:drillLabels[lang][0],drill:exerciseTab};
