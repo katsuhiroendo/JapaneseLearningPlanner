@@ -259,10 +259,6 @@ aside>strong{color:var(--ok)}
 .board-marker-ink[data-ink=blue]{background:#bfe0ff!important}
 .board-marker-ink[data-ink=green]{background:#c8efc4!important}
 .board-marker-ink{background:#ffe07a;color:inherit;border-radius:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.board-marker-editor{display:grid;min-width:0}
-.board-marker-editor>.board-kana,.board-marker-editor>.board-marker-measure{grid-area:1 / 1;min-width:0;padding:1rem;font:inherit;font-size:1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.board-marker-editor>.board-kana{position:relative;background:transparent}
-.board-marker-editor>.board-marker-measure{border:1px solid transparent}
 .board-bar .board-small{padding:.3rem .6rem;font-size:.88rem}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
@@ -277,10 +273,21 @@ aside>strong{color:var(--ok)}
 .board-romaji output,.board-question .romaji{color:#204f9a}
 .board-translation output{color:#7a2853}
 .board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.board-work textarea.board-kana{font-size:1rem;min-height:4.5rem}
-.board-reading{padding:.35rem 0}
-.board-reading label{margin-top:.4rem}
 .board-reading-help{margin:.35rem 0;color:var(--muted)}
+.board-gaiji{margin-inline-start:.4rem!important;padding:.3rem .7rem;font-size:.85rem;border-radius:var(--radius-sm)}
+.board-gaiji-dialog{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);padding:1.2rem 1.4rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:0 18px 48px rgba(15,23,42,.25)}
+.board-gaiji-dialog::backdrop{background:rgba(15,23,42,.35)}
+.board-gaiji-dialog h3{margin:0 0 .5rem;font-size:1.15rem}
+.board-gaiji-dialog h4{margin:1rem 0 .4rem;font-size:.95rem}
+.board-gaiji-intro,.board-gaiji-example{margin:.3rem 0;color:var(--muted);font-size:.9rem}
+.board-gaiji-field{display:block;width:100%;margin-top:.5rem;font-size:1rem}
+.board-gaiji-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.6rem}
+.board-gaiji-status{min-height:1.2em;margin:.4rem 0 0;color:var(--muted);font-size:.9rem}
+.board-gaiji-list{width:100%;border-collapse:collapse;font-size:.92rem}
+.board-gaiji-list th,.board-gaiji-list td{padding:.3rem .45rem;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+.board-gaiji-list td:last-child{text-align:end;width:1%;white-space:nowrap}
+.board-gaiji-list button{padding:.2rem .6rem;font-size:.82rem}
+.board-gaiji-none{color:var(--muted);font-size:.9rem}
 .board-status{color:var(--muted)}
 .board-status:empty{display:none}
 
@@ -778,6 +785,18 @@ const kanaVocabulary = `
 ないよう から まで とき もの こと それぞれ ある よく ずつ その ため お ない なくても なければ
 `.trim().split(/\s+/);
 const wordKeys = [...Object.keys(lessonReadings),...kanaVocabulary].sort((a,b)=>b.length-a.length);
+// 外字 (gaiji): readings of words the dictionary does not know (kanji words, abbreviations), registered by the
+// teachers and shared by every teacher in JLS (§ 7). term -> [kana, romaji]; an empty romaji romanizes the reading.
+const gaiji = {};
+function setGaiji(entries) {
+ for (const term of Object.keys(gaiji)) delete gaiji[term];
+ for (const entry of entries ?? []) gaiji[entry.term]=[entry.kana,entry.romaji ?? ''];
+ const keys=new Set([...Object.keys(lessonReadings),...kanaVocabulary,...Object.keys(gaiji)]);
+ wordKeys.splice(0,wordKeys.length,...[...keys].sort((a,b)=>b.length-a.length));
+}
+function gaijiEntries() {
+ return Object.entries(gaiji).map(([term,[kana,romaji]])=>({term,kana,romaji})).sort((a,b)=>a.term<b.term ? -1 : a.term>b.term ? 1 : 0);
+}
 const particles = {は:'wa',へ:'e',を:'o',に:'ni',が:'ga',の:'no',と:'to',で:'de',も:'mo',や:'ya',か:'ka'};
 // A word never ends just before a small kana or a long-vowel mark (じし|ょ would leave ょ on its own).
 const nextWord = (text,index) => wordKeys.find(key=>text.startsWith(key,index) &&
@@ -788,6 +807,10 @@ const counterPattern = /^([0-9０-９]{1,3})([時階分回週])/;
 function readingTokens(original) {
  // Legacy inline readings are redundant once their base word has native ruby.
  const text = original.replace(/([\p{Script=Han}々]+[ぁ-ゖ]*)（([ぁ-ゖ]+)）/gu,'$1');
+ // A registered gaiji brings its reading and, when given, its romaji.
+ const wordToken = word => gaiji[word] ?
+  {display:word,kana:gaiji[word][0],...(gaiji[word][1] ? {roman:gaiji[word][1]} : {})} :
+  {display:word,kana:lessonReadings[word] ?? word};
  const parts = [];
  for (let i=0;i<text.length;) {
   const counter = text.slice(i).match(counterPattern);
@@ -798,7 +821,7 @@ function readingTokens(original) {
   }
   const word = nextWord(text,i);
   if (word && word.length>1) {
-   parts.push({display:word,kana:lessonReadings[word] ?? word});
+   parts.push(wordToken(word));
    i+=word.length;
    continue;
   }
@@ -812,7 +835,7 @@ function readingTokens(original) {
    continue;
   }
   if (word) {
-   parts.push({display:word,kana:lessonReadings[word] ?? word});
+   parts.push(wordToken(word));
    i+=word.length;
    continue;
   }
@@ -1369,14 +1392,89 @@ const boardLabels = {
 };
 
 const boardReadingLabels = {
- ja:['ローマ字','翻訳','かなの読みを指定','読みが分からない漢字があります。「かなの読みを指定」を開いて入力してください。'],
- en:['Romaji','Translation','Enter a kana reading','Some kanji readings are unknown. Open “Enter a kana reading” and type the reading.'],
- vi:['Romaji','Bản dịch','Nhập cách đọc bằng kana','Có chữ Hán chưa xác định được cách đọc. Hãy mở mục nhập cách đọc và gõ bằng kana.'],
- th:['โรมาจิ','คำแปล','ระบุคำอ่านด้วยคานะ','ยังไม่ทราบคำอ่านของคันจิบางตัว เปิดช่องระบุคำอ่านแล้วพิมพ์ด้วยคานะ'],
- id:['Romaji','Terjemahan','Masukkan bacaan kana','Ada kanji yang bacaannya belum diketahui. Buka dan ketik bacaannya dengan kana.'],
- ms:['Romaji','Terjemahan','Masukkan bacaan kana','Bacaan sesetengah kanji belum diketahui. Buka ruangan bacaan dan taip dalam kana.'],
- es:['Rōmaji','Traducción','Introduce la lectura en kana','Falta la lectura de algunos kanji. Abre el campo de lectura y escríbela en kana.']
+ ja:['ローマ字','翻訳'],
+ en:['Romaji','Translation'],
+ vi:['Romaji','Bản dịch'],
+ th:['โรมาจิ','คำแปล'],
+ id:['Romaji','Terjemahan'],
+ ms:['Romaji','Terjemahan'],
+ es:['Rōmaji','Traducción']
 };
+// 外字 (gaiji): the teacher registers readings the dictionary does not know, one per line as "term,kana,romaji".
+// The button and its window speak the teacher's language (the page language).
+const gaijiLabels={
+ ja:{title:'外字（読みが分からない漢字や略語）の読みを登録',heading:'外字の登録',intro:'1行に1つ、「外字,読み,ローマ字」の形で入力します。ローマ字は省略できます（読みから作ります）。同じ外字をもう一度登録すると上書きします。外字は全ての先生で共通です。',example:'例：親子丼,おやこどん,oyakodon',field:'外字,読み,ローマ字',save:'登録',close:'閉じる',list:'登録済みの外字',term:'外字',kana:'読み',romaji:'ローマ字',remove:'削除',none:'まだ登録がありません。',confirm:'「{t}」を削除しますか？全ての先生の外字から消えます。',saved:'登録しました。',removed:'削除しました。',invalid:'{n}行目の形が正しくありません。「外字,読み,ローマ字」で、読みはかな、ローマ字は英字で入力してください。',empty:'登録する外字を入力してください。',failed:'保存できませんでした。もう一度お試しください。',help:'読みが分からない漢字や略語があります。「外字」で読みを登録してください。'},
+ en:{title:'Register readings for words the planner cannot read (gaiji: kanji words, abbreviations)',heading:'Gaiji readings',intro:'One per line, as "word,reading,romaji". The romaji may be left out (it is made from the reading). Registering a word again replaces it. Gaiji are shared by every teacher.',example:'Example: 親子丼,おやこどん,oyakodon',field:'word,reading,romaji',save:'Register',close:'Close',list:'Registered gaiji',term:'Word',kana:'Reading',romaji:'Romaji',remove:'Delete',none:'Nothing registered yet.',confirm:'Delete “{t}”? It is removed for every teacher.',saved:'Registered.',removed:'Deleted.',invalid:'Line {n} is not in the form "word,reading,romaji" (the reading in kana, the romaji in Latin letters).',empty:'Type the gaiji to register.',failed:'Could not save. Please try again.',help:'Some kanji or abbreviations cannot be read. Register their reading with “外字”.'},
+ vi:{title:'Đăng ký cách đọc cho từ chưa đọc được (gaiji: từ Hán, viết tắt)',heading:'Đăng ký gaiji',intro:'Mỗi dòng một từ, dạng "từ,cách đọc,romaji". Có thể bỏ trống romaji (tạo từ cách đọc). Đăng ký lại cùng một từ sẽ ghi đè. Gaiji dùng chung cho mọi giáo viên.',example:'Ví dụ: 親子丼,おやこどん,oyakodon',field:'từ,cách đọc,romaji',save:'Đăng ký',close:'Đóng',list:'Gaiji đã đăng ký',term:'Từ',kana:'Cách đọc',romaji:'Romaji',remove:'Xóa',none:'Chưa có gì.',confirm:'Xóa “{t}”? Sẽ bị xóa với mọi giáo viên.',saved:'Đã đăng ký.',removed:'Đã xóa.',invalid:'Dòng {n} không đúng dạng "từ,cách đọc,romaji" (cách đọc bằng kana, romaji bằng chữ Latin).',empty:'Hãy nhập gaiji cần đăng ký.',failed:'Không lưu được. Hãy thử lại.',help:'Có chữ Hán hoặc từ viết tắt chưa đọc được. Hãy đăng ký cách đọc bằng “外字”.'},
+ th:{title:'ลงทะเบียนคำอ่านของคำที่อ่านไม่ได้ (gaiji: คันจิ คำย่อ)',heading:'ลงทะเบียน gaiji',intro:'บรรทัดละหนึ่งคำ ในรูป "คำ,คำอ่าน,โรมาจิ" เว้นโรมาจิได้ (สร้างจากคำอ่าน) ลงทะเบียนคำเดิมซ้ำจะเขียนทับ gaiji ใช้ร่วมกันทุกครู',example:'ตัวอย่าง: 親子丼,おやこどん,oyakodon',field:'คำ,คำอ่าน,โรมาจิ',save:'ลงทะเบียน',close:'ปิด',list:'gaiji ที่ลงทะเบียนแล้ว',term:'คำ',kana:'คำอ่าน',romaji:'โรมาจิ',remove:'ลบ',none:'ยังไม่มีการลงทะเบียน',confirm:'ลบ “{t}” หรือไม่? จะถูกลบสำหรับครูทุกคน',saved:'ลงทะเบียนแล้ว',removed:'ลบแล้ว',invalid:'บรรทัดที่ {n} ไม่อยู่ในรูป "คำ,คำอ่าน,โรมาจิ" (คำอ่านเป็นคานะ โรมาจิเป็นอักษรละติน)',empty:'กรุณาพิมพ์ gaiji ที่จะลงทะเบียน',failed:'บันทึกไม่ได้ กรุณาลองอีกครั้ง',help:'มีคันจิหรือคำย่อที่อ่านไม่ได้ ลงทะเบียนคำอ่านด้วย “外字”'},
+ id:{title:'Daftarkan bacaan kata yang belum bisa dibaca (gaiji: kata kanji, singkatan)',heading:'Daftar gaiji',intro:'Satu per baris, dalam bentuk "kata,bacaan,romaji". Romaji boleh dikosongkan (dibuat dari bacaan). Mendaftarkan kata yang sama lagi akan menggantinya. Gaiji dipakai bersama semua guru.',example:'Contoh: 親子丼,おやこどん,oyakodon',field:'kata,bacaan,romaji',save:'Daftarkan',close:'Tutup',list:'Gaiji terdaftar',term:'Kata',kana:'Bacaan',romaji:'Romaji',remove:'Hapus',none:'Belum ada.',confirm:'Hapus “{t}”? Akan terhapus untuk semua guru.',saved:'Terdaftar.',removed:'Dihapus.',invalid:'Baris {n} tidak berbentuk "kata,bacaan,romaji" (bacaan dalam kana, romaji dalam huruf Latin).',empty:'Ketik gaiji yang akan didaftarkan.',failed:'Gagal menyimpan. Coba lagi.',help:'Ada kanji atau singkatan yang belum bisa dibaca. Daftarkan bacaannya dengan “外字”.'},
+ ms:{title:'Daftarkan bacaan perkataan yang belum dapat dibaca (gaiji: perkataan kanji, singkatan)',heading:'Daftar gaiji',intro:'Satu bagi setiap baris, dalam bentuk "perkataan,bacaan,romaji". Romaji boleh dikosongkan (dibuat daripada bacaan). Mendaftar perkataan yang sama sekali lagi akan menggantikannya. Gaiji dikongsi oleh semua guru.',example:'Contoh: 親子丼,おやこどん,oyakodon',field:'perkataan,bacaan,romaji',save:'Daftar',close:'Tutup',list:'Gaiji berdaftar',term:'Perkataan',kana:'Bacaan',romaji:'Romaji',remove:'Padam',none:'Belum ada.',confirm:'Padam “{t}”? Ia akan dipadam untuk semua guru.',saved:'Didaftarkan.',removed:'Dipadam.',invalid:'Baris {n} bukan dalam bentuk "perkataan,bacaan,romaji" (bacaan dalam kana, romaji dalam huruf Latin).',empty:'Taip gaiji yang hendak didaftarkan.',failed:'Tidak dapat menyimpan. Sila cuba lagi.',help:'Ada kanji atau singkatan yang belum dapat dibaca. Daftarkan bacaannya dengan “外字”.'},
+ es:{title:'Registrar lecturas de palabras que no se pueden leer (gaiji: palabras en kanji, abreviaturas)',heading:'Registro de gaiji',intro:'Una por línea, con el formato "palabra,lectura,rōmaji". El rōmaji puede omitirse (se genera de la lectura). Registrar de nuevo una palabra la reemplaza. Los gaiji son comunes a todos los profesores.',example:'Ejemplo: 親子丼,おやこどん,oyakodon',field:'palabra,lectura,rōmaji',save:'Registrar',close:'Cerrar',list:'Gaiji registrados',term:'Palabra',kana:'Lectura',romaji:'Rōmaji',remove:'Eliminar',none:'Aún no hay nada.',confirm:'¿Eliminar «{t}»? Se elimina para todos los profesores.',saved:'Registrado.',removed:'Eliminado.',invalid:'La línea {n} no tiene el formato "palabra,lectura,rōmaji" (lectura en kana, rōmaji en letras latinas).',empty:'Escribe los gaiji que quieres registrar.',failed:'No se pudo guardar. Inténtalo de nuevo.',help:'Hay kanji o abreviaturas sin lectura. Registra su lectura con «外字».'}
+};
+// One line of the register form: "term,kana,romaji" (romaji optional; a Japanese comma works too). Returns the
+// entries, or the number of the first line that is not in that form.
+function parseGaiji(text) {
+ const entries=[];
+ const lines=text.split('\n');
+ for (const [index,raw] of lines.entries()) {
+  if (!raw.trim()) continue;
+  const fields=raw.split(/[,，、]/).map(field=>field.trim());
+  const [term,kana,romaji='']=fields;
+  if (fields.length<2 || fields.length>3 || !term || term.length>40 || !kana || kana.length>80 ||
+   !/^[ぁ-ゖァ-ヺー・ ]+$/.test(kana) || romaji.length>120 || !/^[\p{Script=Latin}0-9' .\-]*$/u.test(romaji)) return {line:index+1};
+  entries.push({term,kana,romaji});
+ }
+ return {entries};
+}
+// The register window of one whiteboard (a dialog inside it, so it opens in the whiteboard's own window too).
+function gaijiDialog(board,lang) {
+ const text=gaijiLabels[lang] ?? gaijiLabels.ja;
+ // Plain text (no ruby): the window is the teacher's tool.
+ const element=(tag,value,parent)=>{
+  const item=parent.ownerDocument.createElement(tag);
+  if(value) item.textContent=value;
+  parent.append(item);
+  return item;
+ };
+ const box=element('dialog','',board);
+ box.className='board-gaiji-dialog';
+ box.setAttribute('aria-label',text.heading);
+ box.dataset.removeLabel=text.remove;
+ box.dataset.confirm=text.confirm;
+ element('h3',text.heading,box);
+ element('p',text.intro,box).className='board-gaiji-intro';
+ element('p',text.example,box).className='board-gaiji-example';
+ const field=element('textarea','',box);
+ field.rows=4;
+ field.lang='ja';
+ field.placeholder=text.field;
+ field.setAttribute('aria-label',text.field);
+ field.className='board-gaiji-field';
+ const actions=element('div','',box);
+ actions.className='board-gaiji-actions';
+ for (const [action,label] of [['gaijiSave',text.save],['gaijiClose',text.close]]) {
+  const control=element('button',label,actions);
+  control.type='button';
+  control.dataset.boardAction=action;
+ }
+ const status=element('p','',box);
+ status.className='board-gaiji-status';
+ status.setAttribute('role','status');
+ for (const key of ['saved','removed','invalid','empty','failed']) {
+  const message=element('span',text[key],status);
+  message.dataset.gaijiMessage=key;
+  message.dataset.template=text[key];
+  message.hidden=true;
+ }
+ element('h4',text.list,box);
+ const table=element('table','',box);
+ table.className='board-gaiji-list';
+ const head=element('tr','',element('thead','',table));
+ for (const label of [text.term,text.kana,text.romaji,'']) element('th',label,head);
+ element('tbody','',table);
+ element('p',text.none,box).className='board-gaiji-none';
+ return box;
+}
 function boardRomanization(text) {
  const lines=text.trim().split(/\r?\n/).map(readingTokens);
  if(lines.some(line=>line.some(token=>!token.kana && /[\p{Script=Han}々]/u.test(token.display)))) return null;
@@ -1535,7 +1633,7 @@ function noteBracketText(line,override) {
   part.display+'（'+part.display.slice(0,part.base[0])+part.kana+part.display.slice(part.base[1])+'）' : part.display).join('');
 }
 function exportRomanizationRuntime() {
- const data={lessonReadings,kanaSounds,minuteReadings,wordKeys,particles};
+ const data={lessonReadings,gaiji,kanaSounds,minuteReadings,wordKeys,particles};
  const literals=Object.entries(data).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';');
  const patterns={inflections,adj,kanaChar,hanChar,counterPattern};
  for(const [name,value] of Object.entries(patterns)) literals.push('const '+name+'='+value+';');
@@ -1603,7 +1701,7 @@ const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไ�
 // The open button sits on the teacher's page, so it speaks the page language; the board itself speaks `lang`.
 function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const labels=boardLabels[lang];
- const [romajiLabel,translationLabel,readingLabel,readingHelp]=boardReadingLabels[lang];
+ const [romajiLabel,translationLabel]=boardReadingLabels[lang];
  const [previous,next,explanation,answer,hide]=cardLabels[lang];
  const shell=element('div','',host);
  shell.className='whiteboard-shell';
@@ -1689,6 +1787,12 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  element('div',labels[2],notesHead).className='board-notes-caption';
  // Copies only what is written on the whiteboard (each line's Japanese, romaji and translation), not the card.
  button('copyNotes',copyNotesLabels[lang],notesHead).className='board-copy-notes';
+ // 外字: register readings the dictionary does not know (teacher's tool, in the teacher's language).
+ const gaijiButton=button('gaiji','',notesHead);
+ gaijiButton.textContent='外字';
+ gaijiButton.className='board-gaiji';
+ gaijiButton.lang='ja';
+ gaijiButton.title=(gaijiLabels[pageLang] ?? gaijiLabels.ja).title;
  const zoom=element('div','',notesHead);
  zoom.className='board-zoom';
  button('zoomOut','− '+zoomLabels[lang][0],zoom);
@@ -1752,23 +1856,11 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  fallback.target='_blank';
  fallback.rel='noopener noreferrer';
  fallback.hidden=true;
- const reading=element('details','',work);
- reading.className='board-reading';
- reading.hidden=true;
- element('summary',readingLabel,reading);
- const readingField=element('label',readingLabel,reading);
- const kanaEditor=element('div','',readingField);
- kanaEditor.className='board-marker-editor';
- const kanaMeasure=element('span','',kanaEditor);
- kanaMeasure.className='board-marker-measure';
- kanaMeasure.setAttribute('aria-hidden','true');
- const kana=element('textarea','',kanaEditor);
- kana.rows=2;
- kana.lang='ja';
- kana.className='board-kana';
- const help=element('p',readingHelp,reading);
+ const help=element('p','',work);
+ help.textContent=(gaijiLabels[pageLang] ?? gaijiLabels.ja).help;
  help.className='board-reading-help';
  help.hidden=true;
+ gaijiDialog(board,pageLang);
  const status=element('div','',work);
  status.className='board-status';
  status.setAttribute('role','status');
@@ -2072,9 +2164,10 @@ function installWhiteboards(root,storage) {
   const writing=board.querySelector('.board-writing');
   installNotesResize(board.querySelector('.board-resize'),writing);
   const template=writing.querySelector('.board-line').cloneNode(true);
-  const kana=board.querySelector('.board-kana');
-  const reading=board.querySelector('.board-reading');
   const readingHelp=board.querySelector('.board-reading-help');
+  // 外字 needs the planner's storage (JLS or this browser): a shared study plan file has no register.
+  const gaijiBox=board.querySelector('.board-gaiji-dialog');
+  if(!storage?.gaiji) button('gaiji')?.setAttribute('hidden','');
   const target=board.querySelector('select');
   const messages=[...board.querySelectorAll('[data-board-message]')];
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
@@ -2174,10 +2267,7 @@ function installWhiteboards(root,storage) {
     if(!editing && output.textContent!==(result ?? '')) output.textContent=result ?? '';
     missing ||= result===null;
    });
-   marking.sync(kana,board.querySelector('.board-marker-measure'));
-   reading.hidden=!entry.text.trim();
-   readingHelp.hidden=!missing;
-   if(missing && !entry.kana) reading.open=true;
+   readingHelp.hidden=!missing || !storage?.gaiji;
   }
   // A note line shows its kanji with ruby while it is not being edited; click it (or Tab to it) to type again.
   function showRuby(row,editing=board.ownerDocument.activeElement===editor(row)) {
@@ -2229,7 +2319,6 @@ function installWhiteboards(root,storage) {
     entry.translation=kept.some(Boolean) ? {...entry.translation,lines:kept} : null;
    }
    entry.text=text;
-   if(kana.value!==entry.kana) kana.value=entry.kana;
    renderRomanization();
    resetTranslationRequest();
    displayTranslation(entry.translation);
@@ -2248,8 +2337,6 @@ function installWhiteboards(root,storage) {
    if(index!==current) marking.clearInputs();
    current=index;
    questions[current].hidden=false;
-   kana.value=notesByQuestion[current].kana;
-   reading.open=Boolean(kana.value);
    renderRomanization();
    resetTranslationRequest();
    const result=notesByQuestion[current].translation;
@@ -2370,11 +2457,37 @@ function installWhiteboards(root,storage) {
     updateNotes(lines,index,caret,{index,removed:2,added:1});
    }
   });
-  kana.addEventListener('input',()=>{
-   notesByQuestion[current].kana=kana.value;
-   renderRomanization();
-   saveCurrent();
-  });
+  // New or deleted gaiji change the ruby and romaji of the notes (in every open whiteboard).
+  root.addEventListener('jlp-gaiji',()=>renderRomanization());
+  function gaijiMessage(key='',line=0) {
+   gaijiBox.querySelectorAll('[data-gaiji-message]').forEach(node=>{
+    node.hidden=node.dataset.gaijiMessage!==key;
+    if(!node.hidden) node.textContent=node.dataset.template.replace('{n}',String(line));
+   });
+  }
+  function showGaijiList(entries) {
+   const doc=board.ownerDocument;
+   gaijiBox.querySelector('.board-gaiji-list tbody').replaceChildren(...entries.map(entry=>{
+    const tr=doc.createElement('tr');
+    for(const [value,lang] of [[entry.term,'ja'],[entry.kana,'ja'],[entry.romaji,'ja-Latn']]) {
+     const cell=doc.createElement('td');
+     cell.textContent=value;
+     cell.lang=lang;
+     tr.append(cell);
+    }
+    const remove=doc.createElement('button');
+    remove.type='button';
+    remove.dataset.boardAction='gaijiRemove';
+    remove.dataset.term=entry.term;
+    remove.textContent=gaijiBox.dataset.removeLabel;
+    const cell=doc.createElement('td');
+    cell.append(remove);
+    tr.append(cell);
+    return tr;
+   }));
+   gaijiBox.querySelector('.board-gaiji-list').hidden=!entries.length;
+   gaijiBox.querySelector('.board-gaiji-none').hidden=entries.length>0;
+  }
   target.addEventListener('change',resetTranslationRequest);
   board.addEventListener('close',resetTranslationRequest);
   // Lesson text for the Preply classroom chat: plain text, kanji without furigana, romaji and translations on their
@@ -2464,7 +2577,37 @@ function installWhiteboards(root,storage) {
     if(!lines.length) {status('empty');return;}
     copyText(lines.join('\n'));
    },
-   copyAll() {copyText([lessonTitle(),...questions.map((_,index)=>questionText(index))].filter(Boolean).join('\n\n'));}
+   copyAll() {copyText([lessonTitle(),...questions.map((_,index)=>questionText(index))].filter(Boolean).join('\n\n'));},
+   async gaiji() {
+    if(!storage?.gaiji) return;
+    gaijiMessage();
+    gaijiBox.querySelector('textarea').value='';
+    showGaijiList(gaijiEntries());
+    if(!gaijiBox.open) gaijiBox.showModal();
+    gaijiBox.querySelector('textarea').focus();
+    // Other teachers may have registered more since the page opened.
+    try {showGaijiList(await storage.gaiji.list());} catch {gaijiMessage('failed');}
+   },
+   gaijiClose() {gaijiBox.close();},
+   async gaijiSave() {
+    const field=gaijiBox.querySelector('textarea');
+    const parsed=parseGaiji(field.value);
+    if(parsed.line) {gaijiMessage('invalid',parsed.line);return;}
+    if(!parsed.entries.length) {gaijiMessage('empty');return;}
+    try {
+     showGaijiList(await storage.gaiji.save(parsed.entries));
+     field.value='';
+     gaijiMessage('saved');
+    } catch {gaijiMessage('failed');}
+   },
+   async gaijiRemove(control) {
+    const term=control.dataset.term;
+    if(!board.ownerDocument.defaultView.confirm(gaijiBox.dataset.confirm.replace('{t}',term))) return;
+    try {
+     showGaijiList(await storage.gaiji.remove(term));
+     gaijiMessage('removed');
+    } catch {gaijiMessage('failed');}
+   }
   };
  }
  function dispatch(event) {
@@ -2872,14 +3015,13 @@ function resetExportedBoard(board) {
  writing.classList.remove('sized');
  board.querySelector('.board-notes-ruby').replaceChildren();
  board.querySelector('.board-notes-editor').classList.remove('show-ruby');
- board.querySelector('.board-marker-measure').textContent='';
  for(const result of board.querySelectorAll('.board-result')) {
   result.hidden=true;
   result.querySelector('output').textContent='';
  }
- board.querySelector('.board-reading').open=false;
- board.querySelector('.board-reading').hidden=true;
  board.querySelector('.board-reading-help').hidden=true;
+ board.querySelector('.board-gaiji')?.remove();
+ board.querySelector('.board-gaiji-dialog')?.remove();
  const fallback=board.querySelector('.board-fallback');
  fallback.hidden=true;
  fallback.removeAttribute('href');
@@ -3174,6 +3316,7 @@ async function connectJls() {
  }
  jls.on=true;
  applyBank(bank);
+ try {setGaiji((await jlsApi('GET','/gaiji')).entries);} catch {}
  jls.students=(await jlsApi('GET','/students')).students;
  activeLearner=readLocal('jls-active','');
  if(!jls.students.some(student=>student.id===activeLearner)) activeLearner='';
@@ -3343,6 +3486,38 @@ function renderLearners() {
 }
 // Independent keys avoid one learner or question replacing another record.
 const boardStorage = {
+ // 外字: in JLS one register shared by every teacher; without JLS, this browser's.
+ gaiji:{
+  changed(entries) {
+   setGaiji(entries);
+   if(!jls.on) writeLocal('jlp-gaiji',entries);
+   document.dispatchEvent(new Event('jlp-gaiji'));
+   return gaijiEntries();
+  },
+  async list() {
+   if(jls.on) setGaiji((await jlsApi('GET','/gaiji')).entries);
+   return gaijiEntries();
+  },
+  async save(entries) {
+   if(!jls.on) {
+    const next=new Map(gaijiEntries().map(entry=>[entry.term,entry]));
+    for(const entry of entries) next.set(entry.term,entry);
+    return this.changed([...next.values()]);
+   }
+   let latest=gaijiEntries();
+   for(let i=0;i<entries.length;i+=200) latest=(await jlsApi('PUT','/gaiji',{entries:entries.slice(i,i+200)})).entries;
+   return this.changed(latest);
+  },
+  async remove(term) {
+   if(!jls.on) return this.changed(gaijiEntries().filter(entry=>entry.term!==term));
+   try {
+    return this.changed((await jlsApi('POST','/gaiji/delete',{term})).entries);
+   } catch(error) {
+    if(error.status!==404) throw error;
+    return this.changed((await jlsApi('GET','/gaiji')).entries); // already deleted by another teacher
+   }
+  }
+ },
  key(board,index) {return 'note:'+activeLearner+':'+board.dataset.boardKey+':'+index;},
  prompt(board,index) {return board.querySelector('.board-question[data-note="'+index+'"]')?.dataset.prompt ?? '';},
  read(board,index) {
@@ -3420,6 +3595,7 @@ function languageButtons(host,input,onChange) {
  update();
 }
 languageButtons(by('language-picker'),by('lang'),changeLanguage);
+setGaiji(readLocal('jlp-gaiji',[]));
 renderForm(defaults);
 renderLearners();
 (async()=>{
