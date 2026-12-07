@@ -59,7 +59,7 @@ ol li{margin-bottom:.55rem}
 .fullscreen-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 [data-board-action=card] .card-show,[data-board-action=card][aria-expanded=false] .card-hide{display:none}
-[data-board-action=card][aria-expanded=false] .card-show{display:inline}
+[data-board-action=card][aria-expanded=false] .card-show{display:inline-flex}
 [data-board-action=card][aria-expanded=false]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .lesson-board>.board-top[hidden]{display:none}
 :root:fullscreen .fullscreen-enter{display:none}
@@ -240,7 +240,6 @@ aside>strong{color:var(--ok)}
 .board-card-zoom{justify-content:flex-end;margin:0 0 .4rem}
 .board-card-zoom button{min-height:32px;padding:.2rem .6rem;font-size:.85rem}
 .board-top .board-question{zoom:var(--card-scale,1)}
-.board-copy-notes{margin-inline-start:.6rem!important;padding:.3rem .7rem;font-size:.85rem;border-radius:var(--radius-sm)}
 .board-resize{display:flex;justify-content:center;align-items:center;height:16px;margin-top:2px;cursor:ns-resize;touch-action:none;border-radius:6px}
 .board-resize::before{content:'';width:48px;height:5px;border-radius:3px;background:#b6c2d3}
 .board-resize:hover::before,.board-resize:focus-visible::before{background:var(--accent)}
@@ -262,7 +261,10 @@ aside>strong{color:var(--ok)}
 .board-marker-ink[data-ink=blue]{background:#bfe0ff!important}
 .board-marker-ink[data-ink=green]{background:#c8efc4!important}
 .board-marker-ink{background:#ffe07a;color:inherit;border-radius:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.board-bar .board-small{padding:.3rem .6rem;font-size:.88rem}
+.board-bar .board-icon{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:.35rem .5rem}
+.board-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.board-sections .board-icon{min-width:44px}
+.board-bar .board-icon[hidden]{display:none}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
 .board-bar .board-ink[data-ink=blue]{background:#a9d4ff}
@@ -277,7 +279,6 @@ aside>strong{color:var(--ok)}
 .board-translation output{color:#7a2853}
 .board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .board-reading-help{margin:.35rem 0;color:var(--muted)}
-.board-gaiji{margin-inline-start:.4rem!important;padding:.3rem .7rem;font-size:.85rem;border-radius:var(--radius-sm)}
 .board-gaiji-dialog{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);padding:1.2rem 1.4rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:0 18px 48px rgba(15,23,42,.25)}
 .board-gaiji-dialog::backdrop{background:rgba(15,23,42,.35)}
 .board-gaiji-dialog h3{margin:0 0 .5rem;font-size:1.15rem}
@@ -1706,12 +1707,43 @@ const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで
 const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
 const cardToggleLabels={ja:['カードを隠す','カードを表示'],en:['Hide card','Show card'],vi:['Ẩn thẻ','Hiện thẻ'],th:['ซ่อนการ์ด','แสดงการ์ด'],id:['Sembunyikan kartu','Tampilkan kartu'],ms:['Sembunyikan kad','Tunjukkan kad'],es:['Ocultar tarjeta','Mostrar tarjeta']};
 const copyNotesLabels={ja:'ホワイトボードをコピー',en:'Copy whiteboard',vi:'Sao chép bảng trắng',th:'คัดลอกไวต์บอร์ด',id:'Salin papan tulis',ms:'Salin papan putih',es:'Copiar pizarra'};
-// Short labels for the whiteboard bar (the full wording stays in the tooltip).
-const boardShortLabels={
- ja:['前','次','これをコピー','全部コピー'],en:['Pre','Next','Copy this','Copy all'],vi:['Trước','Sau','Chép câu này','Chép tất cả'],
- th:['ก่อน','ถัดไป','คัดลอกข้อนี้','คัดลอกทั้งหมด'],id:['Sebelum','Berikut','Salin ini','Salin semua'],
- ms:['Sebelum','Seterus','Salin ini','Salin semua'],es:['Ant.','Sig.','Copiar esta','Copiar todo']
+// The whiteboard bar shows icons (24×24, stroked like the full-screen arrows); each button's words stay in its
+// tooltip and for screen readers (§ 7).
+const boardIcons={
+ goal:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 12h.01',
+ grammar:'M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5ZM12 6v13.5',
+ drill:'M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4',
+ previous:'M15 5l-7 7 7 7',
+ next:'M9 5l7 7-7 7',
+ copy:'M9 9h11v11H9ZM5 15H4V4h11v1',
+ copyAll:'M11 11h9v9h-9ZM8 17H7V7h10v1M4 14V4h10',
+ copyNotes:'M9 3h6v3H9ZM9 4.5H5V21h14V4.5h-4M8.5 11h7M8.5 15h5',
+ translate:'M3 5h9M7.5 3v2M10 5c-.9 4-2.9 7-6 9M5.5 9c1.4 2 3.4 3.6 6 4.6M13 21l4-10 4 10M14.4 17.5h5.2',
+ gaiji:'M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5 2 2 0 0 0 2 2h14M12 6.5v7M8.5 10h7',
+ cardHide:'M4 4h16v7H4ZM8 19l4-4 4 4',
+ cardShow:'M4 4h16v7H4ZM8 15l4 4 4-4'
 };
+function boardIcon(parent,name,label) {
+ const doc=parent.ownerDocument;
+ const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');
+ svg.setAttribute('aria-hidden','true');
+ const path=doc.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d',boardIcons[name]);
+ svg.append(path);
+ parent.append(svg);
+ const words=doc.createElement('span');
+ words.className='visually-hidden';
+ words.textContent=label;
+ parent.append(words);
+}
+function iconButton(control,name,label) {
+ control.replaceChildren();
+ control.classList.add('board-icon');
+ control.title=label;
+ boardIcon(control,name,label);
+ return control;
+}
 // Marker colors: a swatch button each, no text.
 const markerInks=['yellow','pink','blue','green'];
 const markerInkNames={ja:['黄','ピンク','青','緑'],en:['Yellow','Pink','Blue','Green'],vi:['Vàng','Hồng','Xanh dương','Xanh lá'],th:['เหลือง','ชมพู','ฟ้า','เขียว'],id:['Kuning','Merah muda','Biru','Hijau'],ms:['Kuning','Merah jambu','Biru','Hijau'],es:['Amarillo','Rosa','Azul','Verde']};
@@ -1756,27 +1788,33 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
   sections.className='board-sections';
   sections.setAttribute('role','group');
   kinds.forEach((kind,index)=>{
-   const tab=button('section',sectionNames[kind],sections);
+   const tab=iconButton(button('section','',sections),kind,sectionNames[kind]);
    tab.dataset.boardSection=kind;
    tab.setAttribute('aria-pressed',String(index===0));
   });
  }
- const [shortPrevious,shortNext,copyThis,copyAll]=boardShortLabels[lang];
- Object.assign(button('previous',shortPrevious,bar),{title:previous,className:'board-small'});
- Object.assign(button('next',shortNext,bar),{title:next,className:'board-small'});
+ iconButton(button('previous','',bar),'previous',previous);
+ iconButton(button('next','',bar),'next',next);
  const counter=element('span','1 / '+drills.length,bar);
  counter.className='board-counter';
  counter.setAttribute('role','status');
- Object.assign(button('copy',copyThis,bar),{title:labels[9],className:'board-small'});
- Object.assign(button('copyAll',copyAll,bar),{title:labels[10],className:'board-small'});
+ iconButton(button('copy','',bar),'copy',labels[9]);
+ iconButton(button('copyAll','',bar),'copyAll',labels[10]);
+ // Copies only what is written on the whiteboard (each line's Japanese, romaji and translation), not the card.
+ iconButton(button('copyNotes','',bar),'copyNotes',copyNotesLabels[lang]).classList.add('board-copy-notes');
  // The marker and translation controls sit in the top bar, so the notes get the rest of the screen.
  const tools=element('span','',bar);
  tools.className='board-tools';
  // Hiding the card (the question, goal or grammar) gives its space to the notes (§ 7).
  const cardToggle=button('card','',bar);
  cardToggle.setAttribute('aria-expanded','true');
- element('span',cardToggleLabels[lang][0],cardToggle).className='card-hide';
- element('span',cardToggleLabels[lang][1],cardToggle).className='card-show';
+ cardToggle.classList.add('board-icon');
+ cardToggle.title=cardToggleLabels[lang][0];
+ cardToggle.dataset.labels=cardToggleLabels[lang].join('\n');
+ boardIcon(element('span','',cardToggle),'cardHide',cardToggleLabels[lang][0]);
+ boardIcon(element('span','',cardToggle),'cardShow',cardToggleLabels[lang][1]);
+ cardToggle.children[0].className='card-hide';
+ cardToggle.children[1].className='card-show';
  fullscreenContent(button('fullscreen','',bar),lang);
  // Close as an ✕; the word stays for screen readers and the tooltip.
  const closer=button('close','',bar);
@@ -1812,14 +1850,6 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const notesHead=element('div','',notes);
  notesHead.className='board-notes-head';
  element('div',labels[2],notesHead).className='board-notes-caption';
- // Copies only what is written on the whiteboard (each line's Japanese, romaji and translation), not the card.
- button('copyNotes',copyNotesLabels[lang],notesHead).className='board-copy-notes';
- // 外字: register readings the dictionary does not know (teacher's tool, in the teacher's language).
- const gaijiButton=button('gaiji','',notesHead);
- gaijiButton.textContent='外字';
- gaijiButton.className='board-gaiji';
- gaijiButton.lang='ja';
- gaijiButton.title=(gaijiLabels[pageLang] ?? gaijiLabels.ja).title;
  const zoom=element('div','',notesHead);
  zoom.className='board-zoom';
  zoomControls(zoom,'notes',lang);
@@ -1859,7 +1889,9 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
   option.selected=code===lang;
   option.defaultSelected=code===lang;
  });
- const translate=button('translate',labels[4],tools);
+ const translate=iconButton(button('translate','',tools),'translate',labels[4]);
+ // 外字: register readings the dictionary does not know (teacher's tool, in the teacher's language).
+ iconButton(button('gaiji','',tools),'gaiji','外字 · '+(gaijiLabels[pageLang] ?? gaijiLabels.ja).title).classList.add('board-gaiji');
  const romaji=element('div','',row);
  romaji.className='board-result board-romaji';
  romaji.hidden=true;
@@ -2590,6 +2622,7 @@ function installWhiteboards(root,storage) {
     const top=board.querySelector('.board-top');
     top.hidden=!top.hidden;
     control.setAttribute('aria-expanded',String(!top.hidden));
+    control.title=(control.dataset.labels ?? '').split('\n')[top.hidden ? 1 : 0] ?? '';
    },
    zoomIn(control) {zoomBy(control.dataset.zoom ?? 'notes',1);},
    zoomOut(control) {zoomBy(control.dataset.zoom ?? 'notes',-1);},
