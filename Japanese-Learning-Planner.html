@@ -54,6 +54,9 @@ ol li{margin-bottom:.55rem}
 .fullscreen-button{flex:none;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .8rem;cursor:pointer}
 .fullscreen-button:hover{border-color:var(--accent)}
 .fullscreen-exit{display:none}
+.fullscreen-icon{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:.35rem .5rem!important}
+.fullscreen-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 [data-board-action=card] .card-show,[data-board-action=card][aria-expanded=false] .card-hide{display:none}
 [data-board-action=card][aria-expanded=false] .card-show{display:inline}
 [data-board-action=card][aria-expanded=false]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -1549,11 +1552,29 @@ const fullscreenLabels={
  ms:['Skrin penuh','Keluar skrin penuh'],
  es:['Pantalla completa','Salir de pantalla completa']
 };
+// Full screen as an icon: four arrows pointing out (enter) or in (exit). The words stay for screen readers and the
+// tooltip.
+const fullscreenIcons={
+ enter:'M9 9 4 4M4 9V4h5M15 9l5-5M15 4h5v5M9 15l-5 5M4 15v5h5M15 15l5 5M20 15v5h-5',
+ exit:'M4 4l5 5M4 9h5V4M20 4l-5 5M15 4v5h5M4 20l5-5M4 15h5v5M20 20l-5-5M20 15h-5v5'
+};
 function fullscreenContent(control,lang) {
  const [enter,exit]=fullscreenLabels[lang];
  control.replaceChildren();
- element('span',enter,control).className='fullscreen-enter';
- element('span',exit,control).className='fullscreen-exit';
+ control.classList.add('fullscreen-icon');
+ control.title=enter+' / '+exit;
+ for(const [kind,label] of [['enter',enter],['exit',exit]]) {
+  const part=element('span','',control);
+  part.className='fullscreen-'+kind;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',fullscreenIcons[kind]);
+  svg.append(path);
+  part.append(svg);
+  element('span',label,part).className='visually-hidden';
+ }
  return control;
 }
 function toggleFullscreen(doc) {
