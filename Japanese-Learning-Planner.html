@@ -2562,10 +2562,12 @@ async function jlsApi(method,path,body) {
  return jlsFetch(method,'/api/v1/teacher/planner'+path,body);
 }
 async function jlsFetch(method,url,body) {
+ // JLS accepts a write only as JSON (its CSRF rule), so every write sends a JSON body, even an empty one.
+ const write=method!=='GET';
  const response=await fetch(url,{
   method,credentials:'same-origin',
-  headers:body===undefined ? {} : {'content-type':'application/json'},
-  body:body===undefined ? undefined : JSON.stringify(body)
+  headers:write ? {'content-type':'application/json'} : {},
+  body:write ? JSON.stringify(body ?? {}) : undefined
  });
  if(!response.ok) throw Object.assign(new Error('JLS '+response.status),{status:response.status});
  return response.json();
