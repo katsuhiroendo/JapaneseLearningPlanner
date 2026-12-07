@@ -3,6 +3,18 @@
 <title>Japanese Learning Planner</title>
 <style>
 :root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}ruby{ruby-position:over}rt{font-size:.57em;color:#365954}.romaji{display:block;font:500 .82rem/1.45 system-ui,sans-serif;color:#45645c;margin:.12rem 0 .35rem;letter-spacing:.012em}summary .romaji{display:inline;margin-inline:.42rem}ol li{margin-bottom:.55rem}h4{margin:.9rem 0 .25rem}h4+p{margin-top:0}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
+
+.card-deck{margin:.75rem 0 1.4rem;border:1px solid #b4cec2;border-radius:14px;background:#f6faf7}
+.card-nav{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.55rem .9rem;border-bottom:1px solid #d4dfd7}
+.card-nav button{margin:.15rem .35rem .15rem 0;padding:.4rem .75rem}
+.card-nav button:disabled{background:#e3ebe5;color:#486359;cursor:default}
+.card-counter{font-variant-numeric:tabular-nums;font-weight:700}
+.study-card{padding:1rem;overflow-wrap:anywhere}
+.study-card h4{margin:0 0 .6rem}
+.study-card p{margin:.45rem 0}
+.study-card [data-card-action=reveal]{margin:.55rem 0 0}
+.card-back{border-left:3px solid #176251;background:#e8f3ec;margin:.8rem 0 0;padding:.75rem}
+@media print{.card-nav{display:none}.card-deck{background:white;border:0}.study-card[hidden],.card-back[hidden]{display:block}.study-card{border:1px solid #aaa;border-radius:8px;margin:.5rem 0;break-inside:avoid}}
 </style>
 <header><div><label for="lang">Language / 言語</label><select id="lang"><option value="ja">日本語</option><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Indonesia</option><option value="ms">Melayu</option><option value="es">Español</option></select><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
 <main><form id="form"><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
@@ -410,43 +422,116 @@ const teacherPractice = {
  es:'El profesor hace de interlocutor. Responde sin mirar los ejemplos y contesta una pregunta adicional. Revisa con tu profesor la estructura y lo que lograste comunicar.'
 };
 
+const cardLabels = {
+ ja:['前のカード','次のカード','解説を見る','解答を見る','隠す'],
+ en:['Previous card','Next card','Show explanation','Show answer','Hide'],
+ vi:['Thẻ trước','Thẻ sau','Xem giải thích','Xem đáp án','Ẩn'],
+ th:['บัตรก่อนหน้า','บัตรถัดไป','ดูคำอธิบาย','ดูคำตอบ','ซ่อน'],
+ id:['Kartu sebelumnya','Kartu berikutnya','Lihat penjelasan','Lihat jawaban','Sembunyikan'],
+ ms:['Kad sebelumnya','Kad seterusnya','Lihat penerangan','Lihat jawapan','Sembunyikan'],
+ es:['Tarjeta anterior','Tarjeta siguiente','Ver explicación','Ver respuesta','Ocultar']
+};
+
+function createDeck(host,items,kind,language,render) {
+ const [previous,next,explanation,answer,hide] = cardLabels[language];
+ const deck=element('div','',host);
+ deck.className='card-deck';
+ const nav=element('div','',deck);
+ nav.className='card-nav';
+ const controls=element('div','',nav);
+ for (const [label,action] of [[previous,'previous'],[next,'next']]) {
+  const button=element('button',label,controls);
+  button.type='button';
+  button.dataset.cardAction=action;
+  button.disabled=action==='previous' || items.length===1;
+ }
+ const counter=element('span','1 / '+items.length,nav);
+ counter.className='card-counter';
+ counter.setAttribute('role','status');
+ items.forEach((item,index)=>{
+  const card=element('article','',deck);
+  card.className='study-card';
+  card.hidden=index!==0;
+  card.tabIndex=-1;
+  const front=element('div','',card);
+  const reveal=element('button',kind==='grammar' ? explanation : answer,card);
+  reveal.type='button';
+  reveal.dataset.cardAction='reveal';
+  reveal.dataset.showLabel=reveal.textContent;
+  reveal.dataset.hideLabel=hide;
+  reveal.setAttribute('aria-expanded','false');
+  const back=element('div','',card);
+  back.className='card-back';
+  back.hidden=true;
+  render(item,front,back,index);
+ });
+}
+
+// This interaction runs both in the planner and in the downloaded HTML.
+function installCardControls(root) {
+ function setRevealed(card,visible) {
+  const button=card.querySelector('[data-card-action="reveal"]');
+  card.querySelector('.card-back').hidden=!visible;
+  button.textContent=visible ? button.dataset.hideLabel : button.dataset.showLabel;
+  button.setAttribute('aria-expanded',String(visible));
+ }
+ root.addEventListener('click',event=>{
+  const button=event.target.closest('[data-card-action]');
+  const deck=button?.closest('.card-deck');
+  if (!deck) return;
+  const cards=[...deck.querySelectorAll('.study-card')];
+  const current=cards.findIndex(card=>!card.hidden);
+  const action=button.dataset.cardAction;
+  if (action==='reveal') {
+   setRevealed(cards[current],button.getAttribute('aria-expanded')!=='true');
+   return;
+  }
+  const index=current+(action==='next' ? 1 : -1);
+  if (index<0 || index>=cards.length) return;
+  setRevealed(cards[current],false);
+  cards[current].hidden=true;
+  cards[index].hidden=false;
+  const previous=deck.querySelector('[data-card-action="previous"]');
+  const next=deck.querySelector('[data-card-action="next"]');
+  previous.disabled=index===0;
+  next.disabled=index===cards.length-1;
+  deck.querySelector('.card-counter').textContent=(index+1)+' / '+cards.length;
+  cards[index].focus({preventScroll:true});
+ });
+}
+
 function renderMaterials(lesson,keys,phase,values,minutes,t) {
  const lang = by('lang').value;
  const showRomaji = values.reading === '0';
  const japanese = (tag,text,parent) => learnerText(tag,text,parent,showRomaji);
  const heading = (tag,text,parent) => lang === 'ja' ? japanese(tag,text,parent) : element(tag,text,parent);
  const labels = drillLabels[lang];
- const [goalLabel,use,,exercise,check] = split(t[18]);
+ const [goalLabel,,,exercise,check] = split(t[18]);
  const drills = selectExercises(keys,phase,values.reading,minutes);
  const records = [...new Set(drills.map(item=>item.record))];
  for (const key of keys) {
-  const [name,goal,a,b,c,help] = topics[key];
+  const [name,goal,a,b,c] = topics[key];
   japanese('h3',name,lesson);
   const goalLine = heading('p',goalLabel+' · ',lesson);
   japanese('span',goal,goalLine);
   if (phase === 2) continue;
-  const usage = heading('p',use+' · ',lesson);
-  japanese('span',help,usage);
   const examples = element('ul','',lesson);
   [a,b,c].forEach(sentence => japanese('li',sentence,examples));
  }
  heading('h3',labels[0],lesson);
- for (const [name,explanation,example] of records) {
-  japanese('h4',name,lesson);
-  japanese('p',explanation,lesson);
-  japanese('p',example,lesson);
- }
- heading('h3',exercise+' ('+drills.length+')',lesson);
- const questions = element('ol','',lesson);
- drills.forEach(({format,prompt}) => {
-  const question = element('li','',questions);
-  heading('span',labels[format+1]+' ',question);
-  japanese('span',prompt,question);
+ createDeck(lesson,records,'grammar',lang,([name,explanation,example],front,back)=>{
+  japanese('h4',name,front);
+  japanese('p',example,front);
+  japanese('p',explanation,back);
  });
- const solution = element('details','',lesson);
- heading('summary',check,solution);
- const answers = element('ol','',solution);
- drills.forEach(({record,answer})=>japanese('li',answer+' — '+record[1],answers));
+ heading('h3',exercise+' ('+drills.length+')',lesson);
+ createDeck(lesson,drills,'exercise',lang,({format,prompt,record,answer},front,back,index)=>{
+  heading('h4',(index+1)+'. '+labels[format+1],front);
+  japanese('p',prompt,front);
+  heading('h4',check,back);
+  japanese('p',answer,back);
+  japanese('p',record[1],back);
+ });
  const practice = element('aside','',lesson);
  heading('strong',labels[6],practice);
  japanese('p',topics[keys[0]][1],practice);
@@ -509,7 +594,7 @@ by('lang').addEventListener('change',() => {
  if (generated && by('form').checkValidity()) renderPlan(values);
 });
 by('form').addEventListener('submit',event=>{event.preventDefault();renderPlan(answers());});
-by('share').addEventListener('click',() => {
+function exportStudyPlan() {
  const shared = document.implementation.createHTMLDocument(translation()[10]);
  shared.documentElement.lang = document.documentElement.lang;
  const meta = shared.createElement('meta');
@@ -524,9 +609,28 @@ by('share').addEventListener('click',() => {
  copy.removeAttribute('tabindex');
  main.append(copy);
  shared.body.append(main);
- // Open the lesson text for printing while leaving answer keys collapsible.
+ // Start every shared deck at its first card with all backs concealed.
  for (const lesson of copy.querySelectorAll(':scope > details')) lesson.open = true;
- const blob = new Blob(['<!doctype html>',shared.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+ for (const deck of copy.querySelectorAll('.card-deck')) {
+  const cards=[...deck.querySelectorAll('.study-card')];
+  cards.forEach((card,index)=>{
+   card.hidden=index!==0;
+   card.querySelector('.card-back').hidden=true;
+   const reveal=card.querySelector('[data-card-action="reveal"]');
+   reveal.textContent=reveal.dataset.showLabel;
+   reveal.setAttribute('aria-expanded','false');
+  });
+  deck.querySelector('.card-counter').textContent='1 / '+cards.length;
+  deck.querySelector('[data-card-action="previous"]').disabled=true;
+  deck.querySelector('[data-card-action="next"]').disabled=cards.length===1;
+ }
+ const script=shared.createElement('script');
+ script.textContent='('+installCardControls.toString()+')(document);';
+ shared.body.append(script);
+ return '<!doctype html>'+shared.documentElement.outerHTML;
+}
+by('share').addEventListener('click',() => {
+ const blob = new Blob([exportStudyPlan()],{type:'text/html;charset=utf-8'});
  const url = URL.createObjectURL(blob);
  const link = document.createElement('a');
  link.href = url;
@@ -535,6 +639,7 @@ by('share').addEventListener('click',() => {
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 });
 by('print').addEventListener('click',printWithLessons);
+installCardControls(document);
 renderForm(defaults);
 </script>
 </html>
