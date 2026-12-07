@@ -1862,6 +1862,8 @@ function renderPlan(values,planStart=today()) {
  const showRomaji=values.reading === '0';
  const local = (tag,text,parent) => by('lang').value === 'ja' ? learnerText(tag,text,parent,showRomaji) : element(tag,text,parent);
  const plan = by('plan');
+ // The timer may sit in an open whiteboard: bring it back to the header before the plan is replaced.
+ document.querySelector('.top .brand').after(by('lesson-timer'));
  plan.replaceChildren();
  plan.hidden = !result.lessons.length;
  by('actions').hidden = plan.hidden;
