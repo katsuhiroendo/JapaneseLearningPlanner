@@ -269,7 +269,7 @@ aside>strong{color:var(--ok)}
 .board-result output[contenteditable]{border-radius:6px;cursor:text;outline:none}
 .board-result output[contenteditable]:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .board-result output[contenteditable]:focus{background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
-.board-romaji.corrected output{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:.2em}
+.board-translation.corrected output,.board-romaji.corrected output{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:.2em}
 .board-romaji output,.board-question .romaji{color:#204f9a}
 .board-translation output{color:#7a2853}
 .board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -2088,6 +2088,8 @@ function installWhiteboards(root,storage) {
     if(!editing && output.textContent!==text) output.textContent=text;
     output.lang=result?.language ?? '';
     translation.hidden=!lines[index] && !editing;
+    const line=sourceLines()[index];
+    translation.classList.toggle('corrected',Boolean(line?.trim() && correctionOf(result,line,result?.language)));
    });
   }
   // A romaji correction belongs to the Japanese of its line: it shows while that line reads the same.
@@ -2110,7 +2112,13 @@ function installWhiteboards(root,storage) {
     const previous=translationLines(entry.translation);
     const translated=lines.map((_,i)=>previous[i] ?? '');
     translated[index]=text;
-    entry.translation=translated.some(Boolean) ? {lines:translated,language:entry.translation?.language ?? target.value} : null;
+    const line=lines[index];
+    const language=entry.translation?.language ?? target.value;
+    const corrected=(entry.translation?.corrected ?? [])
+     .filter(item=>!(item.source===line && item.language===language) && lines.includes(item.source));
+    if(text.trim()) corrected.push({source:line,language,text});
+    entry.translation=translated.some(Boolean) ? {lines:translated,language,...(corrected.length ? {corrected} : {})} : null;
+    row.querySelector('.board-translation').classList.toggle('corrected',Boolean(text.trim()));
    }
    saveCurrent();
   }
@@ -2184,13 +2192,13 @@ function installWhiteboards(root,storage) {
     const saved=sourceLines().map((_,i)=>previous[i] ?? '');
     const retained=saved.slice(index,index+removed).filter(Boolean).join('\n');
     saved.splice(index,removed,retained,...Array(added-1).fill(''));
-    entry.translation={lines:saved,language:entry.translation.language};
+    entry.translation={...entry.translation,lines:saved};
    }
    if(entry.translation) {
     // A translation stays while its Japanese is edited, but not once the Japanese of its line is erased.
     const previous=translationLines(entry.translation);
     const kept=lines.map((line,i)=>line.trim() ? previous[i] ?? '' : '');
-    entry.translation=kept.some(Boolean) ? {lines:kept,language:entry.translation.language} : null;
+    entry.translation=kept.some(Boolean) ? {...entry.translation,lines:kept} : null;
    }
    entry.text=text;
    if(kana.value!==entry.kana) kana.value=entry.kana;
@@ -2225,6 +2233,15 @@ function installWhiteboards(root,storage) {
    for(const tab of board.querySelectorAll('[data-board-section]'))
     tab.setAttribute('aria-pressed',String(tab.dataset.boardSection===questions[current].dataset.kind));
   }
+  // A hand-corrected translation belongs to the Japanese of its line and its language: Translate keeps it while
+  // both are the same, and translates the other lines.
+  const correctionOf=(translation,line,language)=>
+   translation?.corrected?.find(item=>item.source===line && item.language===language)?.text;
+  function translationFor(lines,results,language) {
+   const corrected=(notesByQuestion[current].translation?.corrected ?? []).filter(item=>lines.includes(item.source));
+   const out=lines.map((line,i)=>line.trim() ? correctionOf({corrected},line,language) ?? results[i] ?? '' : '');
+   return {lines:out,language,...(corrected.length ? {corrected} : {})};
+  }
   async function translate() {
    resetTranslationRequest();
    const lines=sourceLines();
@@ -2232,7 +2249,7 @@ function installWhiteboards(root,storage) {
    const language=target.value;
    const ticket=version;
    if(language==='ja') {
-    const result={lines,language};
+    const result=translationFor(lines,lines,language);
     notesByQuestion[current].translation=result;
     displayTranslation(result);
     saveCurrent();
@@ -2251,7 +2268,7 @@ function installWhiteboards(root,storage) {
      results.push(line.trim() ? await translator.translate(line.trim()) : '');
     }
     if(ticket!==version || !board.open) return;
-    const translated={lines:results,language};
+    const translated=translationFor(lines,results,language);
     notesByQuestion[current].translation=translated;
     displayTranslation(translated);
     saveCurrent();
