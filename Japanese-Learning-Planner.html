@@ -181,6 +181,10 @@ aside>strong{color:var(--ok)}
 .lesson-board{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--surface);color:var(--text);overflow:auto}
 .lesson-board::backdrop{background:#1f2937}
 .lesson-board button{margin:0}
+.board-sections{display:inline-flex;gap:0;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.board-sections button{border:0;border-radius:0;border-inline-end:1px solid var(--line)}
+.board-sections button:last-child{border-inline-end:0}
+.board-sections button[aria-pressed=true]{background:var(--accent);color:#fff}
 .board-top{background:var(--bg);padding:clamp(.6rem,2vw,1.4rem);border-bottom:1px solid var(--line)}
 .board-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .board-bar button,.board-bar a{padding:.45rem .85rem;border-radius:var(--radius-sm)}
@@ -1552,6 +1556,20 @@ function createWhiteboard(host,drills,lang,render) {
  top.className='board-top';
  const bar=element('div','',top);
  bar.className='board-bar';
+ // Tabs to switch between the lesson goal, the grammar and the exercises (only the parts this board has).
+ const [goalTab,,,exerciseTab]=split(i18n[lang][18]);
+ const sectionNames={goal:goalTab,grammar:drillLabels[lang][0],drill:exerciseTab};
+ const kinds=[...new Set(drills.map(item=>item.kind ?? 'drill'))];
+ if(kinds.length>1) {
+  const sections=element('span','',bar);
+  sections.className='board-sections';
+  sections.setAttribute('role','group');
+  kinds.forEach((kind,index)=>{
+   const tab=button('section',sectionNames[kind],sections);
+   tab.dataset.boardSection=kind;
+   tab.setAttribute('aria-pressed',String(index===0));
+  });
+ }
  button('previous',previous,bar);
  button('next',next,bar);
  const counter=element('span','1 / '+drills.length,bar);
@@ -2039,6 +2057,8 @@ function installWhiteboards(root,storage) {
    board.querySelector('.board-counter').textContent=(current+1)+' / '+questions.length;
    button('previous').disabled=current===0;
    button('next').disabled=current===questions.length-1;
+   for(const tab of board.querySelectorAll('[data-board-section]'))
+    tab.setAttribute('aria-pressed',String(tab.dataset.boardSection===questions[current].dataset.kind));
   }
   async function translate() {
    resetTranslationRequest();
@@ -2192,7 +2212,8 @@ function installWhiteboards(root,storage) {
    return summary ? plainText(summary) : '';
   }
   return {
-   open(page=current) {
+   open(at) {
+    const page=typeof at==='number' ? at : current;
     if(board.open) {navigate(page);boardWindow?.popup.focus();return;}
     if(!openWindow(shell,board)) board.showModal();
     showNotesScale(notesScale);
@@ -2205,6 +2226,10 @@ function installWhiteboards(root,storage) {
    zoomOut() {zoomBy(-1);},
    zoomReset() {showNotesScale(1,true);},
    next() {navigate(current+1);},
+   section(control) {
+    const first=questions.findIndex(question=>question.dataset.kind===control.dataset.boardSection);
+    if(first>=0) navigate(first);
+   },
    previous() {navigate(current-1);},
    marker:marking.apply,
    translate,
@@ -2226,7 +2251,7 @@ function installWhiteboards(root,storage) {
   const shell=control?.closest('.whiteboard-shell') ?? (control && boardWindow?.board.contains(control) ? boardWindow.shell : null);
   if(!shell) return;
   if(!controllers.has(shell)) controllers.set(shell,connect(shell));
-  controllers.get(shell)[control.dataset.boardAction]();
+  controllers.get(shell)[control.dataset.boardAction](control);
  }
  root.addEventListener('click',dispatch);
 }
@@ -2606,6 +2631,7 @@ function resetExportedBoard(board) {
   if(behind) behind.open=false;
  });
  board.querySelector('.board-counter').textContent='1 / '+board.querySelectorAll('.board-question').length;
+ board.querySelectorAll('[data-board-section]').forEach((tab,index)=>tab.setAttribute('aria-pressed',String(index===0)));
  [...board.querySelectorAll('.board-line')].slice(1).forEach(row=>row.remove());
  board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
  board.querySelector('.board-notes-measure').textContent=' ';
