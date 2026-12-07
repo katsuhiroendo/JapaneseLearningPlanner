@@ -55,7 +55,14 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{font-weight:750}
 .board-notes-editor>.board-notes{background:transparent;border-radius:0;outline:0;overflow:hidden;resize:none}
-.board-notes-measure{visibility:hidden}
+.board-notes-measure,.board-marker-measure{color:transparent;pointer-events:none;user-select:none}
+.board-marker-ink{background:#ffe07a;color:inherit;border-radius:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.board-marker-editor{display:grid;min-width:0}
+.board-marker-editor>.board-kana,.board-marker-editor>.board-marker-measure{grid-area:1 / 1;min-width:0;padding:1rem;font:inherit;font-size:1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.board-marker-editor>.board-kana{position:relative;background:transparent}
+.board-marker-editor>.board-marker-measure{border:1px solid transparent}
+.board-bar [data-board-action=marker]{background:#ffe07a;color:#4b3700}
+
 .board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .board-romaji output,.board-question .romaji{color:#204f9a}
 .board-translation output{color:#7a2853}
@@ -685,6 +692,8 @@ function exportRomanizationRuntime() {
   [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization].map(fn=>fn.toString()).join('\n');
 }
 
+const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
+
 function createWhiteboard(host,drills,lang,render) {
  const labels=boardLabels[lang];
  const [romajiLabel,translationLabel,readingLabel,readingHelp]=boardReadingLabels[lang];
@@ -724,6 +733,7 @@ function createWhiteboard(host,drills,lang,render) {
  work.className='board-work';
  const tools=element('div','',work);
  tools.className='board-bar';
+ button('marker',markerLabels[lang],tools);
  const speech=button('speech','',tools);
  element('span',labels[3],speech).className='speech-start';
  const stop=element('span',labels[4],speech);
@@ -775,7 +785,12 @@ function createWhiteboard(host,drills,lang,render) {
  reading.hidden=true;
  element('summary',readingLabel,reading);
  const readingField=element('label',readingLabel,reading);
- const kana=element('textarea','',readingField);
+ const kanaEditor=element('div','',readingField);
+ kanaEditor.className='board-marker-editor';
+ const kanaMeasure=element('span','',kanaEditor);
+ kanaMeasure.className='board-marker-measure';
+ kanaMeasure.setAttribute('aria-hidden','true');
+ const kana=element('textarea','',kanaEditor);
  kana.rows=2;
  kana.lang='ja';
  kana.className='board-kana';
@@ -805,9 +820,110 @@ function installWhiteboards(root,storage) {
   printAnswers.forEach(item=>item.open=false);
   printAnswers=[];
  });
+ function installMarker(board) {
+  const marker=board.querySelector('[data-board-action="marker"]');
+  const formMarks=new WeakMap();
+  let pending=null;
+  function sync(field,measure) {
+   if(!measure) return;
+   const data=formMarks.get(field);
+   if(!data || data.value!==field.value) {
+    formMarks.delete(field);
+    measure.textContent=field.value+' ';
+    return;
+   }
+   const doc=board.ownerDocument;
+   const fragments=[];
+   let offset=0;
+   for(const [start,end] of data.ranges) {
+    fragments.push(doc.createTextNode(field.value.slice(offset,start)));
+    const mark=doc.createElement('mark');
+    mark.className='board-marker-ink';
+    mark.textContent=field.value.slice(start,end);
+    fragments.push(mark);
+    offset=end;
+   }
+   fragments.push(doc.createTextNode(field.value.slice(offset)+' '));
+   measure.replaceChildren(...fragments);
+  }
+  function selection() {
+   const doc=board.ownerDocument;
+   if(!doc) return null;
+   const field=doc.activeElement;
+   if(field?.matches('textarea') && board.contains(field) && field.selectionStart!==field.selectionEnd) {
+    return {field,value:field.value,start:field.selectionStart,end:field.selectionEnd};
+   }
+   const selected=doc.getSelection();
+   if(!selected?.rangeCount || selected.isCollapsed) return null;
+   const range=selected.getRangeAt(0);
+   if(!board.contains(range.startContainer) || !board.contains(range.endContainer)) return null;
+   return {range:range.cloneRange()};
+  }
+  function paintRange(range) {
+   if(range.collapsed || !board.contains(range.commonAncestorContainer)) return;
+   const doc=board.ownerDocument;
+   const walker=doc.createTreeWalker(board,4);
+   const portions=[];
+   for(let text=walker.nextNode();text;text=walker.nextNode()) {
+    if(!text.length || text.parentElement.closest('mark,.board-notes-measure,.board-marker-measure,[hidden],textarea')) continue;
+    if(!range.intersectsNode(text)) continue;
+    const start=text===range.startContainer ? range.startOffset : 0;
+    const end=text===range.endContainer ? range.endOffset : text.length;
+    if(end>start) portions.push({text,start,end});
+   }
+   for(const {text,start,end} of portions) {
+    if(end<text.length) text.splitText(end);
+    const selected=start ? text.splitText(start) : text;
+    const mark=doc.createElement('mark');
+    mark.className='board-marker-ink';
+    selected.replaceWith(mark);
+    mark.append(selected);
+   }
+   doc.getSelection()?.removeAllRanges();
+  }
+  marker.addEventListener('pointerdown',()=>{pending=selection();});
+  marker.addEventListener('mousedown',event=>{if(pending) event.preventDefault();});
+  board.addEventListener('select',()=>{const selected=selection();if(selected) pending=selected;});
+  board.addEventListener('pointerup',event=>{
+   if(marker.contains(event.target)) return;
+   pending=selection();
+  });
+  return {
+   sync,
+   clearInputs() {
+    for(const field of board.querySelectorAll('textarea')) formMarks.delete(field);
+    pending=null;
+   },
+   apply() {
+    const selected=selection() ?? pending;
+    pending=null;
+    if(!selected) return;
+    if(selected.range) {
+     paintRange(selected.range);
+     return;
+    }
+    const {field,value,start,end}=selected;
+    if(!board.contains(field) || field.value!==value) return;
+    const previous=formMarks.get(field);
+    const ranges=[...(previous?.value===value ? previous.ranges : []),[start,end]].sort((a,b)=>a[0]-b[0]);
+    const merged=[];
+    for(const [from,to] of ranges) {
+     const last=merged.at(-1);
+     if(last && from<=last[1]) last[1]=Math.max(last[1],to);
+     else merged.push([from,to]);
+    }
+    formMarks.set(field,{value,ranges:merged});
+    const measure=field.parentElement.querySelector('.board-notes-measure,.board-marker-measure');
+    sync(field,measure);
+    field.focus({preventScroll:true});
+    field.setSelectionRange(end,end);
+   }
+  };
+ }
  function connect(shell) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
+  const marking=installMarker(board);
   const writing=board.querySelector('.board-writing');
   const template=writing.querySelector('.board-line').cloneNode(true);
   const kana=board.querySelector('.board-kana');
@@ -850,7 +966,8 @@ function installWhiteboards(root,storage) {
    rows().forEach((row,index)=>{
     const translation=row.querySelector('.board-translation');
     const output=translation.querySelector('output');
-    output.textContent=lines[index] ?? '';
+    const text=lines[index] ?? '';
+    if(output.textContent!==text) output.textContent=text;
     output.lang=result?.language ?? '';
     translation.hidden=!lines[index];
    });
@@ -867,13 +984,15 @@ function installWhiteboards(root,storage) {
     if(!existing[index]) writing.append(row);
     const field=editor(row);
     if(field.value!==line) field.value=line;
-    row.querySelector('.board-notes-measure').textContent=line+' ';
+    marking.sync(field,row.querySelector('.board-notes-measure'));
     const result=line.trim() ? boardRomanization(readings[index]?.trim() || line) : '';
     const roman=row.querySelector('.board-romaji');
     roman.hidden=!result;
-    roman.querySelector('output').textContent=result ?? '';
+    const output=roman.querySelector('output');
+    if(output.textContent!==(result ?? '')) output.textContent=result ?? '';
     missing ||= result===null;
    });
+   marking.sync(kana,board.querySelector('.board-marker-measure'));
    reading.hidden=!entry.text.trim();
    readingHelp.hidden=!missing;
    if(missing && !entry.kana) reading.open=true;
@@ -915,6 +1034,7 @@ function installWhiteboards(root,storage) {
    stopSpeech();
    questions[current].hidden=true;
    questions[current].querySelector('details').open=false;
+   if(index!==current) marking.clearInputs();
    current=index;
    questions[current].hidden=false;
    kana.value=notesByQuestion[current].kana;
@@ -1062,6 +1182,7 @@ function installWhiteboards(root,storage) {
    next() {navigate(current+1);},
    previous() {navigate(current-1);},
    speech:dictation,
+   marker:marking.apply,
    translate
   };
  }
@@ -1205,6 +1326,7 @@ document.addEventListener('click',event=>{
 });
 function resetExportedBoard(board) {
  board.removeAttribute('open');
+ for(const mark of board.querySelectorAll('.board-marker-ink')) mark.replaceWith(...mark.childNodes);
  board.querySelectorAll('.board-question').forEach((question,index)=>{
   question.hidden=index!==0;
   question.querySelector('details').open=false;
@@ -1213,6 +1335,7 @@ function resetExportedBoard(board) {
  [...board.querySelectorAll('.board-line')].slice(1).forEach(row=>row.remove());
  board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
  board.querySelector('.board-notes-measure').textContent=' ';
+ board.querySelector('.board-marker-measure').textContent='';
  for(const result of board.querySelectorAll('.board-result')) {
   result.hidden=true;
   result.querySelector('output').textContent='';
