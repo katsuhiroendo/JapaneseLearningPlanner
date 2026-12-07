@@ -258,7 +258,8 @@ aside>strong{color:var(--ok)}
  .card-nav{display:none}.card-deck{background:white;border:0}
  .study-card[hidden],.card-back[hidden]{display:block}
  .study-card{border:1px solid #aaa;border-radius:8px;margin:.5rem 0;break-inside:avoid}
- .whiteboard-shell>button,.board-bar,.board-work{display:none!important}
+ .whiteboard-shell>button,.board-bar,.board-work,.board-jump{display:none!important}
+ .board-question[data-kind=goal],.board-question[data-kind=grammar]{display:none!important}
  .lesson-board{display:contents!important;position:static}
  .board-top{padding:0;background:white;border:0}
  .board-question[hidden]{display:block!important}
@@ -1529,10 +1530,12 @@ function toggleFullscreen(doc) {
 const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ','Phóng to'],th:['ย่อ','ขยาย'],id:['Perkecil','Perbesar'],ms:['Kecilkan','Besarkan'],es:['Reducir','Ampliar']};
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
+// One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
+// exercises (§ 7). Each page keeps its note number (data-note), so notes stay with their page when pages are added.
 function createWhiteboard(host,drills,lang,render) {
  const labels=boardLabels[lang];
  const [romajiLabel,translationLabel,readingLabel,readingHelp]=boardReadingLabels[lang];
- const [previous,next,,answer,hide]=cardLabels[lang];
+ const [previous,next,explanation,answer,hide]=cardLabels[lang];
  const shell=element('div','',host);
  shell.className='whiteboard-shell';
  function button(action,label,parent) {
@@ -1564,12 +1567,16 @@ function createWhiteboard(host,drills,lang,render) {
  drills.forEach((item,index)=>{
   const question=element('article','',top);
   question.className='board-question';
+  question.dataset.kind=item.kind ?? 'drill';
+  question.dataset.note=String(item.note ?? index);
   question.hidden=index!==0;
   if(item.prompt) question.dataset.prompt=item.prompt;
   const prompt=element('div','',question);
   const solution=element('details','',question);
-  element('summary',answer,solution);
-  render(item,prompt,solution,index);
+  element('summary',item.kind==='grammar' ? explanation : answer,solution);
+  render(item,prompt,solution,item.note ?? index);
+  // A page with nothing behind it (the lesson goal) has no answer to show.
+  if(solution.childElementCount===1) solution.remove();
  });
  const work=element('div','',board);
  work.className='board-work';
@@ -1666,16 +1673,61 @@ function installWhiteboards(root,storage) {
   printAnswers=[];
  });
  if(!root.fullscreenEnabled) root.documentElement.classList.add('no-fullscreen');
+ // The learner sees only the whiteboard over screen share, so it opens in a window of its own (§ 7). Its nodes move
+ // into that window, keeping their handlers and saving, and come back when it closes. If the browser blocks the
+ // window, the whiteboard opens over the page as before.
+ let boardWindow=null;
+ function returnBoard() {
+  const active=boardWindow;
+  if(!active) return;
+  boardWindow=null;
+  clearInterval(active.watch);
+  if(active.board.open) active.board.close();
+  active.shell.append(active.board);
+  root.dispatchEvent(new CustomEvent('boardwindow',{detail:null}));
+  if(!active.popup.closed) active.popup.close();
+ }
+ function openWindow(shell,board) {
+  if(boardWindow?.board===board && !boardWindow.popup.closed) return true;
+  returnBoard();
+  const view=root.defaultView;
+  let popup=null;
+  try {
+   popup=view.open('','jlp-whiteboard','popup,width='+Math.round(view.screen.availWidth*.9)+',height='+Math.round(view.screen.availHeight*.9));
+  } catch {}
+  if(!popup?.document) return false;
+  const doc=popup.document;
+  doc.open();
+  doc.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title></head><body class="board-window"></body></html>');
+  doc.close();
+  doc.documentElement.lang=root.documentElement.lang;
+  if(!doc.fullscreenEnabled) doc.documentElement.classList.add('no-fullscreen');
+  doc.title=board.getAttribute('aria-label') ?? '';
+  for(const style of root.querySelectorAll('style')) doc.head.append(doc.importNode(style,true));
+  // Tell the page first, so what belongs to the teacher's screen (the timer) leaves the board before it moves.
+  root.dispatchEvent(new CustomEvent('boardwindow',{detail:board}));
+  doc.body.append(board);
+  board.show();
+  doc.addEventListener('click',dispatch);
+  boardWindow={popup,shell,board,watch:setInterval(()=>{if(popup.closed) returnBoard();},500)};
+  popup.addEventListener('pagehide',returnBoard);
+  popup.focus();
+  return true;
+ }
+ root.addEventListener('jlp-close-board',returnBoard);
+ root.defaultView?.addEventListener('pagehide',returnBoard);
  // The size of the notes text is one setting for the page, remembered on this device.
  const zoomSteps=[.75,.9,1,1.15,1.3,1.5,1.75,2];
  let notesScale=1;
  try { notesScale=Number(root.defaultView?.localStorage.getItem('jlp-notes-scale')) || 1; } catch {}
  function showNotesScale(value,keep) {
   notesScale=zoomSteps.includes(value) ? value : 1;
-  root.documentElement.style.setProperty('--notes-scale',String(notesScale));
-  for(const control of root.querySelectorAll('[data-board-action=zoomReset]')) control.textContent=Math.round(notesScale*100)+'%';
-  for(const control of root.querySelectorAll('[data-board-action=zoomOut]')) control.disabled=notesScale===zoomSteps[0];
-  for(const control of root.querySelectorAll('[data-board-action=zoomIn]')) control.disabled=notesScale===zoomSteps.at(-1);
+  for(const doc of [root,boardWindow?.popup.document].filter(Boolean)) {
+   doc.documentElement.style.setProperty('--notes-scale',String(notesScale));
+   for(const control of doc.querySelectorAll('[data-board-action=zoomReset]')) control.textContent=Math.round(notesScale*100)+'%';
+   for(const control of doc.querySelectorAll('[data-board-action=zoomOut]')) control.disabled=notesScale===zoomSteps[0];
+   for(const control of doc.querySelectorAll('[data-board-action=zoomIn]')) control.disabled=notesScale===zoomSteps.at(-1);
+  }
   if(keep) try { root.defaultView?.localStorage.setItem('jlp-notes-scale',String(notesScale)); } catch {}
  }
  const zoomBy=step=>showNotesScale(zoomSteps[Math.min(zoomSteps.length-1,Math.max(0,zoomSteps.indexOf(notesScale)+step))],true);
@@ -1848,7 +1900,7 @@ function installWhiteboards(root,storage) {
   const messages=[...board.querySelectorAll('[data-board-message]')];
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
   const notesByQuestion=questions.map((question,index)=>{
-   const saved=storage?.read(board,index) ?? JSON.parse(question.dataset.savedNote ?? 'null');
+   const saved=storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
    return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null};
   });
   let current=0;
@@ -1870,7 +1922,7 @@ function installWhiteboards(root,storage) {
    button('translate').setAttribute('aria-busy','false');
   }
   function saveCurrent() {
-   storage?.write(board,current,notesByQuestion[current]);
+   storage?.write(board,Number(questions[current].dataset.note ?? current),notesByQuestion[current]);
   }
   function translationLines(result) {
    return result?.lines ?? (sourceLines().length===1 && typeof result?.text==='string' ? [result.text] : []);
@@ -1972,7 +2024,8 @@ function installWhiteboards(root,storage) {
   function navigate(index) {
    if(index<0 || index>=questions.length) return;
    questions[current].hidden=true;
-   questions[current].querySelector('details').open=false;
+   const shown=questions[current].querySelector('details');
+   if(shown) shown.open=false;
    if(index!==current) marking.clearInputs();
    current=index;
    questions[current].hidden=false;
@@ -2095,7 +2148,7 @@ function installWhiteboards(root,storage) {
    return copy.textContent.replace(/[ \t]+/g,' ').trim();
   }
   function blockLines(node) {
-   return [...node.querySelectorAll('h4,p')].flatMap(block=>{
+   return [...node.querySelectorAll('h3,h4,p,li')].flatMap(block=>{
     const text=plainText(block);
     const roman=block.querySelector('.romaji')?.textContent.trim();
     return [text,roman].filter(Boolean);
@@ -2104,7 +2157,8 @@ function installWhiteboards(root,storage) {
   function questionText(index) {
    const question=questions[index];
    const entry=notesByQuestion[index];
-   const out=[...blockLines(question.firstElementChild),...blockLines(question.querySelector('details'))];
+   const behind=question.querySelector('details');
+   const out=[...blockLines(question.firstElementChild),...(behind ? blockLines(behind) : [])];
    const translated=translationLines(entry.translation);
    const readings=noteLineReadings(entry.text.split('\n'),entry.kana);
    const notes=entry.text.split('\n').flatMap((line,i)=>{
@@ -2138,9 +2192,15 @@ function installWhiteboards(root,storage) {
    return summary ? plainText(summary) : '';
   }
   return {
-   open() { showNotesScale(notesScale); if(!board.open) {board.showModal();navigate(current);editor(rows()[0]).focus();} },
-   close() {board.close();},
-   fullscreen() {toggleFullscreen(root);},
+   open(page=current) {
+    if(board.open) {navigate(page);boardWindow?.popup.focus();return;}
+    if(!openWindow(shell,board)) board.showModal();
+    showNotesScale(notesScale);
+    navigate(page);
+    editor(rows()[0]).focus();
+   },
+   close() { if(boardWindow?.board===board) returnBoard(); else board.close(); },
+   fullscreen() {toggleFullscreen(board.ownerDocument);},
    zoomIn() {zoomBy(1);},
    zoomOut() {zoomBy(-1);},
    zoomReset() {showNotesScale(1,true);},
@@ -2152,20 +2212,33 @@ function installWhiteboards(root,storage) {
    copyAll() {copyText([lessonTitle(),...questions.map((_,index)=>questionText(index))].filter(Boolean).join('\n\n'));}
   };
  }
- root.addEventListener('click',event=>{
-  const control=event.target.closest('[data-board-action]');
-  const shell=control?.closest('.whiteboard-shell');
+ function dispatch(event) {
+  // "Open whiteboard" beside the lesson goal and the grammar opens the lesson's whiteboard at that page.
+  const jump=event.target.closest?.('[data-board-page]');
+  if(jump) {
+   const shell=jump.closest('details:has(.whiteboard-shell)')?.querySelector('.whiteboard-shell');
+   if(!shell) return;
+   if(!controllers.has(shell)) controllers.set(shell,connect(shell));
+   controllers.get(shell).open(Number(jump.dataset.boardPage));
+   return;
+  }
+  const control=event.target.closest?.('[data-board-action]');
+  const shell=control?.closest('.whiteboard-shell') ?? (control && boardWindow?.board.contains(control) ? boardWindow.shell : null);
   if(!shell) return;
   if(!controllers.has(shell)) controllers.set(shell,connect(shell));
   controllers.get(shell)[control.dataset.boardAction]();
- });
+ }
+ root.addEventListener('click',dispatch);
 }
 
-function renderMaterials(lesson,keys,phase,values,minutes,t) {
- const lang = by('lang').value;
- const showRomaji = values.reading === '0';
+// The whiteboard speaks the student's language: their JLS display language, or the teacher's when unknown.
+function boardLanguage() {
+ return jls.on && jls.studentLocale && i18n[jls.studentLocale] ? jls.studentLocale : by('lang').value;
+}
+// Lesson material in Japanese for one reader: ruby always, romaji if asked, and the translation in their language
+// under it (§ 教材の翻訳併記).
+function lessonCards(lang,showRomaji,keys,phase) {
  const japanese = (tag,text,parent) => learnerText(tag,text,parent,showRomaji);
- // Lesson content in Japanese, with its translation in the UI language under it (§ 教材の翻訳併記).
  const glossed = (tag,text,parent,source=text) => {
   const node=japanese(tag,text,parent);
   const value=contentGloss(source,lang);
@@ -2178,13 +2251,11 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  };
  const heading = (tag,text,parent) => lang === 'ja' ? japanese(tag,text,parent) : element(tag,text,parent);
  const labels = drillLabels[lang];
- const [goalLabel,,,exercise,check] = split(t[18]);
- const drills = selectExercises(keys,phase,values.reading,minutes);
- const records = [...new Set(drills.map(item=>item.record))];
+ const [goalLabel,,,,check] = split(i18n[lang][18]);
  const drillCard=({format,prompt,record,answer,sentence},front,back,index)=>{
   heading('h4',(index+1)+'. '+labels[format+1],front);
   const question=addReading(element('p','',front),prompt,showRomaji,format===0 ? labels[1] : undefined);
-  // The meaning of the whole sentence in the UI language, under the romaji (§ 教材の翻訳併記).
+  // The meaning of the whole sentence, under the romaji.
   const meaning=contentGloss(sentence,lang);
   if(meaning) Object.assign(element('span',meaning,question),{className:'content-gloss',lang});
   heading('h4',check,back);
@@ -2196,28 +2267,61 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
   glossed('p',example,front);
   glossed('p',explanation,back);
  };
+ const goalCard = (key,front) => {
+  const [name,goal,a,b,c] = topics[key];
+  glossed('h3',name,front);
+  const goalLine = heading('p',goalLabel+' · ',front);
+  glossed('span',goal,goalLine);
+  if (phase === 2) return;
+  const examples = element('ul','',front);
+  [a,b,c].forEach(sentence => glossed('li',sentence,examples));
+ };
+ return {lang,glossed,heading,labels,drillCard,grammarCard,goalCard};
+}
+function renderMaterials(lesson,keys,phase,values,minutes,t) {
+ const lang = by('lang').value;
+ const student = jls.role==='student';
+ // Three readers: the student's own screen (their language and reading setting), the teacher's screen (the
+ // teacher's language, Japanese with ruby, no romaji) and the whiteboard window shared with the student (the
+ // student's language and reading setting, § 7).
+ const learnerRomaji = values.reading === '0';
+ const page = lessonCards(lang,student ? learnerRomaji : false,keys,phase);
+ const board = student ? page : lessonCards(boardLanguage(),learnerRomaji,keys,phase);
+ const {glossed,heading,labels} = page;
+ const [,,,exercise] = split(t[18]);
+ const drills = selectExercises(keys,phase,values.reading,minutes);
+ const records = [...new Set(drills.map(item=>item.record))];
  // Students see each lesson's grammar and exercises (as cards with the answer behind), not the whiteboard.
- if(jls.role==='student') {
+ if(student) {
   for (const key of keys) glossed('h3',topics[key][0],lesson);
   heading('h3',labels[0],lesson);
-  createDeck(lesson,records,'grammar',lang,grammarCard);
+  createDeck(lesson,records,'grammar',lang,page.grammarCard);
   heading('h3',exercise+' ('+drills.length+')',lesson);
-  createDeck(lesson,drills,'drill',lang,drillCard);
+  createDeck(lesson,drills,'drill',lang,page.drillCard);
   return;
  }
- for (const key of keys) {
-  const [name,goal,a,b,c] = topics[key];
-  glossed('h3',name,lesson);
-  const goalLine = heading('p',goalLabel+' · ',lesson);
-  glossed('span',goal,goalLine);
-  if (phase === 2) continue;
-  const examples = element('ul','',lesson);
-  [a,b,c].forEach(sentence => glossed('li',sentence,examples));
- }
+ // Whiteboard pages: each scene's goal and examples, then the grammar cards, then the exercises. Note numbers:
+ // exercises keep 0, 1, 2… (as before), goals use 80+ and grammar 90+ (JLS keeps notes 0–99 per lesson).
+ const goalPages = keys.slice(0,10).map((key,i)=>({kind:'goal',note:80+i,key,prompt:topics[key][1]}));
+ const grammarPages = records.slice(0,10).map((record,i)=>({kind:'grammar',note:90+i,record,prompt:record[0]}));
+ const pages = [...goalPages,...grammarPages,...drills.map((drill,index)=>({...drill,kind:'drill',note:index}))];
+ const pageCard = (item,front,back,index) =>
+  item.kind==='goal' ? board.goalCard(item.key,front) : item.kind==='grammar' ? board.grammarCard(item.record,front,back) : board.drillCard(item,front,back,index);
+ const toBoard = (page,parent) => {
+  const control = element('button',boardLabels[lang][0],parent);
+  control.type = 'button';
+  control.className = 'board-jump';
+  control.dataset.boardPage = String(page);
+ };
+ keys.forEach((key,i) => {
+  page.goalCard(key,lesson);
+  if(i<goalPages.length) toBoard(i,lesson);
+ });
  heading('h3',labels[0],lesson);
- createDeck(lesson,records,'grammar',lang,grammarCard);
+ if(grammarPages.length) toBoard(goalPages.length,lesson);
+ createDeck(lesson,records,'grammar',lang,page.grammarCard);
  heading('h3',exercise+' ('+drills.length+')',lesson);
- createWhiteboard(lesson,drills,lang,drillCard);
+ createWhiteboard(lesson,pages,board.lang,pageCard);
  const practice = element('aside','',lesson);
  heading('strong',labels[6],practice);
  glossed('p',topics[keys[0]][1],practice);
@@ -2263,8 +2367,10 @@ function clockText(seconds) {
 function timerText(tag,text,parent) {
  return by('lang').value==='ja' ? learnerText(tag,text,parent,false) : element(tag,text,parent);
 }
+// The timer may sit in the whiteboard window, outside this document, so it is kept by reference.
+const lessonTimerHost=by('lesson-timer');
 function buildTimer(stepNames,minutes,minuteLabel) {
- const host=by('lesson-timer');
+ const host=lessonTimerHost;
  const labels=timerLabels[by('lang').value];
  host.replaceChildren();
  host.setAttribute('role','group');
@@ -2297,7 +2403,7 @@ function buildTimer(stepNames,minutes,minuteLabel) {
  timerText('span',labels[4],reset);
 }
 function paintTimer() {
- const host=by('lesson-timer');
+ const host=lessonTimerHost;
  if(host.hidden || !lessonTimer.minutes) return;
  const labels=timerLabels[by('lang').value];
  const total=lessonTimer.minutes*60;
@@ -2347,17 +2453,17 @@ function updateTimer(stepNames,minutes,minuteLabel) {
  }
  lessonTimer.steps=minutes;
  lessonTimer.minutes=total;
- by('lesson-timer').hidden=false;
+ lessonTimerHost.hidden=false;
  buildTimer(stepNames,minutes,minuteLabel);
  paintTimer();
 }
 function hideTimer() {
  clearInterval(lessonTimer.tick);
  Object.assign(lessonTimer,{elapsed:0,startedAt:0,running:false,minutes:0});
- by('lesson-timer').hidden=true;
+ lessonTimerHost.hidden=true;
 }
 by('fullscreen').addEventListener('click',()=>toggleFullscreen(document));
-by('lesson-timer').addEventListener('click',event=>{
+lessonTimerHost.addEventListener('click',event=>{
  const action=event.target.closest('[data-timer]')?.dataset.timer;
  if(action==='start') {
   if(lessonTimer.running) {
@@ -2377,9 +2483,11 @@ by('lesson-timer').addEventListener('click',event=>{
  }
  paintTimer();
 });
-// Keep the bar in view: inside the open whiteboard (a modal covers the page header), otherwise in the header.
+// The bar is for the teacher only: it stays in the page header and never goes into the whiteboard window shared with
+// the student. Only when the browser blocks that window and the whiteboard opens over the page does it move inside.
+document.addEventListener('boardwindow',()=>placeTimer());
 function placeTimer() {
- const timer=by('lesson-timer');
+ const timer=lessonTimerHost;
  const board=document.querySelector('#plan dialog[open] .board-top');
  const brand=document.querySelector('.top .brand');
  if(board) {
@@ -2399,11 +2507,13 @@ function renderPlan(values,planStart=today()) {
  const t = translation();
  const result = build(values,planStart);
  const [session,min,week,omitted] = split(t[17]);
- const showRomaji=values.reading === '0';
+ // Romaji follows the learner's setting on the student's screen; the teacher's screen shows Japanese with ruby only.
+ const showRomaji=values.reading === '0' && jls.role==='student';
  const local = (tag,text,parent) => by('lang').value === 'ja' ? learnerText(tag,text,parent,showRomaji) : element(tag,text,parent);
  const plan = by('plan');
- // The timer may sit in an open whiteboard: bring it back to the header before the plan is replaced.
- document.querySelector('.top .brand').after(by('lesson-timer'));
+ // The timer may sit in an open whiteboard: close it and bring the timer back before the plan is replaced.
+ document.dispatchEvent(new Event('jlp-close-board'));
+ document.querySelector('.top .brand').after(lessonTimerHost);
  plan.replaceChildren();
  plan.hidden = !result.lessons.length;
  by('actions').hidden = plan.hidden;
@@ -2439,6 +2549,7 @@ function renderPlan(values,planStart=today()) {
  plan.focus();
 }
 function printWithLessons() {
+ document.dispatchEvent(new Event('jlp-close-board'));
  const closed = [...document.querySelectorAll('#plan details:not([open])')];
  closed.forEach(item=>item.open=true);
  window.print();
@@ -2491,7 +2602,8 @@ function resetExportedBoard(board) {
  for(const mark of board.querySelectorAll('.board-marker-ink')) mark.replaceWith(...mark.childNodes);
  board.querySelectorAll('.board-question').forEach((question,index)=>{
   question.hidden=index!==0;
-  question.querySelector('details').open=false;
+  const behind=question.querySelector('details');
+  if(behind) behind.open=false;
  });
  board.querySelector('.board-counter').textContent='1 / '+board.querySelectorAll('.board-question').length;
  [...board.querySelectorAll('.board-line')].slice(1).forEach(row=>row.remove());
@@ -2513,6 +2625,7 @@ function resetExportedBoard(board) {
  board.querySelectorAll('[data-board-message]').forEach(message=>message.hidden=true);
 }
 function exportStudyPlan(includeLearnerNotes=false) {
+ document.dispatchEvent(new Event('jlp-close-board'));
  const shared = document.implementation.createHTMLDocument('Japanese Study Plan');
  shared.documentElement.lang = document.documentElement.lang;
  const meta = shared.createElement('meta');
@@ -2537,7 +2650,7 @@ function exportStudyPlan(includeLearnerNotes=false) {
   resetExportedBoard(board);
   board.querySelectorAll('.board-question').forEach((question,index)=>{
    if(!includeLearnerNotes) return;
-   const entry=boardStorage.read(board,index);
+   const entry=boardStorage.read(board,Number(question.dataset.note ?? index));
    if(entry?.text || entry?.kana || entry?.translation) question.dataset.savedNote=JSON.stringify(entry);
   });
   delete board.dataset.boardKey;
@@ -2842,11 +2955,13 @@ function showStudentRequest() {
 async function loadJlsStudent(id) {
  jls.plan=null;
  jls.request=null;
+ jls.studentLocale=null;
  jls.notes.clear();
  if(!id) return;
  const record=await jlsApi('GET','/students/'+encodeURIComponent(id));
  jls.plan=record.plan;
  jls.request=record.request ?? null;
+ jls.studentLocale=record.locale ?? null;
  for(const note of record.notes) jls.notes.set(note.boardKey+'\n'+note.index,note);
 }
 function jlsFailed(error) {
@@ -2916,6 +3031,7 @@ async function selectLearner(id) {
  showStudentRequest();
 }
 function clearPlan() {
+ document.dispatchEvent(new Event('jlp-close-board'));
  currentPlan=undefined;
  currentPlanStart=undefined;
  by('plan').hidden=true;
@@ -2967,7 +3083,7 @@ function renderLearners() {
 // Independent keys avoid one learner or question replacing another record.
 const boardStorage = {
  key(board,index) {return 'note:'+activeLearner+':'+board.dataset.boardKey+':'+index;},
- prompt(board,index) {return board.querySelectorAll('.board-question')[index]?.dataset.prompt ?? '';},
+ prompt(board,index) {return board.querySelector('.board-question[data-note="'+index+'"]')?.dataset.prompt ?? '';},
  read(board,index) {
   if(!activeLearner) return null;
   if(!jls.on) return readLocal(this.key(board,index),null);
