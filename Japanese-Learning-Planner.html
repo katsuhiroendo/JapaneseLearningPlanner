@@ -46,7 +46,10 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-bar label{display:flex;align-items:center;gap:.35rem}
 .board-bar select{width:auto;margin:0}
 .board-line{display:grid;min-width:0;gap:.12em}.board-line+.board-line{margin-top:.38em}.board-notes-caption{font-weight:650;margin-bottom:.2rem}
-.board-writing{display:grid;align-content:start;gap:.12em;min-height:9rem;padding:.65rem 1rem;border:1px solid #82968d;border-radius:8px;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif}
+.board-writing{display:grid;align-content:start;gap:.12em;height:clamp(12rem,50dvh,24rem);min-width:0;overflow-y:auto;scrollbar-gutter:stable;padding:.65rem 1rem;border:1px solid #82968d;border-radius:8px;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif}
+.board-writing::-webkit-scrollbar{width:12px}
+.board-writing::-webkit-scrollbar-track{background:#edf5ef;border-radius:8px}
+.board-writing::-webkit-scrollbar-thumb{background:#58766b;border:2px solid #edf5ef;border-radius:8px}
 .board-writing:focus-within{outline:2px solid #2959b9;outline-offset:-1px}
 .board-notes-editor{display:grid;min-width:0}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
