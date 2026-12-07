@@ -54,6 +54,7 @@ ol li{margin-bottom:.55rem}
 .fullscreen-button{flex:none;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .8rem;cursor:pointer}
 .fullscreen-button:hover{border-color:var(--accent)}
 .fullscreen-exit{display:none}
+.board-bar .board-close{min-width:40px;padding:.35rem .6rem;font-size:1.05rem;line-height:1}
 .fullscreen-icon{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:.35rem .5rem!important}
 .fullscreen-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -1652,7 +1653,13 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  element('span',cardToggleLabels[lang][0],cardToggle).className='card-hide';
  element('span',cardToggleLabels[lang][1],cardToggle).className='card-show';
  fullscreenContent(button('fullscreen','',bar),lang);
- button('close',labels[1],bar);
+ // Close as an ✕; the word stays for screen readers and the tooltip.
+ const closer=button('close','',bar);
+ closer.title=labels[1];
+ closer.classList.add('board-close');
+ const cross=element('span','✕',closer);
+ cross.setAttribute('aria-hidden','true');
+ element('span',labels[1],closer).className='visually-hidden';
  drills.forEach((item,index)=>{
   const question=element('article','',top);
   question.className='board-question';
