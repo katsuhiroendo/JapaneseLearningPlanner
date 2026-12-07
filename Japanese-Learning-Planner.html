@@ -231,6 +231,8 @@ aside>strong{color:var(--ok)}
 .board-zoom button:disabled{opacity:.45;cursor:default}
 .board-writing{display:grid;align-content:start;gap:.12em;flex:1 1 auto;height:0;min-height:12rem;min-width:0;overflow-y:auto;scrollbar-gutter:stable;padding:.75rem 1rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:inset 0 1px 2px rgba(16,24,40,.04);font:400 calc(clamp(1.12rem,2.1vw,1.55rem)*var(--notes-scale,1))/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
 .board-writing.sized{flex:none;min-height:6rem}
+.board-notes-head .board-zoom{margin-inline-start:auto}
+.board-copy-notes{margin-inline-start:.6rem!important;padding:.3rem .7rem;font-size:.85rem;border-radius:var(--radius-sm)}
 .board-resize{display:flex;justify-content:center;align-items:center;height:16px;margin-top:2px;cursor:ns-resize;touch-action:none;border-radius:6px}
 .board-resize::before{content:'';width:48px;height:5px;border-radius:3px;background:#b6c2d3}
 .board-resize:hover::before,.board-resize:focus-visible::before{background:var(--accent)}
@@ -1552,6 +1554,7 @@ const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ'
 const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで変更、ダブルクリックで元に戻す）',en:'Notes height (drag or use the arrow keys; double-click to reset)',vi:'Chiều cao ô ghi chú (kéo hoặc dùng phím mũi tên; nhấp đúp để đặt lại)',th:'ความสูงช่องบันทึก (ลากหรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อรีเซ็ต)',id:'Tinggi kotak catatan (seret atau pakai tombol panah; klik dua kali untuk mengatur ulang)',ms:'Ketinggian kotak nota (seret atau guna kekunci anak panah; klik dua kali untuk set semula)',es:'Altura de las notas (arrastra o usa las flechas; doble clic para restablecer)'};
 const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
 const cardToggleLabels={ja:['カードを隠す','カードを表示'],en:['Hide card','Show card'],vi:['Ẩn thẻ','Hiện thẻ'],th:['ซ่อนการ์ด','แสดงการ์ด'],id:['Sembunyikan kartu','Tampilkan kartu'],ms:['Sembunyikan kad','Tunjukkan kad'],es:['Ocultar tarjeta','Mostrar tarjeta']};
+const copyNotesLabels={ja:'ホワイトボードをコピー',en:'Copy whiteboard',vi:'Sao chép bảng trắng',th:'คัดลอกไวต์บอร์ด',id:'Salin papan tulis',ms:'Salin papan putih',es:'Copiar pizarra'};
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
@@ -1630,6 +1633,8 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const notesHead=element('div','',notes);
  notesHead.className='board-notes-head';
  element('div',labels[2],notesHead).className='board-notes-caption';
+ // Copies only what is written on the whiteboard (each line's Japanese, romaji and translation), not the card.
+ button('copyNotes',copyNotesLabels[lang],notesHead).className='board-copy-notes';
  const zoom=element('div','',notesHead);
  zoom.className='board-zoom';
  button('zoomOut','− '+zoomLabels[lang][0],zoom);
@@ -2308,14 +2313,17 @@ function installWhiteboards(root,storage) {
    const entry=notesByQuestion[index];
    const behind=question.querySelector('details');
    const out=[...blockLines(question.firstElementChild),...(behind ? blockLines(behind) : [])];
+   const notes=notesLines(entry);
+   if(notes.length) out.push('✏️',...notes);
+   return out.join('\n');
+  }
+  function notesLines(entry) {
    const translated=translationLines(entry.translation);
    const readings=noteLineReadings(entry.text.split('\n'),entry.kana);
-   const notes=entry.text.split('\n').flatMap((line,i)=>{
+   return entry.text.split('\n').flatMap((line,i)=>{
     if(!line.trim()) return [];
     return [noteBracketText(line,readings[i]),romajiOf(entry,line,readings[i]),translated[i]].filter(Boolean);
    });
-   if(notes.length) out.push('✏️',...notes);
-   return out.join('\n');
   }
   async function copyText(text) {
    try {
@@ -2368,6 +2376,11 @@ function installWhiteboards(root,storage) {
    marker:marking.apply,
    translate,
    copy() {copyText([lessonTitle(),questionText(current)].filter(Boolean).join('\n\n'));},
+   copyNotes() {
+    const lines=notesLines(notesByQuestion[current]);
+    if(!lines.length) {status('empty');return;}
+    copyText(lines.join('\n'));
+   },
    copyAll() {copyText([lessonTitle(),...questions.map((_,index)=>questionText(index))].filter(Boolean).join('\n\n'));}
   };
  }
