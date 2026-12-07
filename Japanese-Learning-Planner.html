@@ -2,55 +2,167 @@
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Japanese Learning Planner</title>
 <style>
-:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}ruby{ruby-position:over}rt{font-size:.57em;color:#365954}.romaji{display:block;font:500 .82rem/1.45 system-ui,sans-serif;color:#45645c;margin:.12rem 0 .35rem;letter-spacing:.012em}summary .romaji{display:inline;margin-inline:.42rem}ol li{margin-bottom:.55rem}h4{margin:.9rem 0 .25rem}h4+p{margin-top:0}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
+/* JLS design tokens (shared with Japanese Learning Studio, student light theme). No external fonts or CDNs. */
+:root{
+ color-scheme:light;
+ --bg:#f5f8fc;--surface:#ffffff;--text:#1f2937;--muted:#5f6b7d;--line:#e3e8f0;--line-strong:#c9d2df;
+ --accent:#2f7cf6;--accent-strong:#1d63d8;--accent-soft:#eaf2ff;
+ --ok:#1f9d55;--ok-soft:#e6f6ed;--warn:#9a6700;--warn-soft:#fff6d6;--ng:#c93c3c;
+ --radius:16px;--radius-sm:10px;
+ --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06);
+ --shadow-hover:0 2px 4px rgba(16,24,40,.06),0 10px 24px rgba(16,24,40,.08);
+ --grammar:#7c5cf0;
+ --ink:var(--text);
+ font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Segoe UI",sans-serif;
+ color:var(--text);background:var(--bg)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}
+h2,h3{line-height:1.3}
+h4{margin:.9rem 0 .25rem}
+h4+p{margin-top:0}
+small{display:block}
+ol li{margin-bottom:.55rem}
 
-.card-deck{margin:.75rem 0 1.4rem;border:1px solid #b4cec2;border-radius:14px;background:#f6faf7}
-.card-nav{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.55rem .9rem;border-bottom:1px solid #d4dfd7}
-.card-nav button{margin:.15rem .35rem .15rem 0;padding:.4rem .75rem}
-.card-nav button:disabled{background:#e3ebe5;color:#486359;cursor:default}
-.card-counter{font-variant-numeric:tabular-nums;font-weight:700}
-.study-card{padding:1rem;overflow-wrap:anywhere}
-.study-card h4{margin:0 0 .6rem}
-.study-card p{margin:.45rem 0}
-.study-card [data-card-action=reveal]{margin:.55rem 0 0}
-.card-back{border-left:3px solid #176251;background:#e8f3ec;margin:.8rem 0 0;padding:.75rem}
-@media print{.card-nav{display:none}.card-deck{background:white;border:0}.study-card[hidden],.card-back[hidden]{display:block}.study-card{border:1px solid #aaa;border-radius:8px;margin:.5rem 0;break-inside:avoid}}
+/* header: sticky white bar with the JLS brand and flag language buttons */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8rem;padding:.5rem 1rem;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:.6rem;min-width:0}
+.brand-mark{font-weight:800;font-size:1.15rem;color:var(--accent);letter-spacing:.02em}
+.brand-name{color:var(--muted);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#language-picker{margin-inline-start:auto}
+.language-buttons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.language-button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:52px;margin:0;padding:4px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.language-button:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface));border-color:var(--accent)}
+.language-button img{display:block;width:32px;height:24px;object-fit:cover;border:1px solid rgba(0,0,0,.1);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.language-button .lang-name{font-size:11px;line-height:1.25;text-align:center}
+.language-button .lang-name rt{font-size:.6em}
+.language-button[aria-pressed=true]{background:var(--accent-soft);border:2px solid var(--accent);padding:3px;color:var(--accent);font-weight:700;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.language-button[aria-pressed=true]::after{content:'✓';position:absolute;top:2px;right:5px;font-size:12px;font-weight:800;color:var(--accent);line-height:1}
+@media (max-width:1000px){.top{position:static;flex-wrap:wrap;row-gap:.45rem}#language-picker{order:10;width:100%;margin:0;padding-top:.35rem;border-top:1px solid var(--line)}.language-buttons{max-width:640px;margin:auto}}
+@media (max-width:560px){.language-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}.language-button{min-width:0}}
 
+/* page layout */
+main{max-width:980px;margin:auto;padding:1.4rem 1rem 4rem}
+.hero{margin:.4rem 0 1.2rem}
+.hero h1{margin:0 0 .3rem;font-size:clamp(1.5rem,3.6vw,2.1rem);line-height:1.25}
+.hero p{margin:0;color:var(--muted)}
+.learner-manager,form,#plan>details,.plan-summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.learner-manager{padding:1.1rem 1.2rem;margin:0 0 1rem}
+form{padding:clamp(1.1rem,3.5vw,1.6rem);margin-bottom:1.2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem 1.1rem}
+label{display:block;font-weight:650}
 .form-field{font-weight:650}
-#language-picker{max-width:220px;font-weight:650}
-.ruby-picker{position:relative;border:0;padding:0;margin-top:.35rem}
-.ruby-picker summary{list-style:none;display:block;position:relative;padding-inline-end:2rem;min-height:45px;background:white;color:var(--ink);border:1px solid #82968d;border-radius:8px;padding:.5rem 2rem .5rem .65rem}
-.ruby-picker summary::-webkit-details-marker{display:none}
-.ruby-picker summary::after{content:'⌄';position:absolute;inset-inline-end:.65rem;top:50%;transform:translateY(-50%)}
-.picker-options{position:absolute;z-index:10;inset-inline:0;top:100%;background:white;border:1px solid #82968d;border-radius:8px;padding:.25rem;box-shadow:0 6px 14px #14302e26}
-.picker-options button{display:block;width:100%;text-align:start;padding:.45rem .55rem;margin:0;background:white;color:var(--ink)}
-.picker-options button:hover,.picker-options button[aria-pressed=true]{background:#e5f2ea}
-header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button:disabled rt{color:#365954}
+input,select,textarea{font:inherit;color:var(--text)}
+input,select{width:100%;margin-top:.35rem;padding:.6rem .7rem;min-height:44px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm)}
+input:hover,select:hover{border-color:var(--accent)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px;border-color:var(--accent)}
+input[aria-invalid=true]{border-color:var(--ng);background:#fff5f5}
 
-.lesson-board{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:var(--ink);overflow:auto}
-.lesson-board::backdrop{background:#153c36}
+/* buttons: outlined by default, blue filled for the main action */
+button{font:inherit;font-weight:650;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);padding:.55rem 1rem;min-height:42px;border-radius:var(--radius-sm);cursor:pointer;margin:.8rem .4rem 0 0;transition:background .15s,border-color .15s,box-shadow .15s}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent-strong)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#generate,[data-board-action=open]{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;min-height:52px;margin:1.3rem 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:1.05rem;border-radius:12px;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+#generate::after,[data-board-action=open]::after{content:'→'}
+#generate:hover,[data-board-action=open]:hover{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+#generate rt,[data-board-action=open] rt{color:#dce9ff}
+#learner-panel{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
+#learner-panel label{flex:1 1 13rem}
+#learner-panel button{margin:0;min-height:44px;background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
+#learner-panel button:hover{border-color:var(--accent)}
+#learner-status{margin:.6rem 0 0;color:var(--muted);font-size:.9rem}
+#status:not(:empty){padding:.7rem .9rem;border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--warn);font-weight:600}
+
+/* furigana and romaji */
+ruby{ruby-position:over}
+rt{font-size:.57em;color:var(--muted)}
+.romaji{display:block;font:500 .82rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#3b5b8c;margin:.12rem 0 .35rem;letter-spacing:.012em}
+summary .romaji{display:inline;margin-inline:.42rem}
+
+/* option pickers (buttons with ruby + list) */
+.ruby-picker{position:relative;border:0;padding:0;margin-top:.35rem}
+.ruby-picker summary{list-style:none;display:block;position:relative;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:.5rem 2.2rem .5rem .7rem;font-weight:500}
+.ruby-picker summary:hover,.ruby-picker[open] summary{border-color:var(--accent)}
+.ruby-picker summary::-webkit-details-marker{display:none}
+.ruby-picker summary::after{content:'';position:absolute;inset-inline-end:.85rem;top:50%;width:.5rem;height:.5rem;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+.picker-options{position:absolute;z-index:10;inset-inline:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:.3rem;box-shadow:var(--shadow-hover)}
+.picker-options button{display:block;width:100%;text-align:start;padding:.5rem .6rem;margin:0;min-height:0;border:0;border-radius:8px;background:transparent;color:var(--text);font-weight:500}
+.picker-options button:hover{background:var(--accent-soft);color:var(--text)}
+.picker-options button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong);font-weight:700}
+
+/* study plan */
+#plan{outline:0}
+#plan>h2{margin:.6rem 0 .6rem;font-size:1.3rem}
+#plan>aside{display:inline-block;margin:0 0 1rem;padding:.35rem .85rem;border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);font-weight:650;font-size:.92rem}
+#plan>p{padding:.7rem .9rem;border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--warn);font-weight:600}
+#plan>details{margin:0 0 .9rem;padding:0;overflow:visible}
+#plan>details>summary{list-style:none;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:1rem 1.2rem;cursor:pointer;font-weight:700;font-size:1.05rem;border-radius:var(--radius)}
+#plan>details>summary::-webkit-details-marker{display:none}
+#plan>details>summary::after{content:'';margin-inline-start:auto;width:.55rem;height:.55rem;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+#plan>details[open]>summary::after{transform:rotate(-135deg)}
+#plan>details>summary:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+#plan>details[open]>summary{border-bottom:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0}
+#plan>details>:not(summary){margin-inline:1.2rem}
+#plan>details>:last-child{margin-bottom:1.2rem}
+#plan>details h3{margin:1.3rem 1.2rem .5rem;font-size:1.02rem}
+#plan>details h3::before{content:'';display:inline-block;width:4px;height:1em;margin-inline-end:.5rem;vertical-align:-.12em;border-radius:2px;background:var(--accent)}
+#plan>details>ul{padding-inline-start:1.2rem}
+#plan>details>ul li{margin:.2rem 0}
+details{padding:0}
+summary{cursor:pointer;font-weight:700}
+#plan>details>details{border-top:1px solid var(--line);padding:.7rem 0}
+aside{background:var(--ok-soft);border:1px solid #c6ead4;padding:.8rem 1rem;border-radius:var(--radius-sm)}
+aside>strong{color:var(--ok)}
+#actions:not([hidden]){display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+#actions button{margin:0}
+#share{background:var(--accent);border-color:var(--accent);color:#fff}
+#share:hover{background:var(--accent-strong);color:#fff}
+#share rt{color:#dce9ff}
+
+/* grammar flashcards */
+.card-deck{margin:.75rem 0 1.4rem;border:1px solid var(--line);border-top:3px solid var(--grammar);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+.card-nav{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.5rem .9rem;border-bottom:1px solid var(--line);background:#fafbfe}
+.card-nav button{margin:.15rem .35rem .15rem 0;padding:.35rem .8rem;min-height:36px}
+.card-counter{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted)}
+.study-card{padding:1rem 1.1rem;overflow-wrap:anywhere}
+.study-card h4{margin:0 0 .6rem;color:var(--grammar)}
+.study-card p{margin:.45rem 0}
+.study-card [data-card-action=reveal]{margin:.55rem 0 0;background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
+.study-card [data-card-action=reveal]:hover{border-color:var(--accent)}
+.card-back{border-left:3px solid var(--grammar);background:#f4f0ff;border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin:.8rem 0 0;padding:.75rem .9rem}
+
+/* classroom whiteboard (full screen) */
+.whiteboard-shell{margin:.6rem 0 1.2rem}
+.lesson-board{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--surface);color:var(--text);overflow:auto}
+.lesson-board::backdrop{background:#1f2937}
 .lesson-board button{margin:0}
-.board-top{background:#edf5ef;padding:clamp(.6rem,2vw,1.4rem);border-bottom:1px solid #b4cec2}
+.board-top{background:var(--bg);padding:clamp(.6rem,2vw,1.4rem);border-bottom:1px solid var(--line)}
 .board-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
-.board-bar button,.board-bar a{padding:.45rem .8rem;border-radius:8px}
-.board-bar button:disabled{background:#e3ebe5;color:#486359}
-.board-bar button:disabled rt{color:#365954}
+.board-bar button,.board-bar a{padding:.45rem .85rem;border-radius:var(--radius-sm)}
 .board-bar [data-board-action=close]{margin-inline-start:auto}
-.board-counter{font-weight:700;font-variant-numeric:tabular-nums}
+.board-bar [data-board-action=translate]{background:var(--accent);border-color:var(--accent);color:#fff}
+.board-bar [data-board-action=translate]:hover{background:var(--accent-strong);color:#fff}
+.board-bar [data-board-action=translate] rt{color:#dce9ff}
+.board-counter{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);padding:.2rem .7rem;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.board-question{margin-top:.6rem;padding:clamp(.8rem,2vw,1.3rem);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .board-question h4,.board-question p{margin:.45rem 0}
 .board-question p{font-size:clamp(1.05rem,2.6vw,1.55rem);font-weight:700}
 .board-blank{display:inline-block;margin-inline:.12em;color:#124638;font-weight:750;white-space:nowrap}
-.board-question details{padding:.25rem 0;margin-top:.55rem}
+.board-question details{border-top:1px solid var(--line);padding:.6rem 0 0;margin-top:.6rem}
+.board-question summary{color:var(--accent-strong)}
 .board-work{padding:clamp(.6rem,2vw,1.4rem);display:grid;gap:.75rem}
-.board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
+.board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:inherit;border:1px solid var(--line-strong);border-radius:var(--radius-sm);resize:vertical}
 .board-bar label{display:flex;align-items:center;gap:.35rem}
-.board-bar select{width:auto;margin:0}
-.board-line{display:grid;min-width:0;gap:.12em}.board-line+.board-line{margin-top:.38em}.board-notes-caption{font-weight:650;margin-bottom:.2rem}
-.board-writing{display:grid;align-content:start;gap:.12em;height:clamp(12rem,50dvh,24rem);min-width:0;overflow-y:auto;scrollbar-gutter:stable;padding:.65rem 1rem;border:1px solid #82968d;border-radius:8px;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif}
+.board-bar select{width:auto;margin:0;min-height:40px}
+.board-line{display:grid;min-width:0;gap:.12em}.board-line+.board-line{margin-top:.38em}
+.board-notes-caption{font-weight:650;margin-bottom:.3rem;color:var(--muted)}
+.board-writing{display:grid;align-content:start;gap:.12em;height:clamp(12rem,50dvh,24rem);min-width:0;overflow-y:auto;scrollbar-gutter:stable;padding:.75rem 1rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:inset 0 1px 2px rgba(16,24,40,.04);font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
 .board-writing::-webkit-scrollbar{width:12px}
-.board-writing::-webkit-scrollbar-track{background:#edf5ef;border-radius:8px}
-.board-writing::-webkit-scrollbar-thumb{background:#58766b;border:2px solid #edf5ef;border-radius:8px}
-.board-writing:focus-within{outline:2px solid #2959b9;outline-offset:-1px}
+.board-writing::-webkit-scrollbar-track{background:var(--bg);border-radius:8px}
+.board-writing::-webkit-scrollbar-thumb{background:#9aa8bc;border:2px solid var(--bg);border-radius:8px}
+.board-writing:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px;border-color:var(--accent)}
 .board-notes-editor{display:grid;min-width:0}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{font-weight:750}
@@ -61,8 +173,8 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-marker-editor>.board-kana,.board-marker-editor>.board-marker-measure{grid-area:1 / 1;min-width:0;padding:1rem;font:inherit;font-size:1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .board-marker-editor>.board-kana{position:relative;background:transparent}
 .board-marker-editor>.board-marker-measure{border:1px solid transparent}
-.board-bar [data-board-action=marker]{background:#ffe07a;color:#4b3700}
-
+.board-bar [data-board-action=marker]{background:#ffe07a;border-color:#f0cf5a;color:#4b3700}
+.board-bar [data-board-action=marker]:hover{border-color:#c9a21c;color:#4b3700}
 .board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .board-romaji output,.board-question .romaji{color:#204f9a}
 .board-translation output{color:#7a2853}
@@ -70,19 +182,27 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-work textarea.board-kana{font-size:1rem;min-height:4.5rem}
 .board-reading{padding:.35rem 0}
 .board-reading label{margin-top:.4rem}
-.board-reading-help{margin:.35rem 0}
+.board-reading-help{margin:.35rem 0;color:var(--muted)}
+.board-status{color:var(--muted)}
 .board-status:empty{display:none}
-@media print{.whiteboard-shell>button,.board-bar,.board-work{display:none!important}.lesson-board{display:contents!important;position:static}.board-top{padding:0;background:white;border:0}.board-question[hidden]{display:block!important}.board-question{break-inside:avoid;border-bottom:1px solid #aaa;padding:.35rem 0}}
 
-.learner-manager{background:#fff;border:1px solid #d4dfd7;border-radius:14px;padding:1rem;margin:0 0 1rem}
-#learner-panel{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
-#learner-panel label{flex:1 1 13rem}
-#learner-panel button{margin:0}
-#learner-status{margin:.55rem 0 0}
-@media print{.learner-manager{display:none}}
+@media print{
+ .top,form,.learner-manager,#actions,button,.hero p{display:none!important}
+ body,:root{background:white}
+ main{padding:0}
+ #plan>details,.card-deck{box-shadow:none;border-color:#aaa}
+ .card-nav{display:none}.card-deck{background:white;border:0}
+ .study-card[hidden],.card-back[hidden]{display:block}
+ .study-card{border:1px solid #aaa;border-radius:8px;margin:.5rem 0;break-inside:avoid}
+ .whiteboard-shell>button,.board-bar,.board-work{display:none!important}
+ .lesson-board{display:contents!important;position:static}
+ .board-top{padding:0;background:white;border:0}
+ .board-question[hidden]{display:block!important}
+ .board-question{break-inside:avoid;box-shadow:none;border:0;border-bottom:1px solid #aaa;border-radius:0;padding:.35rem 0}
+}
 </style>
-<header><div><div id="language-picker"></div><input type="hidden" id="lang" value="ja"><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
-<main><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
+<header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner</span></div><nav id="language-picker" aria-label="Language / 言語"></nav><input type="hidden" id="lang" value="ja"></header>
+<main><section class="hero"><h1>Japanese Learning Planner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -736,13 +856,13 @@ function installCardControls(root) {
 }
 
 const boardLabels = {
- ja:['ホワイトボードを開く','閉じる','入力・メモ（日本語）','翻訳先','翻訳','外部翻訳で開く','翻訳中…','日本語のメモを入力してください。','翻訳を表示できません。外部翻訳を使えます。'],
- en:['Open whiteboard','Close','Type notes in Japanese','Translate into','Translate','Open external translator','Translating…','Enter Japanese notes first.','Translation unavailable. You can use the external translator.'],
- vi:['Mở bảng trắng','Đóng','Nhập ghi chú tiếng Nhật','Dịch sang','Dịch','Mở công cụ dịch ngoài','Đang dịch…','Hãy nhập ghi chú tiếng Nhật.','Không thể dịch tại đây. Có thể mở công cụ dịch ngoài.'],
- th:['เปิดไวท์บอร์ด','ปิด','พิมพ์บันทึกภาษาญี่ปุ่น','แปลเป็น','แปล','เปิดเครื่องมือแปลภายนอก','กำลังแปล…','กรุณาพิมพ์บันทึกภาษาญี่ปุ่น','แปลที่นี่ไม่ได้ สามารถใช้เครื่องมือแปลภายนอกได้'],
- id:['Buka papan tulis','Tutup','Ketik catatan bahasa Jepang','Terjemahkan ke','Terjemahkan','Buka penerjemah eksternal','Menerjemahkan…','Masukkan catatan bahasa Jepang.','Terjemahan tidak tersedia. Gunakan penerjemah eksternal.'],
- ms:['Buka papan putih','Tutup','Taip nota dalam bahasa Jepun','Terjemah ke','Terjemah','Buka penterjemah luaran','Sedang menterjemah…','Masukkan nota bahasa Jepun.','Terjemahan tidak tersedia. Gunakan penterjemah luaran.'],
- es:['Abrir pizarra','Cerrar','Escribe notas en japonés','Traducir a','Traducir','Abrir traductor externo','Traduciendo…','Escribe primero unas notas en japonés.','Traducción no disponible. Puedes abrir el traductor externo.']
+ ja:['ホワイトボードを開く','閉じる','入力・メモ（日本語）','翻訳先','翻訳','外部翻訳で開く','翻訳中…','日本語のメモを入力してください。','翻訳を表示できません。外部翻訳を使えます。','この問題をコピー','全問をコピー','コピーしました。Preplyのチャットに貼り付けられます。','コピーできませんでした。'],
+ en:['Open whiteboard','Close','Type notes in Japanese','Translate into','Translate','Open external translator','Translating…','Enter Japanese notes first.','Translation unavailable. You can use the external translator.','Copy this question','Copy all questions','Copied. Paste it into the Preply chat.','Could not copy.'],
+ vi:['Mở bảng trắng','Đóng','Nhập ghi chú tiếng Nhật','Dịch sang','Dịch','Mở công cụ dịch ngoài','Đang dịch…','Hãy nhập ghi chú tiếng Nhật.','Không thể dịch tại đây. Có thể mở công cụ dịch ngoài.','Sao chép câu này','Sao chép tất cả','Đã sao chép. Có thể dán vào chat Preply.','Không thể sao chép.'],
+ th:['เปิดไวท์บอร์ด','ปิด','พิมพ์บันทึกภาษาญี่ปุ่น','แปลเป็น','แปล','เปิดเครื่องมือแปลภายนอก','กำลังแปล…','กรุณาพิมพ์บันทึกภาษาญี่ปุ่น','แปลที่นี่ไม่ได้ สามารถใช้เครื่องมือแปลภายนอกได้','คัดลอกข้อนี้','คัดลอกทุกข้อ','คัดลอกแล้ว วางในแชต Preply ได้','คัดลอกไม่ได้'],
+ id:['Buka papan tulis','Tutup','Ketik catatan bahasa Jepang','Terjemahkan ke','Terjemahkan','Buka penerjemah eksternal','Menerjemahkan…','Masukkan catatan bahasa Jepang.','Terjemahan tidak tersedia. Gunakan penerjemah eksternal.','Salin soal ini','Salin semua soal','Disalin. Tempel ke chat Preply.','Tidak dapat menyalin.'],
+ ms:['Buka papan putih','Tutup','Taip nota dalam bahasa Jepun','Terjemah ke','Terjemah','Buka penterjemah luaran','Sedang menterjemah…','Masukkan nota bahasa Jepun.','Terjemahan tidak tersedia. Gunakan penterjemah luaran.','Salin soalan ini','Salin semua soalan','Disalin. Tampal ke sembang Preply.','Tidak dapat menyalin.'],
+ es:['Abrir pizarra','Cerrar','Escribe notas en japonés','Traducir a','Traducir','Abrir traductor externo','Traduciendo…','Escribe primero unas notas en japonés.','Traducción no disponible. Puedes abrir el traductor externo.','Copiar esta pregunta','Copiar todas','Copiado. Pégalo en el chat de Preply.','No se pudo copiar.']
 };
 
 const boardReadingLabels = {
@@ -795,11 +915,14 @@ function createWhiteboard(host,drills,lang,render) {
  const counter=element('span','1 / '+drills.length,bar);
  counter.className='board-counter';
  counter.setAttribute('role','status');
+ button('copy',labels[9],bar);
+ button('copyAll',labels[10],bar);
  button('close',labels[1],bar);
  drills.forEach((item,index)=>{
   const question=element('article','',top);
   question.className='board-question';
   question.hidden=index!==0;
+  if(item.prompt) question.dataset.prompt=item.prompt;
   const prompt=element('div','',question);
   const solution=element('details','',question);
   element('summary',answer,solution);
@@ -870,7 +993,7 @@ function createWhiteboard(host,drills,lang,render) {
  const status=element('div','',work);
  status.className='board-status';
  status.setAttribute('role','status');
- for (const [key,index] of [['busy',6],['empty',7],['translationError',8]]) {
+ for (const [key,index] of [['busy',6],['empty',7],['translationError',8],['copied',11],['copyFailed',12]]) {
   const message=element('span',labels[index],status);
   message.dataset.boardMessage=key;
   message.hidden=true;
@@ -1208,13 +1331,65 @@ function installWhiteboards(root,storage) {
   });
   target.addEventListener('change',resetTranslationRequest);
   board.addEventListener('close',resetTranslationRequest);
+  // Lesson text for the Preply classroom chat: plain text, kanji without furigana, romaji and translations on their
+  // own lines, so the learner can keep it after class.
+  function plainText(node) {
+   const copy=node.cloneNode(true);
+   copy.querySelectorAll('rt,rp,.romaji,summary').forEach(item=>item.remove());
+   return copy.textContent.replace(/[ \t]+/g,' ').trim();
+  }
+  function blockLines(node) {
+   return [...node.querySelectorAll('h4,p')].flatMap(block=>{
+    const text=plainText(block);
+    const roman=block.querySelector('.romaji')?.textContent.trim();
+    return [text,roman].filter(Boolean);
+   });
+  }
+  function questionText(index) {
+   const question=questions[index];
+   const entry=notesByQuestion[index];
+   const out=[...blockLines(question.firstElementChild),...blockLines(question.querySelector('details'))];
+   const translated=translationLines(entry.translation);
+   const readings=entry.kana.split('\n');
+   const notes=entry.text.split('\n').flatMap((line,i)=>{
+    if(!line.trim()) return [];
+    return [line,boardRomanization(readings[i]?.trim() || line),translated[i]].filter(Boolean);
+   });
+   if(notes.length) out.push('✏️',...notes);
+   return out.join('\n');
+  }
+  async function copyText(text) {
+   try {
+    await navigator.clipboard.writeText(text);
+   } catch {
+    const doc=board.ownerDocument;
+    const previous=doc.activeElement;
+    const field=doc.createElement('textarea');
+    field.value=text;
+    field.setAttribute('readonly','');
+    board.append(field);
+    field.focus();
+    field.select();
+    const copied=doc.execCommand('copy');
+    field.remove();
+    previous?.focus?.();
+    if(!copied) {status('copyFailed');return;}
+   }
+   status('copied');
+  }
+  function lessonTitle() {
+   const summary=shell.closest('details')?.querySelector('summary');
+   return summary ? plainText(summary) : '';
+  }
   return {
    open() { if(!board.open) {board.showModal();navigate(current);editor(rows()[0]).focus();} },
    close() {board.close();},
    next() {navigate(current+1);},
    previous() {navigate(current-1);},
    marker:marking.apply,
-   translate
+   translate,
+   copy() {copyText([lessonTitle(),questionText(current)].filter(Boolean).join('\n\n'));},
+   copyAll() {copyText([lessonTitle(),...questions.map((_,index)=>questionText(index))].filter(Boolean).join('\n\n'));}
   };
  }
  root.addEventListener('click',event=>{
@@ -1283,7 +1458,7 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
 function renderPlan(values,planStart=today()) {
  currentPlan={...values};
  currentPlanStart=planStart;
- if(activeLearner) writeLocal('plan:'+activeLearner,{values:currentPlan,start:planStart});
+ if(activeLearner) savePlan(activeLearner,{values:currentPlan,start:planStart});
  const t = translation();
  const result = build(values,planStart);
  const [session,min,week,omitted] = split(t[17]);
@@ -1389,7 +1564,10 @@ function exportStudyPlan(includeLearnerNotes=false) {
  const viewport = shared.createElement('meta');
  viewport.name = 'viewport';
  viewport.content = 'width=device-width, initial-scale=1';
- shared.head.append(viewport,document.querySelector('style').cloneNode(true));
+ // Copy the rules, not the <style> element: under JLS the page loads its styles from planner.css.
+ const style = shared.createElement('style');
+ style.textContent = [...document.styleSheets].flatMap(sheet=>[...sheet.cssRules].map(rule=>rule.cssText)).join('\n');
+ shared.head.append(viewport,style);
  const main = shared.createElement('main');
  const copy = by('plan').cloneNode(true);
  copy.removeAttribute('tabindex');
@@ -1445,13 +1623,13 @@ function downloadStudyPlan(includeLearnerNotes) {
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 const learnerLabels = {
- ja:['学習者','学習者を選ぶ','名前または識別名','学習者を追加','学習者用HTMLを保存','学習者を選ぶと、メモと翻訳をこのブラウザーに自動保存します。','ブラウザーに保存できません。学習者用HTMLを保存してください。'],
- en:['Learner','Select learner','Name or nickname','Add learner','Save learner HTML','Select a learner to save notes and translations in this browser.','Browser storage is unavailable. Save the learner HTML.'],
- vi:['Học viên','Chọn học viên','Tên hoặc biệt danh','Thêm học viên','Lưu HTML cho học viên','Chọn học viên để tự động lưu ghi chú và bản dịch trong trình duyệt.','Không thể lưu trong trình duyệt. Hãy lưu HTML cho học viên.'],
- th:['ผู้เรียน','เลือกผู้เรียน','ชื่อหรือชื่อเล่น','เพิ่มผู้เรียน','บันทึก HTML ของผู้เรียน','เลือกผู้เรียนเพื่อบันทึกบันทึกย่อและคำแปลในเบราว์เซอร์นี้','บันทึกในเบราว์เซอร์ไม่ได้ โปรดบันทึก HTML ของผู้เรียน'],
- id:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan catatan dan terjemahan di peramban ini.','Penyimpanan peramban tidak tersedia. Simpan HTML pelajar.'],
- ms:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan nota dan terjemahan dalam pelayar ini.','Storan pelayar tidak tersedia. Simpan HTML pelajar.'],
- es:['Estudiante','Selecciona un estudiante','Nombre o apodo','Añadir estudiante','Guardar HTML del estudiante','Selecciona un estudiante para guardar notas y traducciones en este navegador.','El navegador no permite guardar. Guarda el HTML del estudiante.']
+ ja:['学習者','学習者を選ぶ','名前または識別名','学習者を追加','学習者用HTMLを保存','学習者を選ぶと、メモと翻訳をこのブラウザーに自動保存します。','ブラウザーに保存できません。学習者用HTMLを保存してください。','生徒の登録はJLSで行います。選んだ生徒の計画とメモはJLSに自動保存します。','JLSにログインしてから開いてください。','JLSに保存できませんでした。通信を確認してください。'],
+ en:['Learner','Select learner','Name or nickname','Add learner','Save learner HTML','Select a learner to save notes and translations in this browser.','Browser storage is unavailable. Save the learner HTML.','Students are registered in JLS. The plan and notes of the selected student are saved to JLS automatically.','Sign in to JLS, then open this page again.','Could not save to JLS. Check the connection.'],
+ vi:['Học viên','Chọn học viên','Tên hoặc biệt danh','Thêm học viên','Lưu HTML cho học viên','Chọn học viên để tự động lưu ghi chú và bản dịch trong trình duyệt.','Không thể lưu trong trình duyệt. Hãy lưu HTML cho học viên.','Học viên được đăng ký trong JLS. Kế hoạch và ghi chú của học viên đã chọn được tự động lưu vào JLS.','Hãy đăng nhập JLS rồi mở lại trang này.','Không thể lưu vào JLS. Hãy kiểm tra kết nối.'],
+ th:['ผู้เรียน','เลือกผู้เรียน','ชื่อหรือชื่อเล่น','เพิ่มผู้เรียน','บันทึก HTML ของผู้เรียน','เลือกผู้เรียนเพื่อบันทึกบันทึกย่อและคำแปลในเบราว์เซอร์นี้','บันทึกในเบราว์เซอร์ไม่ได้ โปรดบันทึก HTML ของผู้เรียน','ลงทะเบียนผู้เรียนใน JLS แผนและบันทึกของผู้เรียนที่เลือกจะบันทึกลง JLS โดยอัตโนมัติ','โปรดเข้าสู่ระบบ JLS แล้วเปิดหน้านี้อีกครั้ง','บันทึกลง JLS ไม่ได้ โปรดตรวจสอบการเชื่อมต่อ'],
+ id:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan catatan dan terjemahan di peramban ini.','Penyimpanan peramban tidak tersedia. Simpan HTML pelajar.','Pelajar didaftarkan di JLS. Rencana dan catatan pelajar yang dipilih disimpan ke JLS secara otomatis.','Masuk ke JLS, lalu buka halaman ini lagi.','Gagal menyimpan ke JLS. Periksa koneksi.'],
+ ms:['Pelajar','Pilih pelajar','Nama atau nama panggilan','Tambah pelajar','Simpan HTML pelajar','Pilih pelajar untuk menyimpan nota dan terjemahan dalam pelayar ini.','Storan pelayar tidak tersedia. Simpan HTML pelajar.','Pelajar didaftarkan dalam JLS. Pelan dan nota pelajar yang dipilih disimpan ke JLS secara automatik.','Log masuk ke JLS, kemudian buka halaman ini semula.','Tidak dapat menyimpan ke JLS. Semak sambungan.'],
+ es:['Estudiante','Selecciona un estudiante','Nombre o apodo','Añadir estudiante','Guardar HTML del estudiante','Selecciona un estudiante para guardar notas y traducciones en este navegador.','El navegador no permite guardar. Guarda el HTML del estudiante.','Los estudiantes se registran en JLS. El plan y las notas del estudiante elegido se guardan en JLS automáticamente.','Inicia sesión en JLS y vuelve a abrir esta página.','No se pudo guardar en JLS. Revisa la conexión.']
 };
 const storagePrefix='jlp-classroom-v1:';
 const pendingWrites=new Map();
@@ -1475,22 +1653,116 @@ function writeLocal(key,value) {
  }
  if(learnerStorageFailed) showLearnerStatus();
 }
-const learners=()=>readLocal('learners',[]);
+
+// JLS mode: when this page is served by JLS (/planner/), students are the teacher's JLS students and the exercise
+// bank, plans and notes live in the JLS database. Opened anywhere else, the planner keeps its bundled bank and the
+// learners it saves in this browser.
+const jls={on:false,loginRequired:false,saveFailed:false,students:[],plan:null,notes:new Map(),timers:new Map()};
+async function jlsApi(method,path,body) {
+ const response=await fetch('/api/v1/teacher/planner'+path,{
+  method,credentials:'same-origin',
+  headers:body===undefined ? {} : {'content-type':'application/json'},
+  body:body===undefined ? undefined : JSON.stringify(body)
+ });
+ if(!response.ok) throw Object.assign(new Error('JLS '+response.status),{status:response.status});
+ return response.json();
+}
+function applyBank(bank) {
+ for(const key of Object.keys(topics)) delete topics[key];
+ for(const key of Object.keys(grammarBank)) delete grammarBank[key];
+ for(const key of Object.keys(sources)) delete sources[key];
+ for(const source of bank.sources) sources[source.id]=[source.name,source.url,...(source.licenseUrl ? [source.licenseUrl] : [])];
+ for(const topic of bank.topics) {
+  topics[topic.key]=[topic.name,topic.canDo,...topic.examples];
+  grammarBank[topic.key]=[];
+ }
+ for(const g of bank.grammar) grammarBank[g.topic]?.push([g.pattern,g.explanation,g.example,g.answer,
+  g.distractors.join('|'),g.template,g.scenarios.join('|'),g.sources.join('|')]);
+ for(const [word,kana] of Object.entries(bank.readings ?? {})) {
+  if(!(word in lessonReadings)) wordKeys.push(word);
+  lessonReadings[word]=kana;
+ }
+ wordKeys.sort((a,b)=>b.length-a.length);
+}
+async function connectJls() {
+ if(!location.protocol.startsWith('http')) return;
+ let bank;
+ try {
+  bank=await jlsApi('GET','/bank');
+ } catch(error) {
+  if(error.status===401 || error.status===403) jls.on=jls.loginRequired=true;
+  return;
+ }
+ jls.on=true;
+ applyBank(bank);
+ jls.students=(await jlsApi('GET','/students')).students;
+ activeLearner=readLocal('jls-active','');
+ if(!jls.students.some(student=>student.id===activeLearner)) activeLearner='';
+ document.querySelector('.brand-mark')?.replaceWith(Object.assign(document.createElement('a'),{className:'brand-mark',href:'/',textContent:'JLS'}));
+}
+async function loadJlsStudent(id) {
+ jls.plan=null;
+ jls.notes.clear();
+ if(!id) return;
+ const record=await jlsApi('GET','/students/'+encodeURIComponent(id));
+ jls.plan=record.plan;
+ for(const note of record.notes) jls.notes.set(note.boardKey+'\n'+note.index,note);
+}
+function jlsFailed(error) {
+ if(error?.status===401 || error?.status===403) jls.loginRequired=true;
+ else jls.saveFailed=true;
+ showLearnerStatus();
+}
+
+const learners=()=>jls.on ? jls.students.map(({id,displayName})=>({id,name:displayName})) : readLocal('learners',[]);
 let activeLearner=readLocal('active','');
 let currentPlan;
 let currentPlanStart;
 const learnerTextLabels=()=>learnerLabels[by('lang').value];
 function showLearnerStatus() {
  const labels=learnerTextLabels();
- setUiText(by('learner-status'),labels[learnerStorageFailed ? 6 : 5]);
+ const status=by('learner-status');
+ if(jls.loginRequired) {
+  setUiText(status,labels[8]+' ');
+  const link=element('a','JLS',status);
+  link.href='/';
+ } else if(jls.on) setUiText(status,labels[jls.saveFailed ? 9 : 7]);
+ else setUiText(status,labels[learnerStorageFailed ? 6 : 5]);
+}
+function storedPlan(id) {
+ return jls.on ? jls.plan : readLocal('plan:'+id,null);
+}
+function savePlan(id,plan) {
+ if(!jls.on) {
+  writeLocal('plan:'+id,plan);
+  return;
+ }
+ if(JSON.stringify(jls.plan)===JSON.stringify(plan)) return;
+ jls.plan=plan;
+ jlsApi('PUT','/students/'+encodeURIComponent(id)+'/plan',plan).catch(jlsFailed);
 }
 function restoreLearnerPlan() {
- const plan=activeLearner && readLocal('plan:'+activeLearner,null);
+ const plan=activeLearner && storedPlan(activeLearner);
  if(!plan?.values) return false;
  renderForm(plan.values);
  if(!by('form').checkValidity()) return false;
  renderPlan(plan.values,plan.start);
  return true;
+}
+async function selectLearner(id) {
+ activeLearner=id;
+ writeLocal(jls.on ? 'jls-active' : 'active',id);
+ by('share-learner').disabled=!activeLearner;
+ if(jls.on) {
+  try {
+   await loadJlsStudent(id);
+  } catch(error) {
+   jlsFailed(error);
+   return;
+  }
+  if(activeLearner!==id) return;
+ }
+ if(!restoreLearnerPlan() && currentPlan) renderPlan(currentPlan);
 }
 function renderLearners() {
  const labels=learnerTextLabels();
@@ -1507,30 +1779,27 @@ function renderLearners() {
   option.value=id;
  }
  select.value=activeLearner;
- select.addEventListener('change',()=>{
-  activeLearner=select.value;
-  writeLocal('active',activeLearner);
-  by('share-learner').disabled=!activeLearner;
-  if(!restoreLearnerPlan() && currentPlan) renderPlan(currentPlan);
- });
- const naming=element('label',labels[2],host);
- const nameField=element('input','',naming);
- nameField.type='text';
- nameField.maxLength=60;
- const add=element('button',labels[3],host);
- add.type='button';
- add.addEventListener('click',()=>{
-  const name=nameField.value.trim();
-  if(!name) {nameField.focus();return;}
-  const list=learners();
-  const existing=list.find(item=>item.name===name);
-  const id=existing?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
-  if(!existing) writeLocal('learners',[...list,{id,name}]);
-  activeLearner=id;
-  writeLocal('active',id);
-  renderLearners();
-  if(!restoreLearnerPlan() && currentPlan) renderPlan(currentPlan);
- });
+ select.disabled=jls.loginRequired;
+ select.addEventListener('change',()=>selectLearner(select.value));
+ // In JLS mode students are registered in JLS only, so there is no field to add one here.
+ if(!jls.on) {
+  const naming=element('label',labels[2],host);
+  const nameField=element('input','',naming);
+  nameField.type='text';
+  nameField.maxLength=60;
+  const add=element('button',labels[3],host);
+  add.type='button';
+  add.addEventListener('click',()=>{
+   const name=nameField.value.trim();
+   if(!name) {nameField.focus();return;}
+   const list=learners();
+   const existing=list.find(item=>item.name===name);
+   const id=existing?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+   if(!existing) writeLocal('learners',[...list,{id,name}]);
+   renderLearners();
+   selectLearner(id);
+  });
+ }
  setUiText(by('share-learner'),labels[4]);
  by('share-learner').disabled=!activeLearner;
  showLearnerStatus();
@@ -1538,11 +1807,34 @@ function renderLearners() {
 // Independent keys avoid one learner or question replacing another record.
 const boardStorage = {
  key(board,index) {return 'note:'+activeLearner+':'+board.dataset.boardKey+':'+index;},
+ prompt(board,index) {return board.querySelectorAll('.board-question')[index]?.dataset.prompt ?? '';},
  read(board,index) {
-  return activeLearner ? readLocal(this.key(board,index),null) : null;
+  if(!activeLearner) return null;
+  if(!jls.on) return readLocal(this.key(board,index),null);
+  const note=jls.notes.get(board.dataset.boardKey+'\n'+index);
+  // A note written for another wording of this question (the bank changed) is kept in JLS but not shown here.
+  return note && note.prompt===this.prompt(board,index) ? note : null;
  },
  write(board,index,entry) {
-  if(activeLearner) writeLocal(this.key(board,index),entry);
+  if(!activeLearner) return;
+  if(!jls.on) {
+   writeLocal(this.key(board,index),entry);
+   return;
+  }
+  const student=activeLearner;
+  const note={boardKey:board.dataset.boardKey,index,prompt:this.prompt(board,index),
+   text:entry.text ?? '',kana:entry.kana ?? '',translation:entry.translation ?? null};
+  if(!note.prompt) return;
+  const id=note.boardKey+'\n'+index;
+  jls.notes.set(id,note);
+  // Typing saves often: send the latest text of each question once the teacher pauses.
+  clearTimeout(jls.timers.get(id));
+  jls.timers.set(id,setTimeout(()=>{
+   jls.timers.delete(id);
+   jlsApi('PUT','/students/'+encodeURIComponent(student)+'/notes',note).then(()=>{
+    if(jls.saveFailed) {jls.saveFailed=false;showLearnerStatus();}
+   },jlsFailed);
+  },700));
  }
 };
 
@@ -1551,11 +1843,56 @@ by('share-learner').addEventListener('click',()=>{if(activeLearner) downloadStud
 by('print').addEventListener('click',printWithLessons);
 installCardControls(document);
 installWhiteboards(document,boardStorage);
-const languagePicker=by('language-picker');
-element('div','Language / 言語',languagePicker);
-rubyPicker(languagePicker,by('lang'),languages,'Language / 言語',changeLanguage);
+// Flag buttons as in the JLS header. Flags: flag-icons (MIT, Panayiotis Lipiridis), simplified.
+const flags = {
+ ja:'<rect width="640" height="480" fill="#fff"/><circle cx="320" cy="240" r="144" fill="#bc002d"/>',
+ en:'<path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 244 181L562 0h78v62L400 241l240 178v61h-80L320 301 81 480H0v-60l239-178L0 64V0z"/><path fill="#C8102E" d="m424 281 216 159v40L369 281zm-184 20 6 35L54 480H0zM640 0v3L391 191l2-44L590 0zM0 0l239 176h-60L0 42z"/><path fill="#FFF" d="M241 0v480h160V0zM0 160v160h640V160z"/><path fill="#C8102E" d="M0 193v96h640v-96zM273 0v480h96V0z"/>',
+ vi:'<path fill="#da251d" d="M0 0h640v480H0z"/><path fill="#ff0" d="m320 117 27 85h89l-72 52 28 85-72-53-72 53 28-85-72-52h89z"/>',
+ th:'<path fill="#A51931" d="M0 0h640v480H0z"/><path fill="#F4F5F8" d="M0 80h640v320H0z"/><path fill="#2D2A4A" d="M0 160h640v160H0z"/>',
+ id:'<path fill="#e70011" d="M0 0h640v240H0z"/><path fill="#fff" d="M0 240h640v240H0z"/>',
+ ms:'<path fill="#C00" d="M0 0h640v480H0z"/><path fill="#fff" d="M0 34h640v34H0zm0 69h640v34H0zm0 68h640v35H0zm0 69h640v34H0zm0 69h640v34H0zm0 68h640v35H0zm0 69h640v34H0z"/><path fill="#006" d="M0 0h320v275H0z"/><circle cx="130" cy="137" r="70" fill="#FC0"/><circle cx="150" cy="137" r="60" fill="#006"/><path fill="#FC0" d="m230 80 8 40 30-25-17 35 38 2-36 13 25 30-35-17-3 38-12-36-26 28 13-36-38 3 34-18-29-26 37 10z"/>',
+ es:'<path fill="#AA151B" d="M0 0h640v480H0z"/><path fill="#F1BF00" d="M0 120h640v240H0z"/>'
+};
+function languageButtons(host,input,onChange) {
+ const group=element('div','',host);
+ group.className='language-buttons';
+ group.setAttribute('role','group');
+ group.setAttribute('aria-label','Language / 言語');
+ const buttons=languages.map(([code,name])=>{
+  const button=element('button','',group);
+  button.type='button';
+  button.className='language-button';
+  button.lang=code;
+  const flag=element('img','',button);
+  flag.alt='';
+  flag.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">'+flags[code]+'</svg>');
+  setUiText(element('span','',button),name);
+  button.lastChild.className='lang-name';
+  button.addEventListener('click',()=>{
+   if (input.value===code) return;
+   input.value=code;
+   update();
+   onChange();
+  });
+  return [code,button];
+ });
+ function update() {
+  for (const [code,button] of buttons) button.setAttribute('aria-pressed',String(code===input.value));
+ }
+ update();
+}
+languageButtons(by('language-picker'),by('lang'),changeLanguage);
 renderForm(defaults);
 renderLearners();
-restoreLearnerPlan();
+(async()=>{
+ try {
+  await connectJls();
+  if(jls.on) renderLearners();
+  if(jls.on && activeLearner) await loadJlsStudent(activeLearner);
+ } catch(error) {
+  jlsFailed(error);
+ }
+ restoreLearnerPlan();
+})();
 </script>
 </html>

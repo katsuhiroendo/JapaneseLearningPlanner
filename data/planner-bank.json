@@ -1,0 +1,1204 @@
+{
+ "format": "jls-planner-bank@1",
+ "sources": [
+  {
+   "id": "jfContrast",
+   "name": "国際交流基金「表現意図・逆接」",
+   "url": "https://www.jpf.go.jp/j/project/japanese/teach/tsushin/grammar/201703.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "marugotoIntermediate",
+   "name": "国際交流基金『まるごと』中級2",
+   "url": "https://marugoto.jpf.go.jp/assets/docs/teacher/resource/intermediate2/intermediate2_teaching_topic.pdf",
+   "licenseUrl": null
+  },
+  {
+   "id": "jlptSample",
+   "name": "JLPT 問題例（N1〜N5）",
+   "url": "https://samplequestions.jlpt.jp/samples/forlearners.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "jlptGuide",
+   "name": "JLPT ガイドブック",
+   "url": "https://www.jlpt.jp/reference/pdf/guidebook1.pdf",
+   "licenseUrl": null
+  },
+  {
+   "id": "jlptLevels",
+   "name": "JLPT レベルの目安",
+   "url": "https://www.jlpt.jp/about/levelsummary.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "jlptPractice",
+   "name": "JLPT 公式問題集",
+   "url": "https://www.jlpt.jp/samples/sampleindex.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "irodori",
+   "name": "国際交流基金『いろどり』文法ノート・ワークシート",
+   "url": "https://www.irodori.jpf.go.jp/resources.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "marugoto",
+   "name": "国際交流基金『まるごと＋』入門A1 文法",
+   "url": "https://a1.marugotoweb.jp/ja/grammar_top.php",
+   "licenseUrl": null
+  },
+  {
+   "id": "tsunahiro",
+   "name": "文部科学省「つなひろ」生活場面",
+   "url": "https://tsunagarujp.mext.go.jp/",
+   "licenseUrl": null
+  },
+  {
+   "id": "cmj",
+   "name": "名古屋大学 WebCMJ 初級日本語文法",
+   "url": "https://jled.lec.nagoya-u.ac.jp/webcmjg/index_j.html",
+   "licenseUrl": null
+  },
+  {
+   "id": "monash",
+   "name": "Iori Hamada, Japanese Introductory 1",
+   "url": "https://oercollective.caul.edu.au/japanese/",
+   "licenseUrl": null
+  },
+  {
+   "id": "pdx",
+   "name": "Emiko Konomi, Beginning Japanese for Professionals: Book 1",
+   "url": "https://pdxscholar.library.pdx.edu/pdxopen/6/",
+   "licenseUrl": null
+  },
+  {
+   "id": "utsa",
+   "name": "Mimi Yu, Step-by-Step Japanese 1 (2023)",
+   "url": "https://utsa.pressbooks.pub/sbsjapanese1/",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  }
+ ],
+ "topics": [
+  {
+   "key": "food",
+   "name": "外食",
+   "canDo": "料理を注文し、数を伝えられる",
+   "examples": [
+    "カレーを ひとつ おねがいします。",
+    "うどんを ふたつ おねがいします。",
+    "お水も おねがいします。"
+   ]
+  },
+  {
+   "key": "shop",
+   "name": "買い物",
+   "canDo": "値段を聞き、買う物を伝えられる",
+   "examples": [
+    "これは いくらですか。",
+    "これを ください。",
+    "カードは つかえますか。"
+   ]
+  },
+  {
+   "key": "route",
+   "name": "道案内",
+   "canDo": "目的地の場所を聞き、方向を伝えられる",
+   "examples": [
+    "すみません、駅は どこですか。",
+    "まっすぐ いって ください。",
+    "右に まがって ください。"
+   ]
+  },
+  {
+   "key": "work",
+   "name": "職場",
+   "canDo": "指示を聞き返し、作業の状態を報告できる",
+   "examples": [
+    "もう いちど おねがいします。",
+    "この さぎょうは おわりました。",
+    "つぎは なにを しますか。"
+   ]
+  },
+  {
+   "key": "school",
+   "name": "学校",
+   "canDo": "授業の開始時刻や提出日を確認できる",
+   "examples": [
+    "じゅぎょうは なんじからですか。",
+    "しゅくだいは いつまでですか。",
+    "きょうしつは どこですか。"
+   ]
+  },
+  {
+   "key": "intro",
+   "name": "自己紹介",
+   "canDo": "自分の名前や出身を伝えられる",
+   "examples": [
+    "はじめまして。わたしは マイです。",
+    "ベトナムから きました。",
+    "よろしく おねがいします。"
+   ]
+  },
+  {
+   "key": "time",
+   "name": "時刻",
+   "canDo": "時刻や曜日を確認できる",
+   "examples": [
+    "いま なんじですか。",
+    "ごご さんじです。",
+    "きょうは げつようびです。"
+   ]
+  },
+  {
+   "key": "signs",
+   "name": "表示",
+   "canDo": "身近な案内表示を見分けられる",
+   "examples": [
+    "入口（いりぐち）",
+    "出口（でぐち）",
+    "休み（やすみ）"
+   ]
+  },
+  {
+   "key": "kana",
+   "name": "かな",
+   "canDo": "生活場面の短い語を三つ読める",
+   "examples": [
+    "みず",
+    "すし",
+    "バス"
+   ]
+  },
+  {
+   "key": "n5Basics",
+   "name": "N5 · じょしと じこく",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "ぼうしを かいました。",
+    "あさ ７時に おきます。",
+    "本を よみます。"
+   ]
+  },
+  {
+   "key": "n5Actions",
+   "name": "N5 · ていねいな たのみかた",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "ここに なまえを かいてください。",
+    "お茶を のみたいです。",
+    "まどを あけてください。"
+   ]
+  },
+  {
+   "key": "n4Plans",
+   "name": "N4 · よていと きまり",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "らいしゅう、ひっこす つもりです。",
+    "きょうは はやく かえらなければなりません。",
+    "あしたは うちで やすむ つもりです。"
+   ]
+  },
+  {
+   "key": "n4Experience",
+   "name": "N4 · けいけんと へんか",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "ひとりで りょこうしたことが あります。",
+    "さいきん はやく おきるように なりました。",
+    "じぶんで りょうりするように なりました。"
+   ]
+  },
+  {
+   "key": "n3Reasons",
+   "name": "N3 · りゆうと すいそく",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "工事のため、入り口が かわります。",
+    "あかりが ついている。まだ だれか いるはずだ。",
+    "交通の こんざつのため、とうちゃくが おくれます。"
+   ]
+  },
+  {
+   "key": "n3Changes",
+   "name": "N3 · れんらくと へんか",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "らいげつから、きんむじかんが かわることに なった。",
+    "れんしゅうする たびに、すこしずつ じょうずに なる。",
+    "駅で あうことに なった。"
+   ]
+  },
+  {
+   "key": "n2Conditions",
+   "name": "N2 · けいやくと じょうけん",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "契約に際して、身分証の提示が必要です。",
+    "品物を確認した上で、受け取りの署名をしてください。",
+    "利用に際しては、事前の登録が必要です。"
+   ]
+  },
+  {
+   "key": "n2Arguments",
+   "name": "N2 · ていあんと せつめい",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "事情によっては、電話での申請も認めます。",
+    "便利な一方で、維持に費用がかかる。",
+    "参加者の人数によっては、会場を変えます。"
+   ]
+  },
+  {
+   "key": "n1Contrast",
+   "name": "N1 · ひひょうと たいひ",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "理想とは裏腹に、現場の負担は増した。",
+    "経験のいかんにかかわらず、応募できる。",
+    "予想とは裏腹に、交渉は長引いた。"
+   ]
+  },
+  {
+   "key": "n1Judgment",
+   "name": "N1 · こうしきな ひょうか",
+   "canDo": "文型の意味と使い方を見分けます。",
+   "examples": [
+    "この成果は称賛に値する。",
+    "被害を目の当たりにし、胸が痛むのを禁じ得なかった。",
+    "その提案は再検討に値する。"
+   ]
+  }
+ ],
+ "grammar": [
+  {
+   "id": "food-1",
+   "topic": "food",
+   "pattern": "名詞を＋数＋お願いします",
+   "explanation": "注文する品の後に「を」、その後に数を置きます。「を」は「お」と発音します。",
+   "example": "カレーを ひとつ おねがいします。",
+   "answer": "を",
+   "distractors": [
+    "が",
+    "に"
+   ],
+   "template": "%□ ひとつ おねがいします。",
+   "scenarios": [
+    "カレー",
+    "うどん",
+    "ラーメン",
+    "サンドイッチ",
+    "アイス"
+   ],
+   "sources": [
+    "irodori",
+    "marugoto"
+   ]
+  },
+  {
+   "id": "food-2",
+   "topic": "food",
+   "pattern": "名詞＋も",
+   "explanation": "前に頼んだものに別のものを足すとき、追加する品に「も」を付けます。",
+   "example": "お水も おねがいします。",
+   "answer": "も",
+   "distractors": [
+    "に",
+    "で"
+   ],
+   "template": "もう料理は注文しました。追加で、%□ おねがいします。",
+   "scenarios": [
+    "お水（おみず）",
+    "お茶（おちゃ）",
+    "サラダ",
+    "パン",
+    "ジュース"
+   ],
+   "sources": [
+    "irodori"
+   ]
+  },
+  {
+   "id": "shop-1",
+   "topic": "shop",
+   "pattern": "名詞＋は＋いくらですか",
+   "explanation": "値段を聞きたい商品を「は」の前に置きます。「いくら」は値段、「いくつ」は数です。",
+   "example": "この かばんは いくらですか。",
+   "answer": "いくら",
+   "distractors": [
+    "いくつ",
+    "いつ"
+   ],
+   "template": "%の値段を聞きます。%は □ですか。",
+   "scenarios": [
+    "この かばん",
+    "この とけい",
+    "この くつ",
+    "この ぼうし",
+    "この シャツ"
+   ],
+   "sources": [
+    "utsa",
+    "irodori"
+   ]
+  },
+  {
+   "id": "shop-2",
+   "topic": "shop",
+   "pattern": "名詞＋を＋ください",
+   "explanation": "ほしい品を「を」の前に置き、「ください」で丁寧に求めます。",
+   "example": "この ぼうしを ください。",
+   "answer": "を",
+   "distractors": [
+    "に",
+    "で"
+   ],
+   "template": "%を買います。%□ ください。",
+   "scenarios": [
+    "この ぼうし",
+    "この ノート",
+    "この かさ",
+    "この ペン",
+    "この えはがき"
+   ],
+   "sources": [
+    "irodori"
+   ]
+  },
+  {
+   "id": "route-1",
+   "topic": "route",
+   "pattern": "名詞＋は＋どこですか",
+   "explanation": "「どこ」で場所を聞きます。「いつ」は時、「だれ」は人を聞く語です。",
+   "example": "バスていは どこですか。",
+   "answer": "どこ",
+   "distractors": [
+    "いつ",
+    "だれ"
+   ],
+   "template": "場所を聞きます。%は □ですか。",
+   "scenarios": [
+    "バスてい",
+    "びょういん",
+    "ホテル",
+    "コンビニ",
+    "ゆうびんきょく"
+   ],
+   "sources": [
+    "utsa",
+    "tsunahiro"
+   ]
+  },
+  {
+   "id": "route-2",
+   "topic": "route",
+   "pattern": "動詞のて形＋ください",
+   "explanation": "案内の指示には「て形＋ください」を使います。「行く」は「行って」、「曲がる」は「曲がって」になります。",
+   "example": "まっすぐ 行って ください。",
+   "answer": "ください",
+   "distractors": [
+    "ですか",
+    "でした"
+   ],
+   "template": "道を教えます。% □。",
+   "scenarios": [
+    "左に まがって",
+    "そのまま すすんで",
+    "右に まがって",
+    "入口で とまって",
+    "まっすぐ 行って"
+   ],
+   "sources": [
+    "irodori",
+    "tsunahiro"
+   ]
+  },
+  {
+   "id": "work-1",
+   "topic": "work",
+   "pattern": "動詞のて形＋もらえますか",
+   "explanation": "相手に丁寧に頼むときは、してほしいことをて形にして「もらえますか」を続けます。",
+   "example": "もう いちど 説明して もらえますか。",
+   "answer": "もらえますか",
+   "distractors": [
+    "でした",
+    "です"
+   ],
+   "template": "相手にお願いします。% □。",
+   "scenarios": [
+    "もう いちど 説明して",
+    "ここに 名前を 書いて",
+    "ゆっくり 話して",
+    "やり方を 教えて",
+    "この 紙を 見て"
+   ],
+   "sources": [
+    "pdx",
+    "irodori"
+   ]
+  },
+  {
+   "id": "work-2",
+   "topic": "work",
+   "pattern": "動詞のました形",
+   "explanation": "終わったことを丁寧に報告するときは「ます」を「ました」に変えます。「まだ」の場合は「まだ〜ていません」と言えます。",
+   "example": "受付に 電話しました。",
+   "answer": "ました",
+   "distractors": [
+    "ません",
+    "ましょう"
+   ],
+   "template": "作業が終わったと報告します。%□。",
+   "scenarios": [
+    "受付に 電話し",
+    "机を ふき",
+    "メールを 送り",
+    "名前を 書き",
+    "荷物を 運び"
+   ],
+   "sources": [
+    "pdx",
+    "cmj"
+   ]
+  },
+  {
+   "id": "school-1",
+   "topic": "school",
+   "pattern": "時刻＋から",
+   "explanation": "開始時刻には「から」を使います。「まで」は終わる時刻や期限を表します。",
+   "example": "テストは ９時からです。",
+   "answer": "から",
+   "distractors": [
+    "まで",
+    "を"
+   ],
+   "template": "始まる時刻を伝えます。%□です。",
+   "scenarios": [
+    "テストは ９時",
+    "発表は ２時",
+    "授業は １０時",
+    "面談は ４時",
+    "説明会は １時"
+   ],
+   "sources": [
+    "irodori",
+    "marugoto"
+   ]
+  },
+  {
+   "id": "school-2",
+   "topic": "school",
+   "pattern": "名詞＋は＋いつまでですか",
+   "explanation": "提出の期限を聞くときは「いつまで」を使います。「いつから」は始まる時期を聞きます。",
+   "example": "レポートは いつまでですか。",
+   "answer": "いつまで",
+   "distractors": [
+    "いつから",
+    "どこ"
+   ],
+   "template": "締切を聞きます。%は □ですか。",
+   "scenarios": [
+    "宿題（しゅくだい）",
+    "レポート",
+    "もうしこみ",
+    "アンケート",
+    "登録（とうろく）"
+   ],
+   "sources": [
+    "irodori",
+    "cmj"
+   ]
+  },
+  {
+   "id": "intro-1",
+   "topic": "intro",
+   "pattern": "名詞＋は＋名詞＋です",
+   "explanation": "「は」で話題を示し、文の終わりに「です」を付けます。話題の「は」は「わ」と読みます。",
+   "example": "わたしは リンです。",
+   "answer": "です",
+   "distractors": [
+    "を",
+    "に"
+   ],
+   "template": "自己紹介をします。わたしは %□。",
+   "scenarios": [
+    "リン",
+    "ミラ",
+    "サム",
+    "ニナ",
+    "ルイ"
+   ],
+   "sources": [
+    "utsa",
+    "marugoto",
+    "monash"
+   ]
+  },
+  {
+   "id": "intro-2",
+   "topic": "intro",
+   "pattern": "場所＋から＋来ました",
+   "explanation": "出発地や出身地を表す語の後に「から」を置きます。「まで」は到着点・範囲の終点を表します。",
+   "example": "ダナンから 来ました。",
+   "answer": "から",
+   "distractors": [
+    "まで",
+    "を"
+   ],
+   "template": "出身地を言います。%□ 来ました。",
+   "scenarios": [
+    "ダナン",
+    "バンコク",
+    "ジャカルタ",
+    "マニラ",
+    "リマ"
+   ],
+   "sources": [
+    "utsa",
+    "irodori"
+   ]
+  },
+  {
+   "id": "time-1",
+   "topic": "time",
+   "pattern": "名詞＋は＋何時ですか",
+   "explanation": "時刻を聞く疑問語は「なんじ」です。「なんにち」は日付、「なんようび」は曜日を聞きます。",
+   "example": "しゅっぱつは なんじですか。",
+   "answer": "なんじ",
+   "distractors": [
+    "なんにち",
+    "なんようび"
+   ],
+   "template": "今日の時刻を聞きます。%は □ですか。",
+   "scenarios": [
+    "しゅっぱつ",
+    "集合（しゅうごう）",
+    "受付（うけつけ）",
+    "昼休み（ひるやすみ）",
+    "開店（かいてん）"
+   ],
+   "sources": [
+    "utsa",
+    "marugoto"
+   ]
+  },
+  {
+   "id": "time-2",
+   "topic": "time",
+   "pattern": "時刻＋に＋動詞",
+   "explanation": "行動をする具体的な時刻には「に」を付けます。「８時まで」は期限を表します。",
+   "example": "８時に 起きます。",
+   "answer": "に",
+   "distractors": [
+    "を",
+    "が"
+   ],
+   "template": "何時にするか言います。%□",
+   "scenarios": [
+    "８時~起きます。",
+    "７時~出ます。",
+    "３時~会います。",
+    "９時~寝ます。",
+    "６時~帰ります。"
+   ],
+   "sources": [
+    "utsa",
+    "cmj"
+   ]
+  },
+  {
+   "id": "signs-1",
+   "topic": "signs",
+   "pattern": "場所＋に＋名詞＋が＋あります",
+   "explanation": "物や施設がある場所に「に」、あるものに「が」を付けます。",
+   "example": "２階に 受付が あります。",
+   "answer": "が",
+   "distractors": [
+    "を",
+    "へ"
+   ],
+   "template": "初めて設備の場所を案内します。%□ あります。",
+   "scenarios": [
+    "２階に 受付（うけつけ）",
+    "１階に 売り場（うりば）",
+    "右に 出口（でぐち）",
+    "左に 階段（かいだん）",
+    "奥に トイレ"
+   ],
+   "sources": [
+    "utsa",
+    "tsunahiro"
+   ]
+  },
+  {
+   "id": "signs-2",
+   "topic": "signs",
+   "pattern": "名詞＋は＋名詞＋です",
+   "explanation": "掲示にある情報を文で伝えるときは、話題の後に「は」、文末に「です」を置きます。",
+   "example": "お休みは 火曜日です。",
+   "answer": "です",
+   "distractors": [
+    "を",
+    "に"
+   ],
+   "template": "表示を文で説明します。%□。",
+   "scenarios": [
+    "お休みは 火曜日",
+    "入口は 右",
+    "出口は 左",
+    "受付は ２階",
+    "開店は １０時"
+   ],
+   "sources": [
+    "irodori",
+    "tsunahiro"
+   ]
+  },
+  {
+   "id": "kana-1",
+   "topic": "kana",
+   "pattern": "これ＋は＋名詞＋です",
+   "explanation": "手元の物を示す「これ」を話題にして、その名前を「です」の前に置きます。",
+   "example": "これは みずです。",
+   "answer": "は",
+   "distractors": [
+    "を",
+    "に"
+   ],
+   "template": "見せながら名前を言います。これ□ %です。",
+   "scenarios": [
+    "みず",
+    "すし",
+    "かさ",
+    "バス",
+    "パン"
+   ],
+   "sources": [
+    "utsa",
+    "monash"
+   ]
+  },
+  {
+   "id": "kana-2",
+   "topic": "kana",
+   "pattern": "名詞＋の＋名詞",
+   "explanation": "「の」の前の語が後ろの語を説明します。「バスの え」は、バスが描いてある絵です。",
+   "example": "バスの えです。",
+   "answer": "の",
+   "distractors": [
+    "を",
+    "に"
+   ],
+   "template": "何の絵か言います。%□ えです。",
+   "scenarios": [
+    "バス",
+    "ねこ",
+    "いぬ",
+    "くるま",
+    "パン"
+   ],
+   "sources": [
+    "marugoto",
+    "monash"
+   ]
+  },
+  {
+   "id": "n5Basics-1",
+   "topic": "n5Basics",
+   "pattern": "名詞＋を",
+   "explanation": "「を」は、動作の対象を表します。「に」は時刻など、「で」は動作の場所などを表します。",
+   "example": "本を よみます。",
+   "answer": "を",
+   "distractors": [
+    "に",
+    "で",
+    "へ"
+   ],
+   "template": "%□ かいます。",
+   "scenarios": [
+    "本",
+    "パン",
+    "かばん",
+    "ノート",
+    "ペン"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n5Basics-2",
+   "topic": "n5Basics",
+   "pattern": "時刻＋に",
+   "explanation": "数字で表した時刻のうしろに「に」をつけると、その時刻に何をするかが伝わります。",
+   "example": "７時に おきます。",
+   "answer": "に",
+   "distractors": [
+    "を",
+    "が",
+    "と"
+   ],
+   "template": "%□ まちあわせます。",
+   "scenarios": [
+    "９時",
+    "２時",
+    "３時",
+    "４時",
+    "５時"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n5Actions-1",
+   "topic": "n5Actions",
+   "pattern": "て形＋ください",
+   "explanation": "あいてに ていねいに たのみます。「よむ」は「よんで」、「かく」は「かいて」に かわります。",
+   "example": "ここに なまえを かいてください。",
+   "answer": "ください",
+   "distractors": [
+    "たいです",
+    "です",
+    "ません"
+   ],
+   "template": "%□。",
+   "scenarios": [
+    "ここに なまえを かいて",
+    "ドアを しめて",
+    "この 本を よんで",
+    "ゆっくり はなして",
+    "すこし まって"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n5Actions-2",
+   "topic": "n5Actions",
+   "pattern": "ます形の語幹＋たいです",
+   "explanation": "じぶんの きぼうを いうときに つかいます。「のみます」の「ます」を「たいです」に かえます。",
+   "example": "お茶を のみたいです。",
+   "answer": "たいです",
+   "distractors": [
+    "てください",
+    "です",
+    "ましょうか"
+   ],
+   "template": "じぶんの きぼうを いいます。%□。",
+   "scenarios": [
+    "お茶を のみ",
+    "駅まで 行き",
+    "パンを 買い",
+    "本を 読み",
+    "カレーを 食べ"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n4Plans-1",
+   "topic": "n4Plans",
+   "pattern": "辞書形＋つもりです",
+   "explanation": "じぶんで きめた よていに つかいます。「ためです」は もくてきを せつめいする ときの かたちです。",
+   "example": "らいしゅう ひっこす つもりです。",
+   "answer": "つもりです",
+   "distractors": [
+    "がいいです",
+    "てください",
+    "たことがあります"
+   ],
+   "template": "よていを つたえます。% □。",
+   "scenarios": [
+    "らいしゅう ひっこす",
+    "しゅうまつに やすむ",
+    "らいげつから はたらく",
+    "あした でかける",
+    "きょう そうじする"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n4Plans-2",
+   "topic": "n4Plans",
+   "pattern": "ない形の「ない」を取る＋なければなりません",
+   "explanation": "しなければ いけないことを つたえます。「かえらない」から「ない」を とって つなげます。",
+   "example": "きょうは はやく かえらなければなりません。",
+   "answer": "なければなりません",
+   "distractors": [
+    "たことがあります",
+    "つもりです",
+    "てください"
+   ],
+   "template": "きまりです。%□。",
+   "scenarios": [
+    "８時までに かえら",
+    "テストを うけ",
+    "しゅくだいを ださ",
+    "ここに なまえを かか",
+    "じかんを まもら"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n4Experience-1",
+   "topic": "n4Experience",
+   "pattern": "た形＋ことがあります",
+   "explanation": "まえに した けいけんを つたえます。「したことが あります」は、今する ことでは ありません。",
+   "example": "ひとりで りょこうしたことが あります。",
+   "answer": "ことが あります",
+   "distractors": [
+    "つもりです",
+    "しか ありません",
+    "てください"
+   ],
+   "template": "まえの けいけんを つたえます。%□。",
+   "scenarios": [
+    "ひとりで りょこうした",
+    "うみで およいだ",
+    "日本で はたらいた",
+    "この 本を よんだ",
+    "その まちへ 行った"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n4Experience-2",
+   "topic": "n4Experience",
+   "pattern": "辞書形＋ようになりました",
+   "explanation": "まえと かわった しゅうかんや、できるように なったことを いいます。",
+   "example": "はやく おきるように なりました。",
+   "answer": "ように なりました",
+   "distractors": [
+    "たことが あります",
+    "てください",
+    "のために"
+   ],
+   "template": "まえとは ちがいます。%□。",
+   "scenarios": [
+    "はやく おきる",
+    "じぶんで りょうりする",
+    "まいあさ はしる",
+    "本を よむ",
+    "じてんしゃに のる"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n3Reasons-1",
+   "topic": "n3Reasons",
+   "pattern": "名詞＋のため",
+   "explanation": "うしろに起きたことを置くと、「ため」は原因を表します。目的を表す用法もあります。",
+   "example": "工事のため、入り口が かわります。",
+   "answer": "のため",
+   "distractors": [
+    "にかぎり",
+    "のかわりに",
+    "までに"
+   ],
+   "template": "変更の理由を知らせます。%□、きょうはお休みします。",
+   "scenarios": [
+    "工事",
+    "悪天候",
+    "機械の故障",
+    "停電",
+    "道路の工事"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n3Reasons-2",
+   "topic": "n3Reasons",
+   "pattern": "普通形＋はずだ",
+   "explanation": "知っている情報や理由から、そうだと予想するときに使います。",
+   "example": "あかりが ついている。まだ だれか いるはずだ。",
+   "answer": "はずだ",
+   "distractors": [
+    "たびだ",
+    "てください",
+    "しかない"
+   ],
+   "template": "%□。",
+   "scenarios": [
+    "あかりが ついている。まだ だれか いる",
+    "予定表にある。きょうも 授業が ある",
+    "地図で見た。駅は この先に ある",
+    "案内を見た。店は まだ あいている",
+    "返事が来た。メールは とどいている"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n3Changes-1",
+   "topic": "n3Changes",
+   "pattern": "辞書形＋ことになった",
+   "explanation": "話し合いや決定の結果として、これからすることが決まったと伝えます。",
+   "example": "らいげつから、きんむじかんが かわることに なった。",
+   "answer": "ことに なった",
+   "distractors": [
+    "たびだった",
+    "てほしかった",
+    "とおりに"
+   ],
+   "template": "会議で決めた内容を知らせます。%□。",
+   "scenarios": [
+    "来月から 時間を かえる",
+    "来週から 店を しめる",
+    "駅で あう",
+    "会場を うつす",
+    "金曜日に あつまる"
+   ],
+   "sources": [
+    "jlptGuide",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n3Changes-2",
+   "topic": "n3Changes",
+   "pattern": "辞書形＋たびに",
+   "explanation": "同じことが起こると、そのとき毎回、後ろのことも起こると伝えます。",
+   "example": "れんしゅうする たびに、すこしずつ じょうずに なる。",
+   "answer": "たびに",
+   "distractors": [
+    "すえに",
+    "かわりに",
+    "ばかりに"
+   ],
+   "template": "毎回の変化を表します。%□、新しい発見があります。",
+   "scenarios": [
+    "旅行する",
+    "この 本を よむ",
+    "友達と はなす",
+    "料理する",
+    "この 町を あるく"
+   ],
+   "sources": [
+    "jlptSample",
+    "irodori"
+   ]
+  },
+  {
+   "id": "n2Conditions-1",
+   "topic": "n2Conditions",
+   "pattern": "名詞＋に際して",
+   "explanation": "手続きや特別な機会の場面で使います。後ろに、そのとき必要な準備や注意を書きます。",
+   "example": "契約に際して、身分証の提示が必要です。",
+   "answer": "に際して",
+   "distractors": [
+    "に反して",
+    "に沿わず",
+    "に限らず"
+   ],
+   "template": "手続きの案内です。%□、書類を確認してください。",
+   "scenarios": [
+    "契約",
+    "登録",
+    "利用",
+    "申請",
+    "応募"
+   ],
+   "sources": [
+    "jlptSample"
+   ]
+  },
+  {
+   "id": "n2Conditions-2",
+   "topic": "n2Conditions",
+   "pattern": "た形＋上で",
+   "explanation": "最初の動作を済ませてから、次の動作を行うという順序を表します。",
+   "example": "品物を確認した上で、受け取りの署名をしてください。",
+   "answer": "上で",
+   "distractors": [
+    "ばかりに",
+    "一方で",
+    "とたんに"
+   ],
+   "template": "先に確かめてから返事をします。%□、ご連絡ください。",
+   "scenarios": [
+    "日程を確認した",
+    "条件を調べた",
+    "先生と相談した",
+    "書類を読んだ",
+    "費用を比較した"
+   ],
+   "sources": [
+    "jlptGuide"
+   ]
+  },
+  {
+   "id": "n2Arguments-1",
+   "topic": "n2Arguments",
+   "pattern": "名詞＋によっては",
+   "explanation": "ある条件に当てはまる場合だけ、通常と異なることが起こり得ると述べます。",
+   "example": "事情によっては、電話での申請も認めます。",
+   "answer": "によっては",
+   "distractors": [
+    "に先立って",
+    "にわたって",
+    "に伴って"
+   ],
+   "template": "状況により変わります。%□、手続きが変わることがあります。",
+   "scenarios": [
+    "事情",
+    "利用の条件",
+    "申請の内容",
+    "地域",
+    "契約の種類"
+   ],
+   "sources": [
+    "jlptGuide",
+    "marugotoIntermediate"
+   ]
+  },
+  {
+   "id": "n2Arguments-2",
+   "topic": "n2Arguments",
+   "pattern": "普通形＋一方で",
+   "explanation": "一つの物事の異なる側面を対比します。名詞やナ形容詞を使う場合は「である一方で」などの形です。",
+   "example": "便利である一方で、維持に費用がかかる。",
+   "answer": "一方で",
+   "distractors": [
+    "ならでは",
+    "に際して",
+    "ばかりか"
+   ],
+   "template": "利点と負担を対比します。%□、維持に費用がかかる。",
+   "scenarios": [
+    "便利である",
+    "使いやすい",
+    "操作が簡単である",
+    "時間を節約できる",
+    "短時間で作業できる"
+   ],
+   "sources": [
+    "jlptSample",
+    "marugotoIntermediate"
+   ]
+  },
+  {
+   "id": "n1Contrast-1",
+   "topic": "n1Contrast",
+   "pattern": "名詞＋とは裏腹に",
+   "explanation": "期待・意図などに反する結果を述べます。「と相まって」は要因が重なるという意味です。",
+   "example": "理想とは裏腹に、現場の負担は増した。",
+   "answer": "とは裏腹に",
+   "distractors": [
+    "と相まって",
+    "に沿って",
+    "に先立って"
+   ],
+   "template": "望ましい結果を予想していたが、結果は反対だった。%□、現場の負担は増した。",
+   "scenarios": [
+    "当初の期待",
+    "関係者の意図",
+    "担当者の予想",
+    "当初の見通し",
+    "計画に寄せられた期待"
+   ],
+   "sources": [
+    "jlptSample",
+    "jfContrast"
+   ]
+  },
+  {
+   "id": "n1Contrast-2",
+   "topic": "n1Contrast",
+   "pattern": "名詞＋のいかんにかかわらず",
+   "explanation": "何の状態・結果であるかを問わず、後ろの取り扱いが同じであるという硬い表現です。",
+   "example": "経験のいかんにかかわらず、応募できる。",
+   "answer": "のいかんにかかわらず",
+   "distractors": [
+    "を皮切りに",
+    "をもって",
+    "にひきかえ"
+   ],
+   "template": "違いを問わず全員に適用します。%□、同じ手続きを行う。",
+   "scenarios": [
+    "経験",
+    "申請の結果",
+    "審査の結果",
+    "参加の理由",
+    "契約の種類"
+   ],
+   "sources": [
+    "jlptGuide",
+    "jfContrast"
+   ]
+  },
+  {
+   "id": "n1Judgment-1",
+   "topic": "n1Judgment",
+   "pattern": "名詞・辞書形＋に値する",
+   "explanation": "その行為や評価を与えるだけの価値があると判断する表現です。",
+   "example": "この成果は称賛に値する。",
+   "answer": "に値する",
+   "distractors": [
+    "を禁じ得ない",
+    "をよそに",
+    "に先立つ"
+   ],
+   "template": "高く評価できると判断します。%□。",
+   "scenarios": [
+    "この成果は称賛",
+    "その提案は再検討",
+    "この報告は検証",
+    "この対応は評価",
+    "この資料は注目"
+   ],
+   "sources": [
+    "jlptSample"
+   ]
+  },
+  {
+   "id": "n1Judgment-2",
+   "topic": "n1Judgment",
+   "pattern": "感情を表す名詞＋を禁じ得ない",
+   "explanation": "自然に生じる感情や反応を抑えられないという硬い表現です。",
+   "example": "その手紙を読み、涙を禁じ得なかった。",
+   "answer": "を禁じ得なかった",
+   "distractors": [
+    "に先立った",
+    "を皮切りにした",
+    "にわたった"
+   ],
+   "template": "強い感情を抑えられなかったと述べます。%□。",
+   "scenarios": [
+    "その手紙を読み、涙",
+    "結末を知り、驚き",
+    "突然の発表に、戸惑い",
+    "報告を聞き、怒り",
+    "知らせを受け、悲しみ"
+   ],
+   "sources": [
+    "jlptGuide"
+   ]
+  }
+ ]
+}
