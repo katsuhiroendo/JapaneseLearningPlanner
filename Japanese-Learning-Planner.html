@@ -251,13 +251,20 @@ aside>strong{color:var(--ok)}
 .board-notes-editor.show-ruby>.board-notes-ruby{display:block}
 .board-notes-editor.show-ruby>.board-notes,.board-notes-editor.show-ruby>.board-notes-measure{opacity:0;pointer-events:none}
 .board-notes-measure,.board-marker-measure{color:transparent;pointer-events:none;user-select:none}
+.board-marker-ink[data-ink=pink]{background:#ffc4d8!important}
+.board-marker-ink[data-ink=blue]{background:#bfe0ff!important}
+.board-marker-ink[data-ink=green]{background:#c8efc4!important}
 .board-marker-ink{background:#ffe07a;color:inherit;border-radius:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .board-marker-editor{display:grid;min-width:0}
 .board-marker-editor>.board-kana,.board-marker-editor>.board-marker-measure{grid-area:1 / 1;min-width:0;padding:1rem;font:inherit;font-size:1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .board-marker-editor>.board-kana{position:relative;background:transparent}
 .board-marker-editor>.board-marker-measure{border:1px solid transparent}
-.board-bar [data-board-action=marker]{background:#ffe07a;border-color:#f0cf5a;color:#4b3700}
-.board-bar [data-board-action=marker]:hover{border-color:#c9a21c;color:#4b3700}
+.board-bar .board-small{padding:.3rem .6rem;font-size:.88rem}
+.board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
+.board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
+.board-bar .board-ink[data-ink=blue]{background:#a9d4ff}
+.board-bar .board-ink[data-ink=green]{background:#b5e8b0}
+.board-bar .board-ink:hover,.board-bar .board-ink:focus-visible{border-color:var(--text);transform:scale(1.1)}
 .board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .board-result output[contenteditable]{border-radius:6px;cursor:text;outline:none}
 .board-result output[contenteditable]:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
@@ -1483,7 +1490,7 @@ function noteRubyFill(node,line,override,ranges) {
    let j=i+1;
    while(j<value.length && inside(start+j)===range) j++;
    const piece=doc.createElement(range<0 ? 'span' : 'mark');
-   if(range>=0) piece.className='board-marker-ink';
+   if(range>=0) {piece.className='board-marker-ink';piece.dataset.ink=ranges[range][2] ?? 'yellow';}
    piece.dataset.at=String(start+i);
    piece.textContent=value.slice(i,j);
    nodes.push(piece);
@@ -1504,9 +1511,11 @@ function noteRubyFill(node,line,override,ranges) {
   const rt=doc.createElement('rt');
   rt.textContent=part.kana;
   ruby.append(rt);
-  if(ranges.some(([start,end])=>start<part.start+to && part.start+from<end)) {
+  const covering=ranges.find(([start,end])=>start<part.start+to && part.start+from<end);
+  if(covering) {
    const mark=doc.createElement('mark');
    mark.className='board-marker-ink';
+   mark.dataset.ink=covering[2] ?? 'yellow';
    mark.append(ruby);
    nodes.push(mark);
   } else {
@@ -1556,6 +1565,15 @@ const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで
 const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
 const cardToggleLabels={ja:['カードを隠す','カードを表示'],en:['Hide card','Show card'],vi:['Ẩn thẻ','Hiện thẻ'],th:['ซ่อนการ์ด','แสดงการ์ด'],id:['Sembunyikan kartu','Tampilkan kartu'],ms:['Sembunyikan kad','Tunjukkan kad'],es:['Ocultar tarjeta','Mostrar tarjeta']};
 const copyNotesLabels={ja:'ホワイトボードをコピー',en:'Copy whiteboard',vi:'Sao chép bảng trắng',th:'คัดลอกไวต์บอร์ด',id:'Salin papan tulis',ms:'Salin papan putih',es:'Copiar pizarra'};
+// Short labels for the whiteboard bar (the full wording stays in the tooltip).
+const boardShortLabels={
+ ja:['前','次','これをコピー','全部コピー'],en:['Pre','Next','Copy this','Copy all'],vi:['Trước','Sau','Chép câu này','Chép tất cả'],
+ th:['ก่อน','ถัดไป','คัดลอกข้อนี้','คัดลอกทั้งหมด'],id:['Sebelum','Berikut','Salin ini','Salin semua'],
+ ms:['Sebelum','Seterus','Salin ini','Salin semua'],es:['Ant.','Sig.','Copiar esta','Copiar todo']
+};
+// Marker colors: a swatch button each, no text.
+const markerInks=['yellow','pink','blue','green'];
+const markerInkNames={ja:['黄','ピンク','青','緑'],en:['Yellow','Pink','Blue','Green'],vi:['Vàng','Hồng','Xanh dương','Xanh lá'],th:['เหลือง','ชมพู','ฟ้า','เขียว'],id:['Kuning','Merah muda','Biru','Hijau'],ms:['Kuning','Merah jambu','Biru','Hijau'],es:['Amarillo','Rosa','Azul','Verde']};
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
@@ -1596,13 +1614,14 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
    tab.setAttribute('aria-pressed',String(index===0));
   });
  }
- button('previous',previous,bar);
- button('next',next,bar);
+ const [shortPrevious,shortNext,copyThis,copyAll]=boardShortLabels[lang];
+ Object.assign(button('previous',shortPrevious,bar),{title:previous,className:'board-small'});
+ Object.assign(button('next',shortNext,bar),{title:next,className:'board-small'});
  const counter=element('span','1 / '+drills.length,bar);
  counter.className='board-counter';
  counter.setAttribute('role','status');
- button('copy',labels[9],bar);
- button('copyAll',labels[10],bar);
+ Object.assign(button('copy',copyThis,bar),{title:labels[9],className:'board-small'});
+ Object.assign(button('copyAll',copyAll,bar),{title:labels[10],className:'board-small'});
  // The marker and translation controls sit in the top bar, so the notes get the rest of the screen.
  const tools=element('span','',bar);
  tools.className='board-tools';
@@ -1629,7 +1648,13 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  });
  const work=element('div','',board);
  work.className='board-work';
- button('marker',markerLabels[lang],tools);
+ markerInks.forEach((ink,index)=>{
+  const swatch=button('marker','',tools);
+  swatch.dataset.ink=ink;
+  swatch.className='board-ink';
+  swatch.title=markerLabels[lang]+' · '+markerInkNames[lang][index];
+  swatch.setAttribute('aria-label',swatch.title);
+ });
  const notes=element('div','',work);
  const notesHead=element('div','',notes);
  notesHead.className='board-notes-head';
@@ -1666,8 +1691,11 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  rubyView.className='board-notes-ruby';
  rubyView.lang='ja';
  rubyView.setAttribute('aria-hidden','true');
- const target=element('label',labels[3],tools);
+ // The language list speaks for itself; its name stays for screen readers.
+ const target=element('label','',tools);
  const select=element('select','',target);
+ select.setAttribute('aria-label',labels[3]);
+ select.title=labels[3];
  languages.forEach(([code,name])=>{
   const option=element('option',code==='ja' ? 'にほんご' : name,select);
   option.value=code;
@@ -1846,7 +1874,7 @@ function installWhiteboards(root,storage) {
  const zoomBy=step=>showNotesScale(zoomSteps[Math.min(zoomSteps.length-1,Math.max(0,zoomSteps.indexOf(notesScale)+step))],true);
  showNotesScale(notesScale);
  function installMarker(board,onMarks) {
-  const marker=board.querySelector('[data-board-action="marker"]');
+  const swatches=[...board.querySelectorAll('[data-board-action="marker"]')];
   const formMarks=new WeakMap();
   let pending=null;
   function sync(field,measure) {
@@ -1860,10 +1888,11 @@ function installWhiteboards(root,storage) {
    const doc=board.ownerDocument;
    const fragments=[];
    let offset=0;
-   for(const [start,end] of data.ranges) {
+   for(const [start,end,ink] of data.ranges) {
     fragments.push(doc.createTextNode(field.value.slice(offset,start)));
     const mark=doc.createElement('mark');
     mark.className='board-marker-ink';
+    mark.dataset.ink=ink ?? 'yellow';
     mark.textContent=field.value.slice(start,end);
     fragments.push(mark);
     offset=end;
@@ -1922,20 +1951,24 @@ function installWhiteboards(root,storage) {
    }
    return Number(piece.dataset.at)+offset;
   }
-  function markField(field,value,start,end) {
+  function markField(field,value,start,end,ink) {
    const previous=formMarks.get(field);
-   const ranges=[...(previous?.value===value ? previous.ranges : []),[start,end]].sort((a,b)=>a[0]-b[0]);
+   // Each character keeps the last color laid on it; runs of one color become one range.
+   const colors=Array(value.length).fill(null);
+   for(const [from,to,color] of previous?.value===value ? previous.ranges : []) colors.fill(color ?? 'yellow',from,to);
+   colors.fill(ink,start,end);
    const merged=[];
-   for(const [from,to] of ranges) {
+   colors.forEach((color,i)=>{
     const last=merged.at(-1);
-    if(last && from<=last[1]) last[1]=Math.max(last[1],to);
-    else merged.push([from,to]);
-   }
+    if(!color) return;
+    if(last && last[1]===i && last[2]===color) last[1]=i+1;
+    else merged.push([i,i+1,color]);
+   });
    formMarks.set(field,{value,ranges:merged});
    const measure=field.parentElement.querySelector('.board-notes-measure,.board-marker-measure');
    sync(field,measure);
   }
-  function paintRange(range) {
+  function paintRange(range,ink) {
    if(range.collapsed || !board.contains(range.commonAncestorContainer)) return;
    const doc=board.ownerDocument;
    const walker=doc.createTreeWalker(board,4);
@@ -1952,16 +1985,19 @@ function installWhiteboards(root,storage) {
     const selected=start ? text.splitText(start) : text;
     const mark=doc.createElement('mark');
     mark.className='board-marker-ink';
+    mark.dataset.ink=ink;
     selected.replaceWith(mark);
     mark.append(selected);
    }
    doc.getSelection()?.removeAllRanges();
   }
-  marker.addEventListener('pointerdown',()=>{pending=selection();});
-  marker.addEventListener('mousedown',event=>{if(pending) event.preventDefault();});
+  for(const marker of swatches) {
+   marker.addEventListener('pointerdown',()=>{pending=selection();});
+   marker.addEventListener('mousedown',event=>{if(pending) event.preventDefault();});
+  }
   board.addEventListener('select',()=>{const selected=selection();if(selected) pending=selected;});
   board.addEventListener('pointerup',event=>{
-   if(marker.contains(event.target)) return;
+   if(event.target.closest?.('[data-board-action="marker"]')) return;
    pending=selection();
   });
   return {
@@ -1975,17 +2011,18 @@ function installWhiteboards(root,storage) {
     for(const field of board.querySelectorAll('textarea')) formMarks.delete(field);
     pending=null;
    },
-   apply() {
+   apply(control) {
+    const ink=control?.dataset?.ink ?? 'yellow';
     const selected=selection() ?? pending;
     pending=null;
     if(!selected) return;
     if(selected.range) {
-     paintRange(selected.range);
+     paintRange(selected.range,ink);
      return;
     }
     if(selected.fields) {
      for(const {field,value,start,end} of selected.fields) {
-      if(board.contains(field) && field.value===value) markField(field,value,start,end);
+      if(board.contains(field) && field.value===value) markField(field,value,start,end,ink);
      }
      board.ownerDocument.getSelection()?.removeAllRanges();
      onMarks?.();
@@ -1993,7 +2030,7 @@ function installWhiteboards(root,storage) {
     }
     const {field,value,start,end}=selected;
     if(!board.contains(field) || field.value!==value) return;
-    markField(field,value,start,end);
+    markField(field,value,start,end,ink);
     onMarks?.();
     field.focus({preventScroll:true});
     field.setSelectionRange(end,end);
