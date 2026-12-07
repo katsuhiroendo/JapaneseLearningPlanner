@@ -264,6 +264,8 @@ aside>strong{color:var(--ok)}
 .board-bar .board-icon{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:.35rem .5rem}
 .board-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .board-sections .board-icon{min-width:44px}
+.board-zoom .board-icon{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:.3rem .45rem}
+.board-zoom .board-icon svg{width:18px;height:18px}
 .board-bar .board-icon[hidden]{display:none}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
@@ -1687,19 +1689,20 @@ function toggleFullscreen(doc) {
 // Zoom buttons for the notes or the card (data-zoom says which).
 function zoomControls(parent,kind,lang) {
  const doc=parent.ownerDocument;
- const make=(action,label,title)=>{
+ const make=(action,icon,title)=>{
   const control=doc.createElement('button');
   control.type='button';
-  control.textContent=label;
-  control.title=title;
   control.dataset.boardAction=action;
   control.dataset.zoom=kind;
+  if(icon) iconButton(control,icon,title);
+  else {control.textContent='100%';control.title=title;}
   parent.append(control);
  };
+ // − and + as icons (the words stay in the tooltip and for screen readers); the scale between them stays text.
  const where=kind==='card' ? cardZoomLabels[lang]+' · ' : '';
- make('zoomOut','− '+zoomLabels[lang][0],where+zoomLabels[lang][0]);
- make('zoomReset','100%',where+'100%');
- make('zoomIn','+ '+zoomLabels[lang][1],where+zoomLabels[lang][1]);
+ make('zoomOut','zoomOut',where+zoomLabels[lang][0]);
+ make('zoomReset','',where+'100%');
+ make('zoomIn','zoomIn',where+zoomLabels[lang][1]);
 }
 const cardZoomLabels={ja:'カードの大きさ',en:'Card size',vi:'Cỡ thẻ',th:'ขนาดการ์ด',id:'Ukuran kartu',ms:'Saiz kad',es:'Tamaño de la tarjeta'};
 const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ','Phóng to'],th:['ย่อ','ขยาย'],id:['Perkecil','Perbesar'],ms:['Kecilkan','Besarkan'],es:['Reducir','Ampliar']};
@@ -1721,7 +1724,9 @@ const boardIcons={
  translate:'M3 5h9M7.5 3v2M10 5c-.9 4-2.9 7-6 9M5.5 9c1.4 2 3.4 3.6 6 4.6M13 21l4-10 4 10M14.4 17.5h5.2',
  gaiji:'M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5 2 2 0 0 0 2 2h14M12 6.5v7M8.5 10h7',
  cardHide:'M4 4h16v7H4ZM8 19l4-4 4 4',
- cardShow:'M4 4h16v7H4ZM8 15l4 4 4-4'
+ cardShow:'M4 4h16v7H4ZM8 15l4 4 4-4',
+ zoomOut:'M5 12h14',
+ zoomIn:'M5 12h14M12 5v14'
 };
 function boardIcon(parent,name,label) {
  const doc=parent.ownerDocument;
