@@ -200,6 +200,9 @@ aside>strong{color:var(--ok)}
 .board-bar select{width:auto;margin:0;min-height:40px}
 .board-line{display:grid;min-width:0;gap:.12em}.board-line+.board-line{margin-top:.38em}
 .board-notes-caption{font-weight:650;color:var(--muted)}
+/* the translation of lesson content under the Japanese (§ 教材の翻訳併記) */
+.content-gloss{display:block;margin-top:.15em;font-size:.85rem;font-weight:500;line-height:1.45;color:var(--muted)}
+.content-gloss rt{font-size:.55em}
 /* notes zoom (§ メモの拡大・縮小): one size for every whiteboard, kept on this device */
 .board-notes-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem}
 .board-zoom{display:flex;align-items:center;gap:.3rem}
@@ -825,6 +828,197 @@ function addReading(node,text,showRomaji,blankLabel) {
   roman.lang='ja-Latn';
  }
  return node;
+}
+// Translations of the lesson content (topics, goals, examples, grammar cards), shown under the Japanese in the other UI languages.
+// Order: en, vi, th, id, ms, es. Content added later in the JLS bank without an entry here is shown in Japanese only.
+const contentLanguages=["en","vi","th","id","ms","es"];
+const contentTranslations={
+ "文型の意味と使い方を見分けます。":["Tell apart the meaning and use of each pattern.","Phân biệt ý nghĩa và cách dùng của từng mẫu câu.","แยกความหมายและวิธีใช้ของแต่ละรูปประโยค","Membedakan arti dan cara pakai setiap pola kalimat.","Membezakan maksud dan cara guna setiap pola ayat.","Distinguir el significado y el uso de cada estructura."],
+ "外食":["Eating out","Ăn ở ngoài","กินข้าวนอกบ้าน","Makan di luar","Makan di luar","Comer fuera"],
+ "料理を注文し、数を伝えられる":["Can order food and say how many.","Có thể gọi món và nói số lượng.","สั่งอาหารและบอกจำนวนได้","Bisa memesan makanan dan menyebutkan jumlahnya.","Boleh memesan makanan dan menyebut bilangannya.","Puede pedir comida y decir la cantidad."],
+ "カレーを ひとつ おねがいします。":["One curry, please.","Cho tôi một phần cà ri.","ขอแกงกะหรี่หนึ่งที่ครับ/ค่ะ","Kari satu, ya.","Kari satu, ya.","Un curry, por favor."],
+ "うどんを ふたつ おねがいします。":["Two udon, please.","Cho tôi hai phần udon.","ขออุด้งสองที่ครับ/ค่ะ","Udon dua, ya.","Udon dua, ya.","Dos udon, por favor."],
+ "お水も おねがいします。":["Water too, please.","Cho tôi thêm nước nữa.","ขอน้ำด้วยครับ/ค่ะ","Air juga, ya.","Air juga, ya.","Agua también, por favor."],
+ "買い物":["Shopping","Mua sắm","ซื้อของ","Belanja","Membeli-belah","Compras"],
+ "値段を聞き、買う物を伝えられる":["Can ask the price and say what to buy.","Có thể hỏi giá và nói món muốn mua.","ถามราคาและบอกของที่จะซื้อได้","Bisa menanyakan harga dan menyebutkan barang yang mau dibeli.","Boleh bertanya harga dan menyebut barang yang hendak dibeli.","Puede preguntar el precio y decir qué quiere comprar."],
+ "これは いくらですか。":["How much is this?","Cái này bao nhiêu tiền?","อันนี้ราคาเท่าไร","Ini berapa harganya?","Berapa harga ini?","¿Cuánto cuesta esto?"],
+ "これを ください。":["I'll take this, please.","Cho tôi cái này.","ขออันนี้ครับ/ค่ะ","Saya ambil ini.","Saya ambil yang ini.","Me llevo esto."],
+ "カードは つかえますか。":["Can I use a card?","Có dùng thẻ được không?","ใช้บัตรได้ไหม","Bisa pakai kartu?","Boleh guna kad?","¿Puedo pagar con tarjeta?"],
+ "道案内":["Directions","Chỉ đường","ถามทาง","Petunjuk jalan","Arah jalan","Indicaciones"],
+ "目的地の場所を聞き、方向を伝えられる":["Can ask where a place is and give directions.","Có thể hỏi vị trí nơi muốn đến và chỉ hướng.","ถามที่ตั้งของจุดหมายและบอกทิศทางได้","Bisa menanyakan letak tujuan dan memberi arah.","Boleh bertanya lokasi destinasi dan memberi arah.","Puede preguntar dónde está un lugar e indicar la dirección."],
+ "すみません、駅は どこですか。":["Excuse me, where is the station?","Xin lỗi, nhà ga ở đâu ạ?","ขอโทษครับ/ค่ะ สถานีอยู่ที่ไหน","Permisi, stasiunnya di mana?","Maaf, stesen di mana?","Perdón, ¿dónde está la estación?"],
+ "まっすぐ いって ください。":["Please go straight.","Hãy đi thẳng.","กรุณาตรงไป","Silakan jalan lurus.","Sila jalan terus.","Siga recto, por favor."],
+ "右に まがって ください。":["Please turn right.","Hãy rẽ phải.","กรุณาเลี้ยวขวา","Silakan belok kanan.","Sila belok kanan.","Gire a la derecha, por favor."],
+ "職場":["Workplace","Nơi làm việc","ที่ทำงาน","Tempat kerja","Tempat kerja","Trabajo"],
+ "指示を聞き返し、作業の状態を報告できる":["Can ask for instructions again and report on a task.","Có thể hỏi lại chỉ thị và báo cáo tình trạng công việc.","ถามคำสั่งซ้ำและรายงานสถานะงานได้","Bisa meminta instruksi diulang dan melaporkan status pekerjaan.","Boleh meminta arahan diulang dan melaporkan status kerja.","Puede pedir que repitan una instrucción e informar del estado de una tarea."],
+ "もう いちど おねがいします。":["Once more, please.","Xin nói lại một lần nữa.","ขออีกครั้งครับ/ค่ะ","Tolong sekali lagi.","Sekali lagi, ya.","Otra vez, por favor."],
+ "この さぎょうは おわりました。":["I have finished this task.","Tôi đã làm xong việc này.","งานนี้เสร็จแล้ว","Pekerjaan ini sudah selesai.","Kerja ini sudah siap.","He terminado esta tarea."],
+ "つぎは なにを しますか。":["What should I do next?","Tiếp theo tôi làm gì?","ต่อไปต้องทำอะไร","Selanjutnya saya mengerjakan apa?","Selepas ini saya buat apa?","¿Qué hago ahora?"],
+ "学校":["School","Trường học","โรงเรียน","Sekolah","Sekolah","Escuela"],
+ "授業の開始時刻や提出日を確認できる":["Can check class start times and due dates.","Có thể xác nhận giờ bắt đầu học và hạn nộp bài.","ตรวจสอบเวลาเริ่มเรียนและวันส่งงานได้","Bisa memastikan jam mulai pelajaran dan tanggal pengumpulan tugas.","Boleh memastikan masa mula kelas dan tarikh hantar tugasan.","Puede confirmar la hora de inicio de clase y la fecha de entrega."],
+ "じゅぎょうは なんじからですか。":["What time does class start?","Giờ học bắt đầu lúc mấy giờ?","เรียนเริ่มกี่โมง","Pelajaran mulai jam berapa?","Kelas mula pukul berapa?","¿A qué hora empieza la clase?"],
+ "しゅくだいは いつまでですか。":["When is the homework due?","Bài tập về nhà hạn đến khi nào?","การบ้านต้องส่งถึงเมื่อไร","PR dikumpulkan sampai kapan?","Kerja rumah perlu dihantar bila?","¿Hasta cuándo es la tarea?"],
+ "きょうしつは どこですか。":["Where is the classroom?","Phòng học ở đâu?","ห้องเรียนอยู่ที่ไหน","Ruang kelasnya di mana?","Bilik darjah di mana?","¿Dónde está el aula?"],
+ "自己紹介":["Self-introduction","Tự giới thiệu","แนะนำตัว","Perkenalan diri","Memperkenalkan diri","Presentación"],
+ "自分の名前や出身を伝えられる":["Can say their name and where they are from.","Có thể nói tên và quê quán của mình.","บอกชื่อและบ้านเกิดของตัวเองได้","Bisa menyebutkan nama dan asal sendiri.","Boleh menyebut nama dan tempat asal sendiri.","Puede decir su nombre y de dónde es."],
+ "はじめまして。わたしは マイです。":["Nice to meet you. I'm Mai.","Rất vui được gặp bạn. Tôi là Mai.","ยินดีที่ได้รู้จัก ฉันชื่อไม","Salam kenal. Saya Mai.","Selamat berkenalan. Saya Mai.","Mucho gusto. Soy Mai."],
+ "ベトナムから きました。":["I'm from Vietnam.","Tôi đến từ Việt Nam.","มาจากเวียดนาม","Saya dari Vietnam.","Saya dari Vietnam.","Soy de Vietnam."],
+ "よろしく おねがいします。":["I look forward to working with you.","Rất mong được giúp đỡ.","ฝากตัวด้วยนะครับ/คะ","Mohon bantuannya.","Mohon tunjuk ajar.","Un placer conocerle."],
+ "時刻":["Time","Thời gian","เวลา","Waktu","Masa","La hora"],
+ "時刻や曜日を確認できる":["Can check the time and the day of the week.","Có thể xác nhận giờ và thứ trong tuần.","ตรวจสอบเวลาและวันในสัปดาห์ได้","Bisa memastikan jam dan hari.","Boleh memastikan masa dan hari.","Puede confirmar la hora y el día de la semana."],
+ "いま なんじですか。":["What time is it now?","Bây giờ là mấy giờ?","ตอนนี้กี่โมง","Sekarang jam berapa?","Sekarang pukul berapa?","¿Qué hora es?"],
+ "ごご さんじです。":["It's 3 p.m.","3 giờ chiều.","บ่ายสามโมง","Jam 3 sore.","Pukul 3 petang.","Son las 3 de la tarde."],
+ "きょうは げつようびです。":["Today is Monday.","Hôm nay là thứ Hai.","วันนี้วันจันทร์","Hari ini hari Senin.","Hari ini hari Isnin.","Hoy es lunes."],
+ "表示":["Signs","Biển báo","ป้าย","Papan tanda","Papan tanda","Letreros"],
+ "身近な案内表示を見分けられる":["Can recognize everyday signs.","Có thể nhận biết các biển báo quen thuộc.","อ่านป้ายใกล้ตัวออก","Bisa mengenali papan tanda sehari-hari.","Boleh mengenal papan tanda harian.","Puede reconocer letreros cotidianos."],
+ "入口（いりぐち）":["Entrance","Lối vào","ทางเข้า","Pintu masuk","Pintu masuk","Entrada"],
+ "出口（でぐち）":["Exit","Lối ra","ทางออก","Pintu keluar","Pintu keluar","Salida"],
+ "休み（やすみ）":["Closed","Nghỉ","ปิด/วันหยุด","Tutup / libur","Tutup / cuti","Cerrado"],
+ "かな":["Kana","Kana","คานะ","Kana","Kana","Kana"],
+ "生活場面の短い語を三つ読める":["Can read three short everyday words.","Có thể đọc ba từ ngắn trong sinh hoạt.","อ่านคำสั้น ๆ ในชีวิตประจำวันได้สามคำ","Bisa membaca tiga kata pendek sehari-hari.","Boleh membaca tiga perkataan pendek harian.","Puede leer tres palabras cortas de la vida diaria."],
+ "みず":["water","nước","น้ำ","air","air","agua"],
+ "すし":["sushi","sushi","ซูชิ","sushi","sushi","sushi"],
+ "バス":["bus","xe buýt","รถบัส","bus","bas","autobús"],
+ "N5 · じょしと じこく":["N5 · Particles and times","N5 · Trợ từ và giờ","N5 · คำช่วยและเวลา","N5 · Partikel dan waktu","N5 · Partikel dan masa","N5 · Partículas y horas"],
+ "ぼうしを かいました。":["I bought a hat.","Tôi đã mua một cái mũ.","ซื้อหมวกมา","Saya membeli topi.","Saya membeli topi.","Compré un sombrero."],
+ "あさ ７時に おきます。":["I get up at 7 in the morning.","Tôi thức dậy lúc 7 giờ sáng.","ตื่นนอนตอน 7 โมงเช้า","Saya bangun jam 7 pagi.","Saya bangun pukul 7 pagi.","Me levanto a las 7 de la mañana."],
+ "本を よみます。":["I read a book.","Tôi đọc sách.","อ่านหนังสือ","Saya membaca buku.","Saya membaca buku.","Leo un libro."],
+ "N5 · ていねいな たのみかた":["N5 · Polite requests","N5 · Nhờ vả lịch sự","N5 · การขอร้องอย่างสุภาพ","N5 · Permintaan sopan","N5 · Permintaan sopan","N5 · Peticiones corteses"],
+ "ここに なまえを かいてください。":["Please write your name here.","Hãy viết tên vào đây.","กรุณาเขียนชื่อที่นี่","Tolong tulis nama di sini.","Sila tulis nama di sini.","Escriba su nombre aquí, por favor."],
+ "お茶を のみたいです。":["I'd like to drink tea.","Tôi muốn uống trà.","อยากดื่มชา","Saya ingin minum teh.","Saya mahu minum teh.","Quiero tomar té."],
+ "まどを あけてください。":["Please open the window.","Hãy mở cửa sổ.","กรุณาเปิดหน้าต่าง","Tolong buka jendela.","Sila buka tingkap.","Abra la ventana, por favor."],
+ "N4 · よていと きまり":["N4 · Plans and obligations","N4 · Dự định và quy định","N4 · แผนและข้อบังคับ","N4 · Rencana dan kewajiban","N4 · Rancangan dan kewajipan","N4 · Planes y obligaciones"],
+ "らいしゅう、ひっこす つもりです。":["I'm planning to move next week.","Tuần sau tôi định chuyển nhà.","สัปดาห์หน้าตั้งใจจะย้ายบ้าน","Minggu depan saya berencana pindah rumah.","Minggu depan saya bercadang berpindah rumah.","Pienso mudarme la próxima semana."],
+ "きょうは はやく かえらなければなりません。":["I have to go home early today.","Hôm nay tôi phải về sớm.","วันนี้ต้องกลับบ้านเร็ว","Hari ini saya harus pulang cepat.","Hari ini saya mesti balik awal.","Hoy tengo que volver temprano."],
+ "あしたは うちで やすむ つもりです。":["I'm planning to rest at home tomorrow.","Ngày mai tôi định nghỉ ở nhà.","พรุ่งนี้ตั้งใจจะพักอยู่บ้าน","Besok saya berencana istirahat di rumah.","Esok saya bercadang berehat di rumah.","Mañana pienso descansar en casa."],
+ "N4 · けいけんと へんか":["N4 · Experience and change","N4 · Kinh nghiệm và thay đổi","N4 · ประสบการณ์และการเปลี่ยนแปลง","N4 · Pengalaman dan perubahan","N4 · Pengalaman dan perubahan","N4 · Experiencia y cambios"],
+ "ひとりで りょこうしたことが あります。":["I have traveled alone before.","Tôi đã từng đi du lịch một mình.","เคยไปเที่ยวคนเดียว","Saya pernah bepergian sendirian.","Saya pernah melancong seorang diri.","He viajado sin compañía alguna vez."],
+ "さいきん はやく おきるように なりました。":["Recently I've started getting up early.","Gần đây tôi đã dậy sớm hơn.","ช่วงนี้ตื่นเช้าขึ้นแล้ว","Akhir-akhir ini saya jadi bangun pagi.","Kebelakangan ini saya sudah bangun awal.","Últimamente he empezado a levantarme temprano."],
+ "じぶんで りょうりするように なりました。":["I've started cooking for myself.","Tôi đã bắt đầu tự nấu ăn.","เริ่มทำอาหารเองแล้ว","Saya jadi memasak sendiri.","Saya sudah mula memasak sendiri.","He empezado a cocinar por mi cuenta."],
+ "N3 · りゆうと すいそく":["N3 · Reasons and inferences","N3 · Lý do và suy đoán","N3 · เหตุผลและการคาดคะเน","N3 · Alasan dan dugaan","N3 · Sebab dan andaian","N3 · Causas y suposiciones"],
+ "工事のため、入り口が かわります。":["Because of construction, the entrance will change.","Vì đang thi công nên lối vào sẽ thay đổi.","เนื่องจากก่อสร้าง ทางเข้าจะเปลี่ยน","Karena ada pekerjaan konstruksi, pintu masuk berubah.","Disebabkan kerja pembinaan, pintu masuk akan berubah.","Por obras, la entrada cambiará."],
+ "あかりが ついている。まだ だれか いるはずだ。":["The light is on. Someone should still be there.","Đèn đang sáng. Chắc chắn vẫn còn ai đó.","ไฟยังเปิดอยู่ น่าจะยังมีคนอยู่","Lampunya menyala. Pasti masih ada orang.","Lampu menyala. Tentu masih ada orang.","La luz está encendida. Todavía debe de haber alguien."],
+ "交通の こんざつのため、とうちゃくが おくれます。":["Because of heavy traffic, arrival will be delayed.","Vì giao thông đông đúc nên sẽ đến muộn.","เนื่องจากการจราจรติดขัด จะถึงช้า","Karena lalu lintas padat, kedatangan akan terlambat.","Disebabkan trafik sesak, ketibaan akan lewat.","Por el tráfico, la llegada se retrasará."],
+ "N3 · れんらくと へんか":["N3 · Notices and change","N3 · Thông báo và thay đổi","N3 · การแจ้งข่าวและการเปลี่ยนแปลง","N3 · Pemberitahuan dan perubahan","N3 · Makluman dan perubahan","N3 · Avisos y cambios"],
+ "らいげつから、きんむじかんが かわることに なった。":["It has been decided that working hours will change from next month.","Đã quyết định từ tháng sau giờ làm việc sẽ thay đổi.","ตัดสินแล้วว่าตั้งแต่เดือนหน้าเวลาทำงานจะเปลี่ยน","Sudah diputuskan jam kerja berubah mulai bulan depan.","Sudah diputuskan waktu kerja berubah mulai bulan depan.","Se ha decidido que el horario de trabajo cambiará el mes que viene."],
+ "れんしゅうする たびに、すこしずつ じょうずに なる。":["Every time I practice, I get a little better.","Mỗi lần luyện tập, tôi lại giỏi lên một chút.","ทุกครั้งที่ฝึก ก็เก่งขึ้นทีละนิด","Setiap kali berlatih, saya sedikit demi sedikit makin mahir.","Setiap kali berlatih, saya semakin mahir sedikit demi sedikit.","Cada vez que practico, mejoro un poco."],
+ "駅で あうことに なった。":["We've decided to meet at the station.","Đã quyết định gặp nhau ở nhà ga.","ตกลงกันว่าจะเจอที่สถานี","Sudah diputuskan kita bertemu di stasiun.","Sudah diputuskan kita berjumpa di stesen.","Hemos quedado en vernos en la estación."],
+ "N2 · けいやくと じょうけん":["N2 · Contracts and conditions","N2 · Hợp đồng và điều kiện","N2 · สัญญาและเงื่อนไข","N2 · Kontrak dan syarat","N2 · Kontrak dan syarat","N2 · Contratos y condiciones"],
+ "契約に際して、身分証の提示が必要です。":["When signing the contract, you must show ID.","Khi ký hợp đồng, cần xuất trình giấy tờ tùy thân.","ในการทำสัญญา ต้องแสดงบัตรประจำตัว","Saat menandatangani kontrak, kartu identitas harus ditunjukkan.","Semasa menandatangani kontrak, kad pengenalan perlu ditunjukkan.","Al firmar el contrato, es necesario presentar un documento de identidad."],
+ "品物を確認した上で、受け取りの署名をしてください。":["Please check the item, then sign for receipt.","Sau khi kiểm tra hàng, xin hãy ký nhận.","กรุณาตรวจสอบสินค้าแล้วจึงเซ็นรับ","Setelah memeriksa barang, silakan tanda tangan tanda terima.","Selepas menyemak barang, sila tandatangan penerimaan.","Revise el artículo y después firme el recibo, por favor."],
+ "利用に際しては、事前の登録が必要です。":["Registration in advance is required to use this.","Khi sử dụng, cần đăng ký trước.","ในการใช้งาน ต้องลงทะเบียนล่วงหน้า","Untuk menggunakannya, perlu mendaftar terlebih dahulu.","Untuk menggunakannya, pendaftaran awal diperlukan.","Para usarlo, es necesario registrarse con antelación."],
+ "N2 · ていあんと せつめい":["N2 · Proposals and explanations","N2 · Đề xuất và giải thích","N2 · ข้อเสนอและคำอธิบาย","N2 · Usulan dan penjelasan","N2 · Cadangan dan penerangan","N2 · Propuestas y explicaciones"],
+ "事情によっては、電話での申請も認めます。":["Depending on the circumstances, we also accept applications by phone.","Tùy hoàn cảnh, chúng tôi cũng chấp nhận đăng ký qua điện thoại.","ขึ้นอยู่กับสถานการณ์ อาจรับคำร้องทางโทรศัพท์ด้วย","Tergantung keadaan, permohonan lewat telepon juga diterima.","Bergantung pada keadaan, permohonan melalui telefon juga diterima.","Según las circunstancias, también aceptamos solicitudes por teléfono."],
+ "便利な一方で、維持に費用がかかる。":["While it is convenient, it costs money to maintain.","Tuy tiện lợi nhưng tốn chi phí duy trì.","แม้จะสะดวก แต่มีค่าใช้จ่ายในการดูแล","Meskipun praktis, biaya perawatannya mahal.","Walaupun mudah, kos penyelenggaraannya tinggi.","Aunque es práctico, su mantenimiento cuesta dinero."],
+ "参加者の人数によっては、会場を変えます。":["Depending on the number of participants, we will change the venue.","Tùy số người tham gia, chúng tôi sẽ đổi địa điểm.","ขึ้นอยู่กับจำนวนผู้เข้าร่วม จะเปลี่ยนสถานที่","Tergantung jumlah peserta, tempat acara akan diganti.","Bergantung pada bilangan peserta, tempat akan ditukar.","Según el número de participantes, cambiaremos el lugar."],
+ "N1 · ひひょうと たいひ":["N1 · Criticism and contrast","N1 · Phê bình và đối chiếu","N1 · การวิจารณ์และการเปรียบเทียบ","N1 · Kritik dan perbandingan","N1 · Kritikan dan perbandingan","N1 · Crítica y contraste"],
+ "理想とは裏腹に、現場の負担は増した。":["Contrary to the ideal, the burden on site increased.","Trái với lý tưởng, gánh nặng ở hiện trường đã tăng lên.","ตรงข้ามกับอุดมคติ ภาระที่หน้างานกลับเพิ่มขึ้น","Berlawanan dengan harapan ideal, beban di lapangan justru bertambah.","Bertentangan dengan yang ideal, beban di lapangan bertambah.","Al contrario de lo ideal, la carga en el lugar de trabajo aumentó."],
+ "経験のいかんにかかわらず、応募できる。":["You can apply regardless of experience.","Bất kể kinh nghiệm thế nào, đều có thể ứng tuyển.","สมัครได้โดยไม่คำนึงถึงประสบการณ์","Bisa melamar tanpa memandang pengalaman.","Boleh memohon tanpa mengira pengalaman.","Puede presentarse sin importar la experiencia."],
+ "予想とは裏腹に、交渉は長引いた。":["Contrary to expectations, the negotiations dragged on.","Trái với dự đoán, cuộc đàm phán đã kéo dài.","ตรงข้ามกับที่คาดไว้ การเจรจายืดเยื้อ","Berlawanan dengan dugaan, negosiasi berlarut-larut.","Bertentangan dengan jangkaan, rundingan berlarutan.","Al contrario de lo previsto, la negociación se alargó."],
+ "N1 · こうしきな ひょうか":["N1 · Formal evaluation","N1 · Đánh giá trang trọng","N1 · การประเมินแบบเป็นทางการ","N1 · Penilaian formal","N1 · Penilaian rasmi","N1 · Valoración formal"],
+ "この成果は称賛に値する。":["This achievement deserves praise.","Thành quả này đáng được khen ngợi.","ผลงานนี้สมควรได้รับคำชม","Hasil ini patut dipuji.","Pencapaian ini wajar dipuji.","Este logro merece elogios."],
+ "被害を目の当たりにし、胸が痛むのを禁じ得なかった。":["Seeing the damage firsthand, I could not help feeling heartbroken.","Tận mắt thấy thiệt hại, tôi không khỏi đau lòng.","เมื่อเห็นความเสียหายกับตา ก็อดเจ็บปวดใจไม่ได้","Melihat kerusakan dengan mata sendiri, saya tak kuasa menahan pilu.","Melihat kerosakan dengan mata sendiri, saya tidak dapat menahan rasa sedih.","Al ver los daños con mis propios ojos, no pude evitar que me doliera el corazón."],
+ "その提案は再検討に値する。":["That proposal deserves reconsideration.","Đề xuất đó đáng được xem xét lại.","ข้อเสนอนั้นสมควรได้รับการพิจารณาใหม่","Usulan itu layak ditinjau ulang.","Cadangan itu wajar dipertimbangkan semula.","Esa propuesta merece reconsiderarse."],
+ "名詞を＋数＋お願いします":["Noun を + number + お願いします (please)","Danh từ を + số lượng + お願いします (làm ơn)","คำนาม を + จำนวน + お願いします (ขอ…)","Nomina を + jumlah + お願いします (tolong)","Kata nama を + bilangan + お願いします (tolong)","Sustantivo を + cantidad + お願いします (por favor)"],
+ "注文する品の後に「を」、その後に数を置きます。「を」は「お」と発音します。":["Put を after the item you order, then the number. を is pronounced \"o\".","Đặt を sau món muốn gọi, rồi đến số lượng. を được phát âm là \"o\".","วาง を หลังของที่สั่ง แล้วตามด้วยจำนวน を ออกเสียงว่า \"o\"","Taruh を setelah barang yang dipesan, lalu jumlahnya. を dibaca \"o\".","Letakkan を selepas barang yang dipesan, kemudian bilangannya. を disebut \"o\".","Ponga を después de lo que pide y luego la cantidad. を se pronuncia \"o\"."],
+ "名詞＋も":["Noun + も (also)","Danh từ + も (cũng)","คำนาม + も (ด้วย)","Nomina + も (juga)","Kata nama + も (juga)","Sustantivo + も (también)"],
+ "前に頼んだものに別のものを足すとき、追加する品に「も」を付けます。":["When adding something to what you already ordered, put も after the added item.","Khi gọi thêm món ngoài món đã gọi, gắn も sau món thêm.","เมื่อสั่งเพิ่มจากที่สั่งไปแล้ว ให้ใส่ も หลังของที่เพิ่ม","Saat menambah pesanan, tambahkan も setelah barang yang ditambah.","Apabila menambah pesanan, letakkan も selepas barang tambahan.","Al añadir algo a lo que ya pidió, ponga も después de lo que añade."],
+ "名詞＋は＋いくらですか":["Noun + は + いくらですか (how much)","Danh từ + は + いくらですか (bao nhiêu tiền)","คำนาม + は + いくらですか (ราคาเท่าไร)","Nomina + は + いくらですか (berapa harganya)","Kata nama + は + いくらですか (berapa harga)","Sustantivo + は + いくらですか (cuánto cuesta)"],
+ "この かばんは いくらですか。":["How much is this bag?","Cái túi này bao nhiêu tiền?","กระเป๋าใบนี้ราคาเท่าไร","Tas ini berapa harganya?","Berapa harga beg ini?","¿Cuánto cuesta este bolso?"],
+ "値段を聞きたい商品を「は」の前に置きます。「いくら」は値段、「いくつ」は数です。":["Put the item you want the price of before は. いくら asks about price; いくつ asks about number.","Đặt món muốn hỏi giá trước は. いくら hỏi giá, いくつ hỏi số lượng.","วางสินค้าที่อยากถามราคาไว้หน้า は いくら ถามราคา いくつ ถามจำนวน","Taruh barang yang ingin ditanya harganya sebelum は. いくら menanyakan harga, いくつ menanyakan jumlah.","Letakkan barang yang ingin ditanya harga sebelum は. いくら bertanya harga, いくつ bertanya bilangan.","Ponga antes de は el artículo cuyo precio quiere saber. いくら pregunta el precio; いくつ, la cantidad."],
+ "名詞＋を＋ください":["Noun + を + ください (please give me)","Danh từ + を + ください (cho tôi)","คำนาม + を + ください (ขอ…)","Nomina + を + ください (minta)","Kata nama + を + ください (minta)","Sustantivo + を + ください (deme)"],
+ "この ぼうしを ください。":["I'll take this hat, please.","Cho tôi cái mũ này.","ขอหมวกใบนี้","Saya ambil topi ini.","Saya ambil topi ini.","Me llevo este sombrero."],
+ "ほしい品を「を」の前に置き、「ください」で丁寧に求めます。":["Put the item you want before を, and ask politely with ください.","Đặt món muốn mua trước を, và yêu cầu lịch sự bằng ください.","วางของที่ต้องการไว้หน้า を แล้วขออย่างสุภาพด้วย ください","Taruh barang yang diinginkan sebelum を, lalu minta dengan sopan memakai ください.","Letakkan barang yang dikehendaki sebelum を, dan minta dengan sopan menggunakan ください.","Ponga lo que quiere antes de を y pídalo con cortesía con ください."],
+ "名詞＋は＋どこですか":["Noun + は + どこですか (where)","Danh từ + は + どこですか (ở đâu)","คำนาม + は + どこですか (อยู่ที่ไหน)","Nomina + は + どこですか (di mana)","Kata nama + は + どこですか (di mana)","Sustantivo + は + どこですか (dónde está)"],
+ "バスていは どこですか。":["Where is the bus stop?","Trạm xe buýt ở đâu?","ป้ายรถเมล์อยู่ที่ไหน","Halte busnya di mana?","Perhentian bas di mana?","¿Dónde está la parada de autobús?"],
+ "「どこ」で場所を聞きます。「いつ」は時、「だれ」は人を聞く語です。":["Ask about places with どこ. いつ asks about time; だれ asks about people.","Hỏi nơi chốn bằng どこ. いつ hỏi thời gian, だれ hỏi người.","ถามสถานที่ด้วย どこ いつ ถามเวลา だれ ถามคน","Tanyakan tempat dengan どこ. いつ menanyakan waktu, だれ menanyakan orang.","Tanya tempat dengan どこ. いつ bertanya masa, だれ bertanya orang.","Pregunte por lugares con どこ. いつ pregunta por el tiempo; だれ, por personas."],
+ "動詞のて形＋ください":["Verb て-form + ください (please do)","Động từ thể て + ください (hãy)","คำกริยารูป て + ください (กรุณา…)","Bentuk て verba + ください (tolong)","Bentuk て kata kerja + ください (sila)","Forma て del verbo + ください (por favor, haga)"],
+ "まっすぐ 行って ください。":["Please go straight.","Hãy đi thẳng.","กรุณาตรงไป","Silakan jalan lurus.","Sila jalan terus.","Siga recto, por favor."],
+ "案内の指示には「て形＋ください」を使います。「行く」は「行って」、「曲がる」は「曲がって」になります。":["Use て-form + ください for directions. 行く becomes 行って; 曲がる becomes 曲がって.","Dùng thể て + ください khi chỉ đường. 行く thành 行って, 曲がる thành 曲がって.","ใช้รูป て + ください ในการบอกทาง 行く เป็น 行って 曲がる เป็น 曲がって","Gunakan bentuk て + ください untuk petunjuk arah. 行く menjadi 行って, 曲がる menjadi 曲がって.","Gunakan bentuk て + ください untuk memberi arah. 行く menjadi 行って, 曲がる menjadi 曲がって.","Use la forma て + ください para dar indicaciones. 行く pasa a 行って y 曲がる a 曲がって."],
+ "動詞のて形＋もらえますか":["Verb て-form + もらえますか (could you)","Động từ thể て + もらえますか (có thể … giúp không)","คำกริยารูป て + もらえますか (ช่วย…ได้ไหม)","Bentuk て verba + もらえますか (bisakah)","Bentuk て kata kerja + もらえますか (bolehkah)","Forma て del verbo + もらえますか (¿podría…?)"],
+ "もう いちど 説明して もらえますか。":["Could you explain it once more?","Bạn có thể giải thích lại một lần nữa không?","ช่วยอธิบายอีกครั้งได้ไหม","Bisakah Anda menjelaskan sekali lagi?","Bolehkah terangkan sekali lagi?","¿Podría explicarlo otra vez?"],
+ "相手に丁寧に頼むときは、してほしいことをて形にして「もらえますか」を続けます。":["To ask someone politely, put what you want them to do in て-form and add もらえますか.","Khi nhờ lịch sự, chia việc muốn nhờ sang thể て rồi thêm もらえますか.","เมื่อขอร้องอย่างสุภาพ ให้เปลี่ยนสิ่งที่อยากให้ทำเป็นรูป て แล้วตามด้วย もらえますか","Untuk meminta dengan sopan, ubah hal yang diminta ke bentuk て lalu tambahkan もらえますか.","Untuk meminta dengan sopan, tukar perkara yang diminta ke bentuk て dan tambah もらえますか.","Para pedir con cortesía, ponga en forma て lo que quiere que hagan y añada もらえますか."],
+ "動詞のました形":["Verb ました-form (past)","Động từ thể ました (quá khứ)","คำกริยารูป ました (อดีต)","Bentuk ました verba (lampau)","Bentuk ました kata kerja (lampau)","Forma ました del verbo (pasado)"],
+ "受付に 電話しました。":["I called the reception desk.","Tôi đã gọi điện cho quầy lễ tân.","โทรหาแผนกต้อนรับแล้ว","Saya sudah menelepon resepsionis.","Saya sudah menelefon kaunter penerimaan.","Llamé a la recepción."],
+ "終わったことを丁寧に報告するときは「ます」を「ました」に変えます。「まだ」の場合は「まだ〜ていません」と言えます。":["To report politely that something is done, change ます to ました. If it is not done yet, say まだ〜ていません.","Khi báo cáo lịch sự việc đã xong, đổi ます thành ました. Nếu chưa xong, có thể nói まだ〜ていません.","เมื่อรายงานอย่างสุภาพว่าทำเสร็จแล้ว ให้เปลี่ยน ます เป็น ました ถ้ายังไม่เสร็จพูดว่า まだ〜ていません","Untuk melaporkan dengan sopan bahwa sudah selesai, ubah ます menjadi ました. Jika belum, katakan まだ〜ていません.","Untuk melaporkan dengan sopan bahawa sudah siap, tukar ます kepada ました. Jika belum, sebut まだ〜ていません.","Para informar con cortesía de que algo está hecho, cambie ます por ました. Si aún no, diga まだ〜ていません."],
+ "時刻＋から":["Time + から (from)","Giờ + から (từ)","เวลา + から (ตั้งแต่)","Waktu + から (mulai)","Masa + から (dari)","Hora + から (desde)"],
+ "テストは ９時からです。":["The test is from 9 o'clock.","Bài kiểm tra bắt đầu từ 9 giờ.","สอบเริ่มตั้งแต่ 9 โมง","Ujiannya mulai jam 9.","Ujian mula dari pukul 9.","El examen es desde las 9."],
+ "開始時刻には「から」を使います。「まで」は終わる時刻や期限を表します。":["Use から for a starting time. まで shows an ending time or deadline.","Dùng から cho giờ bắt đầu. まで chỉ giờ kết thúc hoặc hạn chót.","ใช้ から กับเวลาเริ่ม まで แสดงเวลาสิ้นสุดหรือกำหนดส่ง","Gunakan から untuk waktu mulai. まで menunjukkan waktu selesai atau tenggat.","Gunakan から untuk masa mula. まで menunjukkan masa tamat atau tarikh akhir.","Use から para la hora de inicio. まで indica la hora de fin o el plazo."],
+ "名詞＋は＋いつまでですか":["Noun + は + いつまでですか (until when)","Danh từ + は + いつまでですか (đến khi nào)","คำนาม + は + いつまでですか (ถึงเมื่อไร)","Nomina + は + いつまでですか (sampai kapan)","Kata nama + は + いつまでですか (sampai bila)","Sustantivo + は + いつまでですか (hasta cuándo)"],
+ "レポートは いつまでですか。":["When is the report due?","Báo cáo hạn đến khi nào?","รายงานต้องส่งถึงเมื่อไร","Laporannya sampai kapan?","Laporan perlu dihantar bila?","¿Hasta cuándo es el informe?"],
+ "提出の期限を聞くときは「いつまで」を使います。「いつから」は始まる時期を聞きます。":["Use いつまで to ask about a deadline. いつから asks when something starts.","Dùng いつまで khi hỏi hạn nộp. いつから hỏi thời điểm bắt đầu.","ถามกำหนดส่งด้วย いつまで いつから ถามเวลาเริ่ม","Gunakan いつまで untuk menanyakan tenggat. いつから menanyakan kapan mulai.","Gunakan いつまで untuk bertanya tarikh akhir. いつから bertanya bila bermula.","Use いつまで para preguntar por un plazo. いつから pregunta cuándo empieza."],
+ "名詞＋は＋名詞＋です":["Noun + は + noun + です","Danh từ + は + danh từ + です","คำนาม + は + คำนาม + です","Nomina + は + nomina + です","Kata nama + は + kata nama + です","Sustantivo + は + sustantivo + です"],
+ "わたしは リンです。":["I'm Lin.","Tôi là Linh.","ฉันชื่อลิน","Saya Lin.","Saya Lin.","Soy Lin."],
+ "「は」で話題を示し、文の終わりに「です」を付けます。話題の「は」は「わ」と読みます。":["は marks the topic, and です goes at the end of the sentence. The topic は is read \"wa\".","は chỉ chủ đề, cuối câu thêm です. は chủ đề đọc là \"wa\".","は แสดงหัวเรื่อง และใส่ です ท้ายประโยค は ที่เป็นหัวเรื่องอ่านว่า \"wa\"","は menandai topik, dan です di akhir kalimat. は penanda topik dibaca \"wa\".","は menandakan topik, dan です di hujung ayat. は penanda topik dibaca \"wa\".","は marca el tema y です va al final de la oración. El は de tema se lee \"wa\"."],
+ "場所＋から＋来ました":["Place + から + 来ました (came from)","Địa điểm + から + 来ました (đến từ)","สถานที่ + から + 来ました (มาจาก)","Tempat + から + 来ました (datang dari)","Tempat + から + 来ました (datang dari)","Lugar + から + 来ました (vengo de)"],
+ "ダナンから 来ました。":["I'm from Da Nang.","Tôi đến từ Đà Nẵng.","มาจากดานัง","Saya dari Da Nang.","Saya dari Da Nang.","Soy de Da Nang."],
+ "出発地や出身地を表す語の後に「から」を置きます。「まで」は到着点・範囲の終点を表します。":["Put から after a word for a starting point or hometown. まで marks the arrival point or the end of a range.","Đặt から sau từ chỉ nơi xuất phát hoặc quê quán. まで chỉ điểm đến hoặc điểm cuối của phạm vi.","วาง から หลังคำที่บอกจุดออกเดินทางหรือบ้านเกิด まで แสดงจุดหมายหรือจุดสิ้นสุดของขอบเขต","Taruh から setelah kata tempat berangkat atau asal. まで menandai titik tujuan atau akhir rentang.","Letakkan から selepas perkataan tempat bertolak atau tempat asal. まで menandakan titik tiba atau hujung julat.","Ponga から después del lugar de salida u origen. まで marca el punto de llegada o el final de un rango."],
+ "名詞＋は＋何時ですか":["Noun + は + 何時ですか (what time)","Danh từ + は + 何時ですか (mấy giờ)","คำนาม + は + 何時ですか (กี่โมง)","Nomina + は + 何時ですか (jam berapa)","Kata nama + は + 何時ですか (pukul berapa)","Sustantivo + は + 何時ですか (a qué hora)"],
+ "しゅっぱつは なんじですか。":["What time is the departure?","Mấy giờ xuất phát?","ออกเดินทางกี่โมง","Berangkatnya jam berapa?","Bertolak pukul berapa?","¿A qué hora es la salida?"],
+ "時刻を聞く疑問語は「なんじ」です。「なんにち」は日付、「なんようび」は曜日を聞きます。":["The question word for time is なんじ. なんにち asks the date; なんようび asks the day of the week.","Từ để hỏi giờ là なんじ. なんにち hỏi ngày, なんようび hỏi thứ.","คำถามเรื่องเวลาคือ なんじ なんにち ถามวันที่ なんようび ถามวันในสัปดาห์","Kata tanya untuk jam adalah なんじ. なんにち menanyakan tanggal, なんようび menanyakan hari.","Kata tanya untuk masa ialah なんじ. なんにち bertanya tarikh, なんようび bertanya hari.","La palabra interrogativa para la hora es なんじ. なんにち pregunta la fecha; なんようび, el día de la semana."],
+ "時刻＋に＋動詞":["Time + に + verb","Giờ + に + động từ","เวลา + に + คำกริยา","Waktu + に + verba","Masa + に + kata kerja","Hora + に + verbo"],
+ "８時に 起きます。":["I get up at 8 o'clock.","Tôi thức dậy lúc 8 giờ.","ตื่นนอนตอน 8 โมง","Saya bangun jam 8.","Saya bangun pukul 8.","Me levanto a las 8."],
+ "行動をする具体的な時刻には「に」を付けます。「８時まで」は期限を表します。":["Put に after the exact time of an action. 8時まで shows a deadline.","Gắn に sau giờ cụ thể của hành động. 8時まで chỉ hạn chót.","ใส่ に หลังเวลาที่ทำกิจกรรม 8時まで แสดงกำหนดเวลา","Tambahkan に setelah jam tertentu suatu kegiatan. 8時まで menunjukkan batas waktu.","Letakkan に selepas masa tepat sesuatu tindakan. 8時まで menunjukkan had masa.","Ponga に después de la hora concreta de una acción. 8時まで indica un plazo."],
+ "場所＋に＋名詞＋が＋あります":["Place + に + noun + が + あります (there is)","Địa điểm + に + danh từ + が + あります (có)","สถานที่ + に + คำนาม + が + あります (มี)","Tempat + に + nomina + が + あります (ada)","Tempat + に + kata nama + が + あります (ada)","Lugar + に + sustantivo + が + あります (hay)"],
+ "２階に 受付が あります。":["The reception desk is on the 2nd floor.","Ở tầng 2 có quầy lễ tân.","ชั้น 2 มีแผนกต้อนรับ","Di lantai 2 ada resepsionis.","Di tingkat 2 ada kaunter penerimaan.","En el 2.º piso está la recepción."],
+ "物や施設がある場所に「に」、あるものに「が」を付けます。":["Put に after the place where a thing or facility is, and が after the thing.","Gắn に sau nơi có đồ vật hoặc cơ sở, gắn が sau thứ có ở đó.","ใส่ に หลังสถานที่ที่มีสิ่งของหรือสิ่งอำนวยความสะดวก และใส่ が หลังสิ่งที่มี","Tambahkan に setelah tempat benda atau fasilitas berada, dan が setelah benda yang ada.","Letakkan に selepas tempat barang atau kemudahan berada, dan が selepas benda yang ada.","Ponga に después del lugar donde está la cosa o instalación, y が después de lo que hay."],
+ "お休みは 火曜日です。":["We are closed on Tuesdays.","Ngày nghỉ là thứ Ba.","วันหยุดคือวันอังคาร","Liburnya hari Selasa.","Cuti pada hari Selasa.","Cerramos los martes."],
+ "掲示にある情報を文で伝えるときは、話題の後に「は」、文末に「です」を置きます。":["To say the information on a sign in a sentence, put は after the topic and です at the end.","Khi nói thông tin trên biển báo thành câu, đặt は sau chủ đề và です ở cuối câu.","เมื่อบอกข้อมูลบนป้ายเป็นประโยค ให้วาง は หลังหัวเรื่อง และ です ท้ายประโยค","Untuk menyampaikan informasi di papan tanda sebagai kalimat, taruh は setelah topik dan です di akhir.","Untuk menyampaikan maklumat papan tanda dalam ayat, letakkan は selepas topik dan です di hujung.","Para decir en una oración la información de un letrero, ponga は después del tema y です al final."],
+ "これ＋は＋名詞＋です":["これ + は + noun + です (this is)","これ + は + danh từ + です (đây là)","これ + は + คำนาม + です (นี่คือ)","これ + は + nomina + です (ini adalah)","これ + は + kata nama + です (ini ialah)","これ + は + sustantivo + です (esto es)"],
+ "これは みずです。":["This is water.","Đây là nước.","นี่คือน้ำ","Ini air.","Ini air.","Esto es agua."],
+ "手元の物を示す「これ」を話題にして、その名前を「です」の前に置きます。":["Make これ (the thing in front of you) the topic, and put its name before です.","Lấy これ (vật trước mặt) làm chủ đề và đặt tên của nó trước です.","ใช้ これ (ของที่อยู่ตรงหน้า) เป็นหัวเรื่อง แล้ววางชื่อของมันไว้หน้า です","Jadikan これ (benda di depan) sebagai topik, lalu taruh namanya sebelum です.","Jadikan これ (benda di hadapan) sebagai topik, dan letakkan namanya sebelum です.","Tome これ (lo que tiene delante) como tema y ponga su nombre antes de です."],
+ "名詞＋の＋名詞":["Noun + の + noun","Danh từ + の + danh từ","คำนาม + の + คำนาม","Nomina + の + nomina","Kata nama + の + kata nama","Sustantivo + の + sustantivo"],
+ "バスの えです。":["It's a picture of a bus.","Đây là tranh xe buýt.","เป็นรูปรถบัส","Ini gambar bus.","Ini gambar bas.","Es un dibujo de un autobús."],
+ "「の」の前の語が後ろの語を説明します。「バスの え」は、バスが描いてある絵です。":["The word before の describes the word after it. バスの え is a picture showing a bus.","Từ trước の bổ nghĩa cho từ sau. バスの え là bức tranh vẽ xe buýt.","คำหน้า の ขยายคำหลัง バスの え คือรูปที่วาดรถบัส","Kata sebelum の menjelaskan kata sesudahnya. バスの え adalah gambar bergambar bus.","Perkataan sebelum の menerangkan perkataan selepasnya. バスの え ialah gambar bas.","La palabra antes de の describe la palabra que va después. バスの え es un dibujo de un autobús."],
+ "名詞＋を":["Noun + を","Danh từ + を","คำนาม + を","Nomina + を","Kata nama + を","Sustantivo + を"],
+ "「を」は、動作の対象を表します。「に」は時刻など、「で」は動作の場所などを表します。":["を marks the object of an action. に marks things like times, and で marks the place of an action.","を chỉ đối tượng của hành động. に chỉ thời điểm…, で chỉ nơi diễn ra hành động….","を แสดงกรรมของการกระทำ に แสดงเวลา ฯลฯ で แสดงสถานที่ทำกิจกรรม ฯลฯ","を menandai objek tindakan. に menandai waktu dan sebagainya, で menandai tempat tindakan dan sebagainya.","を menandakan objek tindakan. に menandakan masa dan lain-lain, で menandakan tempat tindakan dan lain-lain.","を marca el objeto de la acción. に marca la hora, etc., y で el lugar de la acción, etc."],
+ "時刻＋に":["Time + に","Giờ + に","เวลา + に","Waktu + に","Masa + に","Hora + に"],
+ "７時に おきます。":["I get up at 7 o'clock.","Tôi thức dậy lúc 7 giờ.","ตื่นนอนตอน 7 โมง","Saya bangun jam 7.","Saya bangun pukul 7.","Me levanto a las 7."],
+ "数字で表した時刻のうしろに「に」をつけると、その時刻に何をするかが伝わります。":["Putting に after a time written in numbers tells what you do at that time.","Gắn に sau giờ viết bằng số để nói làm gì vào giờ đó.","ใส่ に หลังเวลาที่เขียนเป็นตัวเลข เพื่อบอกว่าทำอะไรในเวลานั้น","Menambahkan に setelah jam yang ditulis dengan angka menyampaikan apa yang dilakukan pada jam itu.","Meletakkan に selepas masa yang ditulis dengan angka menyatakan apa yang dibuat pada masa itu.","Poner に tras una hora escrita en números dice qué hace a esa hora."],
+ "て形＋ください":["て-form + ください","Thể て + ください","รูป て + ください","Bentuk て + ください","Bentuk て + ください","Forma て + ください"],
+ "あいてに ていねいに たのみます。「よむ」は「よんで」、「かく」は「かいて」に かわります。":["Ask someone politely. よむ becomes よんで, and かく becomes かいて.","Nhờ người khác một cách lịch sự. よむ thành よんで, かく thành かいて.","ขอร้องอีกฝ่ายอย่างสุภาพ よむ เป็น よんで かく เป็น かいて","Meminta dengan sopan. よむ menjadi よんで, かく menjadi かいて.","Meminta dengan sopan. よむ menjadi よんで, かく menjadi かいて.","Pida algo con cortesía. よむ pasa a よんで y かく a かいて."],
+ "ます形の語幹＋たいです":["ます-stem + たいです (want to)","Gốc thể ます + たいです (muốn)","รากรูป ます + たいです (อยาก)","Akar bentuk ます + たいです (ingin)","Akar bentuk ます + たいです (mahu)","Raíz de la forma ます + たいです (querer)"],
+ "じぶんの きぼうを いうときに つかいます。「のみます」の「ます」を「たいです」に かえます。":["Use it to say what you want. Change the ます of のみます to たいです.","Dùng khi nói mong muốn của mình. Đổi ます trong のみます thành たいです.","ใช้เมื่อบอกความต้องการของตัวเอง เปลี่ยน ます ของ のみます เป็น たいです","Dipakai untuk menyatakan keinginan sendiri. Ganti ます pada のみます menjadi たいです.","Digunakan untuk menyatakan kehendak sendiri. Tukar ます pada のみます kepada たいです.","Se usa para decir lo que uno quiere. Cambie el ます de のみます por たいです."],
+ "辞書形＋つもりです":["Dictionary form + つもりです (plan to)","Thể từ điển + つもりです (định)","รูปพจนานุกรม + つもりです (ตั้งใจจะ)","Bentuk kamus + つもりです (berencana)","Bentuk kamus + つもりです (bercadang)","Forma de diccionario + つもりです (pensar hacer)"],
+ "らいしゅう ひっこす つもりです。":["I'm planning to move next week.","Tuần sau tôi định chuyển nhà.","สัปดาห์หน้าตั้งใจจะย้ายบ้าน","Minggu depan saya berencana pindah rumah.","Minggu depan saya bercadang berpindah rumah.","Pienso mudarme la próxima semana."],
+ "じぶんで きめた よていに つかいます。「ためです」は もくてきを せつめいする ときの かたちです。":["Use it for plans you have decided yourself. ためです is the form for explaining a purpose.","Dùng cho dự định mình đã quyết. ためです là cách nói để giải thích mục đích.","ใช้กับแผนที่ตัดสินใจเอง ためです เป็นรูปที่ใช้อธิบายจุดประสงค์","Dipakai untuk rencana yang diputuskan sendiri. ためです adalah bentuk untuk menjelaskan tujuan.","Digunakan untuk rancangan yang diputuskan sendiri. ためです ialah bentuk untuk menerangkan tujuan.","Se usa para planes que uno ha decidido. ためです es la forma para explicar un propósito."],
+ "ない形の「ない」を取る＋なければなりません":["ない-form without ない + なければなりません (must)","Bỏ ない của thể ない + なければなりません (phải)","ตัด ない ของรูป ない + なければなりません (ต้อง)","Bentuk ない tanpa ない + なければなりません (harus)","Bentuk ない tanpa ない + なければなりません (mesti)","Forma ない sin ない + なければなりません (tener que)"],
+ "しなければ いけないことを つたえます。「かえらない」から「ない」を とって つなげます。":["Say what you have to do. Take ない off かえらない and connect it.","Nói việc phải làm. Bỏ ない của かえらない rồi nối vào.","บอกสิ่งที่ต้องทำ ตัด ない ออกจาก かえらない แล้วต่อเข้าไป","Menyatakan hal yang harus dilakukan. Buang ない dari かえらない lalu sambungkan.","Menyatakan perkara yang mesti dibuat. Buang ない daripada かえらない lalu sambungkan.","Dice lo que hay que hacer. Quite ない de かえらない y únalo."],
+ "た形＋ことがあります":["た-form + ことがあります (have done)","Thể た + ことがあります (đã từng)","รูป た + ことがあります (เคย)","Bentuk た + ことがあります (pernah)","Bentuk た + ことがあります (pernah)","Forma た + ことがあります (haber hecho alguna vez)"],
+ "まえに した けいけんを つたえます。「したことが あります」は、今する ことでは ありません。":["Talk about something you have done before. したことがあります is not about doing it now.","Nói về kinh nghiệm đã làm trước đây. したことがあります không phải là việc làm bây giờ.","บอกประสบการณ์ที่เคยทำมาก่อน したことがあります ไม่ใช่สิ่งที่ทำตอนนี้","Menyatakan pengalaman yang pernah dilakukan. したことがあります bukan sesuatu yang dilakukan sekarang.","Menyatakan pengalaman yang pernah dilakukan. したことがあります bukan perkara yang dibuat sekarang.","Habla de una experiencia pasada. したことがあります no habla de algo que se hace ahora."],
+ "辞書形＋ようになりました":["Dictionary form + ようになりました (have come to)","Thể từ điển + ようになりました (đã trở nên)","รูปพจนานุกรม + ようになりました (กลายเป็น…แล้ว)","Bentuk kamus + ようになりました (menjadi)","Bentuk kamus + ようになりました (sudah menjadi)","Forma de diccionario + ようになりました (haber llegado a)"],
+ "はやく おきるように なりました。":["I've started getting up early.","Tôi đã dậy sớm hơn.","ตื่นเช้าขึ้นแล้ว","Saya jadi bangun pagi.","Saya sudah bangun awal.","He empezado a levantarme temprano."],
+ "まえと かわった しゅうかんや、できるように なったことを いいます。":["Talk about a habit that changed or something you can now do.","Nói về thói quen đã thay đổi so với trước, hoặc việc nay đã làm được.","พูดถึงนิสัยที่เปลี่ยนจากเดิม หรือสิ่งที่ตอนนี้ทำได้แล้ว","Menyatakan kebiasaan yang berubah dari sebelumnya, atau hal yang kini bisa dilakukan.","Menyatakan tabiat yang berubah daripada dahulu, atau perkara yang kini boleh dilakukan.","Habla de un hábito que ha cambiado o de algo que ahora puede hacer."],
+ "名詞＋のため":["Noun + のため (because of)","Danh từ + のため (vì)","คำนาม + のため (เนื่องจาก)","Nomina + のため (karena)","Kata nama + のため (disebabkan)","Sustantivo + のため (debido a)"],
+ "うしろに起きたことを置くと、「ため」は原因を表します。目的を表す用法もあります。":["When what happened comes after it, ため shows a cause. It can also show a purpose.","Khi phía sau là việc đã xảy ra, ため chỉ nguyên nhân. Cũng có cách dùng chỉ mục đích.","เมื่อตามด้วยสิ่งที่เกิดขึ้น ため แสดงสาเหตุ และยังใช้แสดงจุดประสงค์ได้ด้วย","Jika diikuti kejadian, ため menunjukkan sebab. Ada juga penggunaan untuk tujuan.","Jika diikuti kejadian, ため menunjukkan sebab. Ada juga penggunaan untuk tujuan.","Si después va lo que ocurrió, ため indica la causa. También puede indicar propósito."],
+ "普通形＋はずだ":["Plain form + はずだ (should be)","Thể thông thường + はずだ (chắc chắn là)","รูปธรรมดา + はずだ (น่าจะ)","Bentuk biasa + はずだ (seharusnya)","Bentuk biasa + はずだ (sepatutnya)","Forma simple + はずだ (debería)"],
+ "知っている情報や理由から、そうだと予想するときに使います。":["Use it when you expect something to be so, based on what you know or a reason.","Dùng khi dự đoán là như vậy dựa trên thông tin hoặc lý do mình biết.","ใช้เมื่อคาดว่าเป็นเช่นนั้นจากข้อมูลหรือเหตุผลที่รู้","Dipakai saat menduga begitu berdasarkan informasi atau alasan yang diketahui.","Digunakan apabila menjangka begitu berdasarkan maklumat atau sebab yang diketahui.","Se usa al suponer algo a partir de información o razones conocidas."],
+ "辞書形＋ことになった":["Dictionary form + ことになった (it was decided)","Thể từ điển + ことになった (đã được quyết định)","รูปพจนานุกรม + ことになった (ได้ตัดสินแล้วว่า)","Bentuk kamus + ことになった (sudah diputuskan)","Bentuk kamus + ことになった (sudah diputuskan)","Forma de diccionario + ことになった (se ha decidido)"],
+ "話し合いや決定の結果として、これからすることが決まったと伝えます。":["Says that, as a result of discussion or a decision, what will happen has been decided.","Truyền đạt rằng việc sắp làm đã được quyết định sau khi bàn bạc hoặc quyết định.","บอกว่าสิ่งที่จะทำต่อไปได้ถูกตัดสินแล้วจากการหารือหรือการตัดสินใจ","Menyampaikan bahwa hal yang akan dilakukan sudah diputuskan sebagai hasil diskusi atau keputusan.","Menyatakan bahawa perkara yang akan dibuat sudah diputuskan hasil perbincangan atau keputusan.","Comunica que, tras una conversación o decisión, se ha decidido lo que se hará."],
+ "辞書形＋たびに":["Dictionary form + たびに (every time)","Thể từ điển + たびに (mỗi lần)","รูปพจนานุกรม + たびに (ทุกครั้งที่)","Bentuk kamus + たびに (setiap kali)","Bentuk kamus + たびに (setiap kali)","Forma de diccionario + たびに (cada vez que)"],
+ "同じことが起こると、そのとき毎回、後ろのことも起こると伝えます。":["Says that every time the same thing happens, the following thing also happens.","Truyền đạt rằng mỗi lần việc đó xảy ra thì việc phía sau cũng xảy ra.","บอกว่าทุกครั้งที่สิ่งเดียวกันเกิดขึ้น สิ่งที่ตามมาก็เกิดขึ้นด้วย","Menyampaikan bahwa setiap kali hal yang sama terjadi, hal berikutnya juga terjadi.","Menyatakan bahawa setiap kali perkara yang sama berlaku, perkara seterusnya juga berlaku.","Comunica que cada vez que ocurre lo mismo, también ocurre lo que sigue."],
+ "名詞＋に際して":["Noun + に際して (on the occasion of)","Danh từ + に際して (khi, nhân dịp)","คำนาม + に際して (ในการ…/เมื่อ…)","Nomina + に際して (pada saat)","Kata nama + に際して (semasa)","Sustantivo + に際して (con motivo de)"],
+ "手続きや特別な機会の場面で使います。後ろに、そのとき必要な準備や注意を書きます。":["Used for procedures and special occasions. After it, write what you must prepare or watch out for then.","Dùng trong thủ tục hoặc dịp đặc biệt. Phía sau ghi sự chuẩn bị hoặc lưu ý cần thiết lúc đó.","ใช้ในการทำเรื่องหรือโอกาสพิเศษ ข้างหลังเขียนการเตรียมหรือข้อควรระวังที่จำเป็นในตอนนั้น","Dipakai dalam prosedur atau kesempatan khusus. Setelahnya ditulis persiapan atau perhatian yang diperlukan.","Digunakan dalam prosedur atau peristiwa khas. Selepasnya ditulis persediaan atau perhatian yang perlu.","Se usa en trámites y ocasiones especiales. Después se escribe la preparación o precaución necesaria."],
+ "た形＋上で":["た-form + 上で (after doing)","Thể た + 上で (sau khi)","รูป た + 上で (หลังจาก…แล้ว)","Bentuk た + 上で (setelah)","Bentuk た + 上で (selepas)","Forma た + 上で (después de)"],
+ "最初の動作を済ませてから、次の動作を行うという順序を表します。":["Shows the order: finish the first action, then do the next one.","Chỉ thứ tự: làm xong hành động đầu rồi mới làm hành động tiếp theo.","แสดงลำดับว่า ทำการกระทำแรกเสร็จก่อนแล้วจึงทำการกระทำถัดไป","Menunjukkan urutan: menyelesaikan tindakan pertama, lalu melakukan tindakan berikutnya.","Menunjukkan urutan: siapkan tindakan pertama, kemudian lakukan tindakan seterusnya.","Indica el orden: terminar la primera acción y luego hacer la siguiente."],
+ "名詞＋によっては":["Noun + によっては (depending on)","Danh từ + によっては (tùy theo)","คำนาม + によっては (ขึ้นอยู่กับ)","Nomina + によっては (tergantung)","Kata nama + によっては (bergantung pada)","Sustantivo + によっては (según)"],
+ "ある条件に当てはまる場合だけ、通常と異なることが起こり得ると述べます。":["Says that something unusual may happen only when a certain condition applies.","Nói rằng chỉ khi rơi vào một điều kiện nhất định thì có thể xảy ra điều khác thường.","บอกว่าเฉพาะกรณีที่ตรงกับเงื่อนไขบางอย่าง อาจเกิดสิ่งที่ต่างจากปกติ","Menyatakan bahwa hanya jika memenuhi syarat tertentu, bisa terjadi hal yang berbeda dari biasanya.","Menyatakan bahawa hanya jika memenuhi syarat tertentu, perkara yang luar biasa mungkin berlaku.","Dice que solo cuando se cumple cierta condición puede ocurrir algo distinto de lo normal."],
+ "普通形＋一方で":["Plain form + 一方で (while)","Thể thông thường + 一方で (trong khi)","รูปธรรมดา + 一方で (ในขณะที่)","Bentuk biasa + 一方で (sementara)","Bentuk biasa + 一方で (sementara)","Forma simple + 一方で (mientras que)"],
+ "便利である一方で、維持に費用がかかる。":["While it is convenient, it costs money to maintain.","Tuy tiện lợi nhưng tốn chi phí duy trì.","แม้จะสะดวก แต่มีค่าใช้จ่ายในการดูแล","Meskipun praktis, biaya perawatannya mahal.","Walaupun mudah, kos penyelenggaraannya tinggi.","Aunque es práctico, su mantenimiento cuesta dinero."],
+ "一つの物事の異なる側面を対比します。名詞やナ形容詞を使う場合は「である一方で」などの形です。":["Contrasts different sides of one thing. With nouns and な-adjectives, the form is である一方で.","Đối chiếu các mặt khác nhau của một sự việc. Với danh từ và tính từ đuôi な, dùng dạng である一方で.","เปรียบเทียบด้านที่ต่างกันของเรื่องเดียว ถ้าใช้คำนามหรือคุณศัพท์ な ใช้รูป である一方で","Membandingkan sisi berbeda dari satu hal. Untuk nomina dan adjektiva な, bentuknya である一方で.","Membandingkan sisi berbeza sesuatu perkara. Bagi kata nama dan adjektif な, bentuknya である一方で.","Contrasta distintos aspectos de una misma cosa. Con sustantivos y adjetivos な, la forma es である一方で."],
+ "名詞＋とは裏腹に":["Noun + とは裏腹に (contrary to)","Danh từ + とは裏腹に (trái với)","คำนาม + とは裏腹に (ตรงข้ามกับ)","Nomina + とは裏腹に (berlawanan dengan)","Kata nama + とは裏腹に (bertentangan dengan)","Sustantivo + とは裏腹に (al contrario de)"],
+ "期待・意図などに反する結果を述べます。「と相まって」は要因が重なるという意味です。":["States a result that goes against an expectation or intention. と相まって means that factors combine.","Nói về kết quả trái với kỳ vọng hay ý định. と相まって nghĩa là các yếu tố cộng hưởng với nhau.","บอกผลที่ขัดกับความคาดหวังหรือความตั้งใจ と相まって หมายถึงปัจจัยหลายอย่างประกอบกัน","Menyatakan hasil yang berlawanan dengan harapan atau niat. と相まって berarti beberapa faktor bergabung.","Menyatakan hasil yang bertentangan dengan jangkaan atau niat. と相まって bermaksud beberapa faktor bergabung.","Expresa un resultado contrario a lo esperado o pretendido. と相まって significa que varios factores se suman."],
+ "名詞＋のいかんにかかわらず":["Noun + のいかんにかかわらず (regardless of)","Danh từ + のいかんにかかわらず (bất kể)","คำนาม + のいかんにかかわらず (ไม่ว่า…อย่างไร)","Nomina + のいかんにかかわらず (tanpa memandang)","Kata nama + のいかんにかかわらず (tanpa mengira)","Sustantivo + のいかんにかかわらず (sin importar)"],
+ "何の状態・結果であるかを問わず、後ろの取り扱いが同じであるという硬い表現です。":["A formal expression: whatever the state or result, what follows is handled the same way.","Cách nói trang trọng: dù trạng thái hay kết quả thế nào, cách xử lý phía sau vẫn như nhau.","สำนวนแบบเป็นทางการ: ไม่ว่าสภาพหรือผลจะเป็นอย่างไร การจัดการข้างหลังก็เหมือนกัน","Ungkapan formal: apa pun keadaan atau hasilnya, perlakuan selanjutnya tetap sama.","Ungkapan rasmi: walau apa pun keadaan atau hasilnya, layanan selepasnya tetap sama.","Expresión formal: sea cual sea el estado o resultado, lo que sigue se trata igual."],
+ "名詞・辞書形＋に値する":["Noun / dictionary form + に値する (deserve)","Danh từ / thể từ điển + に値する (đáng)","คำนาม/รูปพจนานุกรม + に値する (สมควรแก่)","Nomina / bentuk kamus + に値する (layak)","Kata nama / bentuk kamus + に値する (wajar)","Sustantivo / forma de diccionario + に値する (merecer)"],
+ "その行為や評価を与えるだけの価値があると判断する表現です。":["Judges that something is worth that action or evaluation.","Cách nói đánh giá rằng điều đó có đủ giá trị để nhận hành động hay đánh giá ấy.","สำนวนที่ตัดสินว่ามีคุณค่าพอที่จะได้รับการกระทำหรือการประเมินนั้น","Ungkapan yang menilai bahwa sesuatu cukup bernilai untuk tindakan atau penilaian itu.","Ungkapan yang menilai bahawa sesuatu cukup bernilai untuk tindakan atau penilaian itu.","Expresión que juzga que algo vale lo suficiente para esa acción o valoración."],
+ "感情を表す名詞＋を禁じ得ない":["Noun of feeling + を禁じ得ない (cannot help feeling)","Danh từ chỉ cảm xúc + を禁じ得ない (không khỏi)","คำนามแสดงความรู้สึก + を禁じ得ない (อดไม่ได้ที่จะ)","Nomina perasaan + を禁じ得ない (tak kuasa menahan)","Kata nama perasaan + を禁じ得ない (tidak dapat menahan)","Sustantivo de emoción + を禁じ得ない (no poder evitar)"],
+ "その手紙を読み、涙を禁じ得なかった。":["Reading the letter, I could not hold back my tears.","Đọc lá thư đó, tôi không cầm được nước mắt.","อ่านจดหมายนั้นแล้วอดน้ำตาไหลไม่ได้","Membaca surat itu, saya tak kuasa menahan air mata.","Membaca surat itu, saya tidak dapat menahan air mata.","Al leer esa carta, no pude contener las lágrimas."],
+ "自然に生じる感情や反応を抑えられないという硬い表現です。":["A formal expression: you cannot hold back a feeling or reaction that arises naturally.","Cách nói trang trọng: không thể kìm nén cảm xúc hay phản ứng tự nhiên nảy sinh.","สำนวนแบบเป็นทางการ: กลั้นความรู้สึกหรือปฏิกิริยาที่เกิดขึ้นเองไม่ได้","Ungkapan formal: tidak bisa menahan perasaan atau reaksi yang muncul secara alami.","Ungkapan rasmi: tidak dapat menahan perasaan atau reaksi yang timbul secara semula jadi.","Expresión formal: no poder contener una emoción o reacción que surge de forma natural."]
+};
+function contentGloss(text,lang) {
+ const index=contentLanguages.indexOf(lang);
+ return index<0 ? "" : contentTranslations[text]?.[index] ?? "";
 }
 function learnerText(tag,text,parent,showRomaji) {
  return addReading(element(tag,'',parent),text,showRomaji);
@@ -1754,6 +1948,17 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  const lang = by('lang').value;
  const showRomaji = values.reading === '0';
  const japanese = (tag,text,parent) => learnerText(tag,text,parent,showRomaji);
+ // Lesson content in Japanese, with its translation in the UI language under it (§ 教材の翻訳併記).
+ const glossed = (tag,text,parent,source=text) => {
+  const node=japanese(tag,text,parent);
+  const value=contentGloss(source,lang);
+  if(value) {
+   const line=element('span',value,node);
+   line.className='content-gloss';
+   line.lang=lang;
+  }
+  return node;
+ };
  const heading = (tag,text,parent) => lang === 'ja' ? japanese(tag,text,parent) : element(tag,text,parent);
  const labels = drillLabels[lang];
  const [goalLabel,,,exercise,check] = split(t[18]);
@@ -1761,18 +1966,18 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
  const records = [...new Set(drills.map(item=>item.record))];
  for (const key of keys) {
   const [name,goal,a,b,c] = topics[key];
-  japanese('h3',name,lesson);
+  glossed('h3',name,lesson);
   const goalLine = heading('p',goalLabel+' · ',lesson);
-  japanese('span',goal,goalLine);
+  glossed('span',goal,goalLine);
   if (phase === 2) continue;
   const examples = element('ul','',lesson);
-  [a,b,c].forEach(sentence => japanese('li',sentence,examples));
+  [a,b,c].forEach(sentence => glossed('li',sentence,examples));
  }
  heading('h3',labels[0],lesson);
  createDeck(lesson,records,'grammar',lang,([name,explanation,example],front,back)=>{
-  japanese('h4',name,front);
-  japanese('p',example,front);
-  japanese('p',explanation,back);
+  glossed('h4',name,front);
+  glossed('p',example,front);
+  glossed('p',explanation,back);
  });
  heading('h3',exercise+' ('+drills.length+')',lesson);
  createWhiteboard(lesson,drills,lang,({format,prompt,record,answer},front,back,index)=>{
@@ -1780,15 +1985,15 @@ function renderMaterials(lesson,keys,phase,values,minutes,t) {
   addReading(element('p','',front),prompt,showRomaji,format===0 ? labels[1] : undefined);
   heading('h4',check,back);
   japanese('p',answer,back);
-  japanese('p',record[1],back);
+  glossed('p',record[1],back);
  });
  const practice = element('aside','',lesson);
  heading('strong',labels[6],practice);
- japanese('p',topics[keys[0]][1],practice);
+ glossed('p',topics[keys[0]][1],practice);
  if (minutes >= 45) {
   for (const [, ,example] of records.slice(0,minutes >= 75 ? 3 : 2)) {
    const variation = heading('p',labels[3]+' ',practice);
-   japanese('span','「'+example+'」',variation);
+   glossed('span','「'+example+'」',variation,example);
    heading('span',lang === 'ja' ? ' 名詞や時刻を変えて、同じ文型で言い直しましょう。' : ' Change one detail and use the same pattern again.',variation);
   }
  }
