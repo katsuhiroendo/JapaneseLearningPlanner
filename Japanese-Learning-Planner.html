@@ -906,7 +906,7 @@ function hiraganaOf(text) {
 }
 // Words of one note line with their offsets in the line and, for kanji, a reading. A kana reading typed by the
 // teacher for the line fills in unknown kanji (and corrects dictionary readings when they do not fit it).
-function noteRubyParts(line,override) {
+function noteReadingGroups(line) {
  const han=/[\p{Script=Han}々]/u;
  const tokens=[];
  let at=0;
@@ -928,27 +928,54 @@ function noteRubyParts(line,override) {
   }
   groups.push({...token,unknown});
  }
+ return groups;
+}
+// Readings of the kanji groups of a line taken from a kana reading of the whole line, or null when the reading does
+// not fit the line (its kana, particles and the readings the dictionary knows).
+function noteReadingMatch(groups,override) {
+ const han=/[\p{Script=Han}々]/u;
  const reading=hiraganaOf((override ?? '').replace(/\s+/g,''));
- if(reading) {
-  const escape=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  for(const loose of [false,true]) {
-   const slots=[];
-   const source=groups.map((group,index)=>{
-    if(group.unknown || (loose && group.kana && han.test(group.display))) {
-     slots.push(index);
-     return '(.+?)';
-    }
-    if(group.kana) return escape(hiraganaOf(group.kana));
-    const plain=group.display.replace(/\s+/g,'');
-    return plain ? '(?:'+escape(plain)+')?' : '';
-   }).join('');
-   const match=reading.match(new RegExp('^'+source+'$','u'));
-   if(match) {
-    slots.forEach((index,n)=>groups[index].kana=match[n+1]);
-    break;
+ if(!reading) return null;
+ const escape=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ for(const loose of [false,true]) {
+  const slots=[];
+  const source=groups.map((group,index)=>{
+   if(group.unknown || (loose && group.kana && han.test(group.display))) {
+    slots.push(index);
+    return '(.+?)';
    }
-  }
+   if(group.kana) return escape(hiraganaOf(group.kana));
+   const plain=group.display.replace(/\s+/g,'');
+   return plain ? '(?:'+escape(plain)+')?' : '';
+  }).join('');
+  const match=reading.match(new RegExp('^'+source+'$','u'));
+  if(match) return new Map(slots.map((index,n)=>[index,match[n+1]]));
  }
+ return null;
+}
+// The kana reading for each note line. The teacher types readings in one field, line by line, and usually only for
+// the lines with unknown kanji: a reading is used for the line at the same position when it fits that line,
+// otherwise for the first other line it fits; a reading that fits no line is not used.
+function noteLineReadings(lines,kanaText) {
+ const readings=(kanaText ?? '').split('\n').map(text=>text.trim());
+ const result=lines.map(()=>'');
+ const fits=(index,reading)=>Boolean(lines[index]?.trim()) && noteReadingMatch(noteReadingGroups(lines[index]),reading)!==null;
+ const rest=[];
+ readings.forEach((reading,index)=>{
+  if(!reading) return;
+  if(fits(index,reading)) result[index]=reading;
+  else rest.push(reading);
+ });
+ for(const reading of rest) {
+  const index=lines.findIndex((line,i)=>!result[i] && fits(i,reading));
+  if(index>=0) result[index]=reading;
+ }
+ return result;
+}
+function noteRubyParts(line,override) {
+ const han=/[\p{Script=Han}々]/u;
+ const groups=noteReadingGroups(line);
+ noteReadingMatch(groups,override)?.forEach((kana,index)=>groups[index].kana=kana);
  return groups.map(group=>{
   if(!group.kana || !han.test(group.display)) return {display:group.display,start:group.start};
   // Okurigana and leading kana stay on the baseline, as in the question text.
@@ -1021,7 +1048,7 @@ function exportRomanizationRuntime() {
  for(const [name,value] of Object.entries(patterns)) literals.push('const '+name+'='+value+';');
  return literals.join('\n')+'\nconst nextWord='+nextWord.toString()+';\n'+
   [romanizeKana,numberReading,readCounter,romanizeWord,readingTokens,romanizeTokens,boardRomanization,
-   hiraganaOf,noteRubyParts,noteRubyFill,noteBracketText].map(fn=>fn.toString()).join('\n');
+   hiraganaOf,noteReadingGroups,noteReadingMatch,noteLineReadings,noteRubyParts,noteRubyFill,noteBracketText].map(fn=>fn.toString()).join('\n');
 }
 
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
@@ -1362,7 +1389,7 @@ function installWhiteboards(root,storage) {
   function renderRomanization() {
    const entry=notesByQuestion[current];
    const lines=sourceLines();
-   const readings=entry.kana.split('\n');
+   const readings=noteLineReadings(lines,entry.kana);
    let missing=false;
    const existing=rows();
    existing.slice(lines.length).forEach(row=>row.remove());
@@ -1372,9 +1399,9 @@ function installWhiteboards(root,storage) {
     const field=editor(row);
     if(field.value!==line) field.value=line;
     marking.sync(field,row.querySelector('.board-notes-measure'));
-    noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index]?.trim(),marking.ranges(field));
+    noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index],marking.ranges(field));
     showRuby(row);
-    const result=line.trim() ? boardRomanization(readings[index]?.trim() || line) : '';
+    const result=line.trim() ? boardRomanization(readings[index] || line) : '';
     const roman=row.querySelector('.board-romaji');
     roman.hidden=!result;
     const output=roman.querySelector('output');
@@ -1571,10 +1598,10 @@ function installWhiteboards(root,storage) {
    const entry=notesByQuestion[index];
    const out=[...blockLines(question.firstElementChild),...blockLines(question.querySelector('details'))];
    const translated=translationLines(entry.translation);
-   const readings=entry.kana.split('\n');
+   const readings=noteLineReadings(entry.text.split('\n'),entry.kana);
    const notes=entry.text.split('\n').flatMap((line,i)=>{
     if(!line.trim()) return [];
-    return [noteBracketText(line,readings[i]?.trim()),boardRomanization(readings[i]?.trim() || line),translated[i]].filter(Boolean);
+    return [noteBracketText(line,readings[i]),boardRomanization(readings[i] || line),translated[i]].filter(Boolean);
    });
    if(notes.length) out.push('✏️',...notes);
    return out.join('\n');
