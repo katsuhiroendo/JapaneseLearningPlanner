@@ -2,7 +2,7 @@
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Japanese Learning Planner</title>
 <style>
-:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}ol li{margin-bottom:.55rem}h4{margin:.9rem 0 .25rem}h4+p{margin-top:0}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
+:root{font:16px/1.6 system-ui,sans-serif;color:#14302e;background:#f3f5ed;--ink:#14302e;--green:#176251}*{box-sizing:border-box}body{margin:0}header{background:#153c36;color:#fff;padding:clamp(2rem,7vw,5rem) max(5vw,1rem) 2rem}header div,main{max-width:970px;margin:auto}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;margin:.6rem 0}header p{color:#e0eee7}main{padding:1.5rem 1rem 4rem}form,#plan{background:#fff;border:1px solid #d4dfd7;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}label{display:block;font-weight:650}input,select{width:100%;margin-top:.35rem;padding:.65rem;background:white;border:1px solid #82968d;border-radius:8px;color:var(--ink);font:inherit}header select{max-width:220px}button{font:inherit;font-weight:700;background:var(--green);border:0;color:white;padding:.7rem 1.2rem;border-radius:8px;cursor:pointer;margin:.8rem .4rem 0 0}button:focus-visible,summary:focus-visible{outline:3px solid #b26a23;outline-offset:4px}ruby{ruby-position:over}rt{font-size:.57em;color:#365954}.romaji{display:block;font:500 .82rem/1.45 system-ui,sans-serif;color:#45645c;margin:.12rem 0 .35rem;letter-spacing:.012em}summary .romaji{display:inline;margin-inline:.42rem}ol li{margin-bottom:.55rem}h4{margin:.9rem 0 .25rem}h4+p{margin-top:0}details{border-top:1px solid #d4dfd7;padding:.7rem .3rem}summary{cursor:pointer;font-weight:700}aside{background:#edf5ef;padding:.8rem 1rem;border-radius:8px}h2,h3{line-height:1.3}small{display:block}@media print{form,header select,button,#actions{display:none}main{padding:0}header{background:white;color:black;padding:0}header p{color:black}}
 </style>
 <header><div><label for="lang">Language / 言語</label><select id="lang"><option value="ja">日本語</option><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Indonesia</option><option value="ms">Melayu</option><option value="es">Español</option></select><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
 <main><form id="form"><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
@@ -10,13 +10,13 @@
 'use strict';
 const by = id => document.getElementById(id);
 const i18n = {
-ja:['質問に答えて、先生と共有できる学習計画と各回の教材を作ります。','学習目的','最初に練習したい場面','かなを読めますか？','短い会話ができますか？','週の学習回数','1回の分数','期限（任意）','練習環境','計画と教材を作る','学習計画','共有用HTMLを保存','印刷','旅行|生活|仕事|留学|試験準備','目的に合わせる|外食|買い物|道を聞く|職場|学校','まだ|少し|できる','相手と練習|一人で録音|一人で音読','回|分|週|期限に合わせて省略した回','目標|使い方|時間割|練習|解答と達成確認','前回の復習／初回は例文を読む|例文を声に出す|問題を解く|実践と確認','ヒントに合う日本語を例文から選び、答えを見ずに言いましょう。','相手に返答してもらい、一往復続ける。|録音し、必要な情報が言えたか聞き直す。|例文を隠し、場面を想像して声に出す。','期限内に学習枠がありません。期限を延ばすか、週の回数を増やしてください。','導入|応用|まとめ'],
-en:['Answer the questions to create a study plan and lessons you can share with your teacher.','Study goal','First situation to practice','Can you read kana?','Can you have a short conversation?','Sessions per week','Minutes per session','Deadline (optional)','Practice setting','Create plan and lessons','Study plan','Save shareable HTML','Print','Travel|Daily life|Work|School|Exam preparation','Match my goal|Eating out|Shopping|Directions|Workplace|School','Not yet|A little|Yes','With a partner|Record yourself|Read aloud alone','sessions|minutes|weeks|sessions omitted to fit deadline','Goal|How to use|Schedule|Practice|Answers and check','Review (first session: read the examples)|Say the examples aloud|Do the exercise|Practice and check','Choose the Japanese example that fits the clue and say it before opening the answer.','Ask a partner to reply and continue for one exchange.|Record yourself and check whether you gave the needed information.|Hide the examples, imagine the situation and speak aloud.','There is no study slot before the deadline. Extend it or increase sessions per week.','Introduction|Application|Review'],
-vi:['Trả lời câu hỏi để tạo kế hoạch và bài học có thể chia sẻ với giáo viên.','Mục đích học','Tình huống muốn luyện trước','Bạn đọc được chữ kana không?','Bạn có thể nói chuyện ngắn bằng tiếng Nhật không?','Số buổi mỗi tuần','Số phút mỗi buổi','Hạn học (không bắt buộc)','Cách luyện tập','Tạo kế hoạch và bài học','Kế hoạch học','Lưu HTML để chia sẻ','In','Du lịch|Sinh hoạt|Công việc|Học tập|Ôn thi','Theo mục tiêu|Ăn ngoài|Mua sắm|Hỏi đường|Nơi làm việc|Trường học','Chưa|Một chút|Được','Luyện với người khác|Tự thu âm|Tự đọc thành tiếng','buổi|phút|tuần|buổi được lược bớt để kịp hạn','Mục tiêu|Cách dùng|Thời gian|Luyện tập|Đáp án và tự kiểm tra','Ôn lại (buổi đầu: đọc ví dụ)|Đọc ví dụ thành tiếng|Làm bài tập|Thực hành và kiểm tra','Chọn câu tiếng Nhật phù hợp với gợi ý và nói trước khi xem đáp án.','Nhờ bạn tập trả lời rồi tiếp tục hội thoại.|Thu âm và nghe lại để kiểm tra thông tin.|Che ví dụ, tưởng tượng tình huống và nói thành tiếng.','Không đủ thời gian cho một buổi. Hãy kéo dài hạn hoặc tăng số buổi mỗi tuần.','Giới thiệu|Vận dụng|Ôn tập'],
-th:['ตอบคำถามเพื่อสร้างแผนการเรียนและบทเรียนที่แชร์กับครูได้','เป้าหมายการเรียน','สถานการณ์ที่อยากฝึกก่อน','อ่านอักษรคานะได้ไหม','สนทนาสั้น ๆ ได้ไหม','จำนวนครั้งต่อสัปดาห์','นาทีต่อครั้ง','วันสิ้นสุด (ไม่บังคับ)','วิธีฝึก','สร้างแผนและบทเรียน','แผนการเรียน','บันทึก HTML เพื่อแชร์','พิมพ์','ท่องเที่ยว|ชีวิตประจำวัน|ทำงาน|เรียน|เตรียมสอบ','ตามเป้าหมาย|ร้านอาหาร|ซื้อของ|ถามทาง|ที่ทำงาน|โรงเรียน','ยังไม่ได้|ได้นิดหน่อย|ได้','ฝึกกับคู่สนทนา|อัดเสียงตัวเอง|อ่านออกเสียงคนเดียว','ครั้ง|นาที|สัปดาห์|ครั้งที่ตัดออกตามกำหนด','เป้าหมาย|วิธีใช้|เวลา|แบบฝึกหัด|คำตอบและการตรวจสอบ','ทบทวน (ครั้งแรกอ่านตัวอย่าง)|อ่านตัวอย่างออกเสียง|ทำแบบฝึกหัด|ฝึกและตรวจสอบ','เลือกประโยคญี่ปุ่นที่ตรงกับคำใบ้และพูดก่อนเปิดคำตอบ','ให้คู่ฝึกตอบแล้วสนทนาต่อ|อัดเสียงแล้วฟังว่าบอกข้อมูลครบไหม|ปิดตัวอย่าง นึกถึงสถานการณ์แล้วพูด','ไม่มีเวลาพอสำหรับหนึ่งครั้ง ลองขยายกำหนดหรือเพิ่มจำนวนครั้งต่อสัปดาห์','เบื้องต้น|นำไปใช้|ทบทวน'],
-id:['Jawab pertanyaan untuk membuat rencana belajar dan materi yang dapat dibagikan kepada guru.','Tujuan belajar','Situasi yang ingin dilatih dahulu','Bisa membaca kana?','Bisa bercakap singkat?','Sesi per minggu','Menit per sesi','Tenggat (opsional)','Cara berlatih','Buat rencana dan materi','Rencana belajar','Simpan HTML untuk dibagikan','Cetak','Wisata|Kehidupan sehari-hari|Kerja|Sekolah|Persiapan ujian','Sesuai tujuan|Makan di luar|Belanja|Tanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Bisa','Dengan teman|Rekam suara sendiri|Baca nyaring sendiri','sesi|menit|minggu|sesi yang dihapus agar sesuai tenggat','Tujuan|Cara memakai|Jadwal|Latihan|Jawaban dan cek','Ulangi (sesi pertama: baca contoh)|Ucapkan contoh|Kerjakan latihan|Praktik dan cek','Pilih contoh bahasa Jepang yang cocok dengan petunjuk dan ucapkan sebelum melihat jawaban.','Minta teman menjawab, lalu lanjutkan percakapan.|Rekam dan periksa apakah informasinya lengkap.|Tutup contoh, bayangkan situasinya lalu ucapkan.','Tidak ada waktu untuk satu sesi. Perpanjang tenggat atau tambah sesi per minggu.','Pengantar|Penerapan|Ulangan'],
-ms:['Jawab soalan untuk menjana pelan dan bahan pembelajaran yang boleh dikongsi dengan guru.','Tujuan belajar','Situasi untuk dilatih dahulu','Boleh membaca kana?','Boleh berbual ringkas?','Sesi seminggu','Minit setiap sesi','Tarikh akhir (pilihan)','Cara berlatih','Jana pelan dan bahan','Pelan pembelajaran','Simpan HTML untuk dikongsi','Cetak','Melancong|Kehidupan harian|Kerja|Sekolah|Persediaan peperiksaan','Mengikut tujuan|Makan di luar|Membeli-belah|Bertanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Boleh','Dengan pasangan|Rakam suara sendiri|Baca kuat secara sendiri','sesi|minit|minggu|sesi digugurkan untuk memenuhi tarikh akhir','Matlamat|Cara guna|Jadual|Latihan|Jawapan dan semakan','Ulang kaji (sesi pertama: baca contoh)|Sebut contoh|Buat latihan|Berlatih dan semak','Pilih ayat Jepun yang sepadan dengan petunjuk dan sebut sebelum melihat jawapan.','Minta pasangan menjawab, kemudian teruskan perbualan.|Rakam dan semak sama ada maklumat lengkap.|Tutup contoh, bayangkan situasi lalu bercakap.','Tiada masa untuk satu sesi. Lanjutkan tarikh akhir atau tambah sesi seminggu.','Pengenalan|Aplikasi|Ulang kaji'],
-es:['Responde para crear un plan y materiales que puedes compartir con tu profesor.','Objetivo','Primera situación para practicar','¿Puedes leer kana?','¿Puedes mantener una conversación breve?','Sesiones por semana','Minutos por sesión','Fecha límite (opcional)','Modo de práctica','Crear plan y materiales','Plan de estudio','Guardar HTML para compartir','Imprimir','Viaje|Vida diaria|Trabajo|Estudios|Preparación de examen','Según mi objetivo|Comer fuera|Compras|Pedir indicaciones|Trabajo|Escuela','Todavía no|Un poco|Sí','Con otra persona|Grabarme|Leer en voz alta a solas','sesiones|minutos|semanas|sesiones omitidas por la fecha límite','Objetivo|Uso|Horario|Práctica|Respuestas y comprobación','Repasa (primera sesión: lee los ejemplos)|Di los ejemplos en voz alta|Haz el ejercicio|Practica y comprueba','Escoge el ejemplo japonés que encaje con la pista y dilo antes de abrir la respuesta.','Pide una respuesta y continúa el diálogo.|Grábate y comprueba si diste la información necesaria.|Oculta los ejemplos, imagina la situación y habla en voz alta.','No hay tiempo para una sesión. Amplía el plazo o aumenta las sesiones semanales.','Introducción|Aplicación|Repaso']
+ja:['質問に答えて、先生と共有できる学習計画と各回の教材を作ります。','学習目的','最初に練習したい場面','ひらがなを読めますか？','短い会話ができますか？','週の学習回数','1回の分数','期限（任意）','練習環境','計画と教材を作る','学習計画','共有用HTMLを保存','印刷','旅行|生活|仕事|留学|試験準備','目的に合わせる|外食|買い物|道を聞く|職場|学校','まだ|少し|できる','相手と練習|一人で録音|一人で音読','回|分|週|期限に合わせて省略した回','目標|使い方|時間割|練習|解答と達成確認','前回の復習／初回は例文を読む|例文を声に出す|問題を解く|実践と確認','ヒントに合う日本語を例文から選び、答えを見ずに言いましょう。','相手に返答してもらい、一往復続ける。|録音し、必要な情報が言えたか聞き直す。|例文を隠し、場面を想像して声に出す。','期限内に学習枠がありません。期限を延ばすか、週の回数を増やしてください。','導入|応用|まとめ'],
+en:['Answer the questions to create a study plan and lessons you can share with your teacher.','Study goal','First situation to practice','Can you read hiragana?','Can you have a short conversation?','Sessions per week','Minutes per session','Deadline (optional)','Practice setting','Create plan and lessons','Study plan','Save shareable HTML','Print','Travel|Daily life|Work|School|Exam preparation','Match my goal|Eating out|Shopping|Directions|Workplace|School','Not yet|A little|Yes','With a partner|Record yourself|Read aloud alone','sessions|minutes|weeks|sessions omitted to fit deadline','Goal|How to use|Schedule|Practice|Answers and check','Review (first session: read the examples)|Say the examples aloud|Do the exercise|Practice and check','Choose the Japanese example that fits the clue and say it before opening the answer.','Ask a partner to reply and continue for one exchange.|Record yourself and check whether you gave the needed information.|Hide the examples, imagine the situation and speak aloud.','There is no study slot before the deadline. Extend it or increase sessions per week.','Introduction|Application|Review'],
+vi:['Trả lời câu hỏi để tạo kế hoạch và bài học có thể chia sẻ với giáo viên.','Mục đích học','Tình huống muốn luyện trước','Bạn đọc được chữ hiragana không?','Bạn có thể nói chuyện ngắn bằng tiếng Nhật không?','Số buổi mỗi tuần','Số phút mỗi buổi','Hạn học (không bắt buộc)','Cách luyện tập','Tạo kế hoạch và bài học','Kế hoạch học','Lưu HTML để chia sẻ','In','Du lịch|Sinh hoạt|Công việc|Học tập|Ôn thi','Theo mục tiêu|Ăn ngoài|Mua sắm|Hỏi đường|Nơi làm việc|Trường học','Chưa|Một chút|Được','Luyện với người khác|Tự thu âm|Tự đọc thành tiếng','buổi|phút|tuần|buổi được lược bớt để kịp hạn','Mục tiêu|Cách dùng|Thời gian|Luyện tập|Đáp án và tự kiểm tra','Ôn lại (buổi đầu: đọc ví dụ)|Đọc ví dụ thành tiếng|Làm bài tập|Thực hành và kiểm tra','Chọn câu tiếng Nhật phù hợp với gợi ý và nói trước khi xem đáp án.','Nhờ bạn tập trả lời rồi tiếp tục hội thoại.|Thu âm và nghe lại để kiểm tra thông tin.|Che ví dụ, tưởng tượng tình huống và nói thành tiếng.','Không đủ thời gian cho một buổi. Hãy kéo dài hạn hoặc tăng số buổi mỗi tuần.','Giới thiệu|Vận dụng|Ôn tập'],
+th:['ตอบคำถามเพื่อสร้างแผนการเรียนและบทเรียนที่แชร์กับครูได้','เป้าหมายการเรียน','สถานการณ์ที่อยากฝึกก่อน','อ่านอักษรฮิรางานะได้ไหม','สนทนาสั้น ๆ ได้ไหม','จำนวนครั้งต่อสัปดาห์','นาทีต่อครั้ง','วันสิ้นสุด (ไม่บังคับ)','วิธีฝึก','สร้างแผนและบทเรียน','แผนการเรียน','บันทึก HTML เพื่อแชร์','พิมพ์','ท่องเที่ยว|ชีวิตประจำวัน|ทำงาน|เรียน|เตรียมสอบ','ตามเป้าหมาย|ร้านอาหาร|ซื้อของ|ถามทาง|ที่ทำงาน|โรงเรียน','ยังไม่ได้|ได้นิดหน่อย|ได้','ฝึกกับคู่สนทนา|อัดเสียงตัวเอง|อ่านออกเสียงคนเดียว','ครั้ง|นาที|สัปดาห์|ครั้งที่ตัดออกตามกำหนด','เป้าหมาย|วิธีใช้|เวลา|แบบฝึกหัด|คำตอบและการตรวจสอบ','ทบทวน (ครั้งแรกอ่านตัวอย่าง)|อ่านตัวอย่างออกเสียง|ทำแบบฝึกหัด|ฝึกและตรวจสอบ','เลือกประโยคญี่ปุ่นที่ตรงกับคำใบ้และพูดก่อนเปิดคำตอบ','ให้คู่ฝึกตอบแล้วสนทนาต่อ|อัดเสียงแล้วฟังว่าบอกข้อมูลครบไหม|ปิดตัวอย่าง นึกถึงสถานการณ์แล้วพูด','ไม่มีเวลาพอสำหรับหนึ่งครั้ง ลองขยายกำหนดหรือเพิ่มจำนวนครั้งต่อสัปดาห์','เบื้องต้น|นำไปใช้|ทบทวน'],
+id:['Jawab pertanyaan untuk membuat rencana belajar dan materi yang dapat dibagikan kepada guru.','Tujuan belajar','Situasi yang ingin dilatih dahulu','Bisa membaca hiragana?','Bisa bercakap singkat?','Sesi per minggu','Menit per sesi','Tenggat (opsional)','Cara berlatih','Buat rencana dan materi','Rencana belajar','Simpan HTML untuk dibagikan','Cetak','Wisata|Kehidupan sehari-hari|Kerja|Sekolah|Persiapan ujian','Sesuai tujuan|Makan di luar|Belanja|Tanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Bisa','Dengan teman|Rekam suara sendiri|Baca nyaring sendiri','sesi|menit|minggu|sesi yang dihapus agar sesuai tenggat','Tujuan|Cara memakai|Jadwal|Latihan|Jawaban dan cek','Ulangi (sesi pertama: baca contoh)|Ucapkan contoh|Kerjakan latihan|Praktik dan cek','Pilih contoh bahasa Jepang yang cocok dengan petunjuk dan ucapkan sebelum melihat jawaban.','Minta teman menjawab, lalu lanjutkan percakapan.|Rekam dan periksa apakah informasinya lengkap.|Tutup contoh, bayangkan situasinya lalu ucapkan.','Tidak ada waktu untuk satu sesi. Perpanjang tenggat atau tambah sesi per minggu.','Pengantar|Penerapan|Ulangan'],
+ms:['Jawab soalan untuk menjana pelan dan bahan pembelajaran yang boleh dikongsi dengan guru.','Tujuan belajar','Situasi untuk dilatih dahulu','Boleh membaca hiragana?','Boleh berbual ringkas?','Sesi seminggu','Minit setiap sesi','Tarikh akhir (pilihan)','Cara berlatih','Jana pelan dan bahan','Pelan pembelajaran','Simpan HTML untuk dikongsi','Cetak','Melancong|Kehidupan harian|Kerja|Sekolah|Persediaan peperiksaan','Mengikut tujuan|Makan di luar|Membeli-belah|Bertanya arah|Tempat kerja|Sekolah','Belum|Sedikit|Boleh','Dengan pasangan|Rakam suara sendiri|Baca kuat secara sendiri','sesi|minit|minggu|sesi digugurkan untuk memenuhi tarikh akhir','Matlamat|Cara guna|Jadual|Latihan|Jawapan dan semakan','Ulang kaji (sesi pertama: baca contoh)|Sebut contoh|Buat latihan|Berlatih dan semak','Pilih ayat Jepun yang sepadan dengan petunjuk dan sebut sebelum melihat jawapan.','Minta pasangan menjawab, kemudian teruskan perbualan.|Rakam dan semak sama ada maklumat lengkap.|Tutup contoh, bayangkan situasi lalu bercakap.','Tiada masa untuk satu sesi. Lanjutkan tarikh akhir atau tambah sesi seminggu.','Pengenalan|Aplikasi|Ulang kaji'],
+es:['Responde para crear un plan y materiales que puedes compartir con tu profesor.','Objetivo','Primera situación para practicar','¿Puedes leer hiragana?','¿Puedes mantener una conversación breve?','Sesiones por semana','Minutos por sesión','Fecha límite (opcional)','Modo de práctica','Crear plan y materiales','Plan de estudio','Guardar HTML para compartir','Imprimir','Viaje|Vida diaria|Trabajo|Estudios|Preparación de examen','Según mi objetivo|Comer fuera|Compras|Pedir indicaciones|Trabajo|Escuela','Todavía no|Un poco|Sí','Con otra persona|Grabarme|Leer en voz alta a solas','sesiones|minutos|semanas|sesiones omitidas por la fecha límite','Objetivo|Uso|Horario|Práctica|Respuestas y comprobación','Repasa (primera sesión: lee los ejemplos)|Di los ejemplos en voz alta|Haz el ejercicio|Practica y comprueba','Escoge el ejemplo japonés que encaje con la pista y dilo antes de abrir la respuesta.','Pide una respuesta y continúa el diálogo.|Grábate y comprueba si diste la información necesaria.|Oculta los ejemplos, imagina la situación y habla en voz alta.','No hay tiempo para una sesión. Amplía el plazo o aumenta las sesiones semanales.','Introducción|Aplicación|Repaso']
 };
 const topics = {
  food:['外食','料理を注文し、数を伝えられる','カレーを ひとつ おねがいします。','うどんを ふたつ おねがいします。','お水も おねがいします。','「品物＋を＋数＋お願いします」で注文します。「も」を使うと注文を足せます。','うどん・2','水を追加'],
@@ -35,8 +35,8 @@ const goalTopics = [
  ['kana','time','signs','shop','school']
 ];
 const priorityTopics = ['', 'food','shop','route','work','school'];
-const labels = ['goal','priority','reading','speaking','rate','minutes','deadline','practice'];
-const defaults = {goal:'0',priority:'0',reading:'0',speaking:'0',rate:'3',minutes:'30',deadline:'',practice:'1'};
+const labels = ['goal','priority','reading','speaking','rate','minutes','deadline'];
+const defaults = {goal:'0',priority:'0',reading:'0',speaking:'0',rate:'3',minutes:'30',deadline:''};
 const split = value => value.split('|');
 const translation = () => i18n[by('lang').value];
 function element(tag, value, parent) {
@@ -52,7 +52,7 @@ function renderForm(values) {
  by('generate').textContent = t[9];
  by('share').textContent = t[11];
  by('print').textContent = t[12];
- const options = {goal:t[13],priority:t[14],reading:t[15],speaking:t[15],practice:t[16]};
+ const options = {goal:t[13],priority:t[14],reading:t[15],speaking:t[15]};
  by('fields').replaceChildren();
  labels.forEach((key,index) => {
   const label = element('label',t[index+1],by('fields'));
@@ -201,48 +201,265 @@ function selectExercises(keys,phase,reading,minutes) {
  }
  return exercises;
 }
+// Readings are scoped to the bundled beginner materials. Multi-character matches
+// distinguish compounds and inflected forms before individual characters.
+const lessonReadings = Object.fromEntries(`
+一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
+`.trim().split(/\s+/).map(entry=>entry.split(':')));
+
+const kanaRows = [
+ ['あいうえお','a i u e o'],['かきくけこ','ka ki ku ke ko'],['がぎぐげご','ga gi gu ge go'],
+ ['さしすせそ','sa shi su se so'],['ざじずぜぞ','za ji zu ze zo'],['たちつてと','ta chi tsu te to'],
+ ['だぢづでど','da ji zu de do'],['なにぬねの','na ni nu ne no'],['はひふへほ','ha hi fu he ho'],
+ ['ばびぶべぼ','ba bi bu be bo'],['ぱぴぷぺぽ','pa pi pu pe po'],['まみむめも','ma mi mu me mo'],
+ ['やゆよ','ya yu yo'],['らりるれろ','ra ri ru re ro'],['わをんゔ','wa o n vu']
+];
+const kanaSounds = Object.assign({},...kanaRows.map(([kana,sounds])=>
+ Object.fromEntries([...kana].map((letter,i)=>[letter,sounds.split(' ')[i]]))));
+for (const [kana,prefix] of Object.entries({き:'ky',ぎ:'gy',し:'sh',じ:'j',ち:'ch',に:'ny',ひ:'hy',び:'by',ぴ:'py',み:'my',り:'ry'})) {
+ ['ゃ','ゅ','ょ'].forEach((small,i)=>kanaSounds[kana+small]=prefix+'auo'[i]);
+}
+Object.assign(kanaSounds,{'ふぁ':'fa','ふぃ':'fi','ふぇ':'fe','ふぉ':'fo','てぃ':'ti','でぃ':'di','うぃ':'wi','うぇ':'we','うぉ':'wo','しぇ':'she','じぇ':'je','ちぇ':'che','つぁ':'tsa','つぃ':'tsi','つぇ':'tse','つぉ':'tso','ゔぁ':'va','ゔぃ':'vi','ゔぇ':'ve','ゔぉ':'vo'});
+
+function romanizeKana(text) {
+ const kana = text.replace(/[ァ-ヶ]/g,char=>String.fromCharCode(char.charCodeAt(0)-96));
+ let result = '';
+ let lastSound = '';
+ for (let i=0;i<kana.length;i++) {
+  const char = kana[i];
+  const next = kana[i+1];
+  const pair = char+next;
+  let sound = kanaSounds[pair] ?? kanaSounds[char];
+  if (char === 'っ') {
+   const following = kanaSounds[next+kana[i+2]] ?? kanaSounds[next] ?? '';
+   result += following.startsWith('ch') ? 't' : following.charAt(0);
+   continue;
+  }
+  if (char === 'ー') {
+   result += lastSound.match(/[aiueo]$/)?.[0] ?? '-';
+   continue;
+  }
+  // Keep lexical vowel boundaries such as 出口 (de-guchi) and 教え (oshi-e).
+  if (char === 'い' && lastSound.endsWith('e')) sound = 'e';
+  if (char === 'う' && lastSound.endsWith('o')) sound = 'o';
+  if (char === 'ん' && /^[あいうえおやゆよ]/.test(next ?? '')) sound = "n'";
+  result += sound ?? char;
+  lastSound = sound ?? '';
+  if (kanaSounds[pair]) i++;
+ }
+ return result;
+}
+
+const minuteReadings = ['','いっぷん','にふん','さんぷん','よんぷん','ごふん','ろっぷん','ななふん','はっぷん','きゅうふん','じゅっぷん'];
+function numberReading(number) {
+ if (number === 0) return 'れい';
+ const digits = ['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+ return (number >= 100 ? (number < 200 ? '' : digits[Math.floor(number/100)])+'ひゃく' : '')+
+  (number%100 >= 10 ? (number%100 < 20 ? '' : digits[Math.floor(number%100/10)])+'じゅう' : '')+digits[number%10];
+}
+function readCounter(raw,counter) {
+ const number = Number(raw.normalize('NFKC'));
+ if (counter === '時') return ({4:'よ',7:'しち',9:'く'}[number] ?? numberReading(number))+'じ';
+ if (counter === '階') return ({1:'いっかい',3:'さんがい',6:'ろっかい',8:'はっかい',10:'じゅっかい'}[number] ?? numberReading(number)+'かい');
+ if (counter === '分') {
+  if (number < 11) return minuteReadings[number] || 'れいふん';
+  if (number%10 === 0) return numberReading(number).replace(/じゅう$/,'じゅっ')+'ぷん';
+  return numberReading(number-number%10)+minuteReadings[number%10];
+ }
+ return numberReading(number)+(counter === '回' ? 'かい' : counter === '週' ? 'しゅう' : '');
+}
+
+const inflections = /^(.*?)(ませんでした|ました|ません|ましょう|ます|なければ|なくても|ない)(か)?$/;
+const adj = /^(さむ)(かった|く|い)$/;
+function romanizeWord(kana) {
+ const readings = {
+  'たべられる':'tabe-rareru','たべられます':'tabe-rare-masu','たべられない':'tabe-rare-nai','たべられて':'tabe-rarete',
+  'にほんじん':'nihon-jin','ですか':'desu ka','おねがいします':'onegai shi-masu',
+  'てけい':'te-kee','ましたけい':'mashita-kee','ていません':'te i-masen'
+ };
+ if (Object.hasOwn(readings,kana)) return readings[kana];
+ const adjective = kana.match(adj);
+ const derivative = kana.match(/^(かい)(やすい|はじめる)$/);
+ if (derivative) return romanizeKana(derivative[1])+'-'+romanizeKana(derivative[2]);
+ if (adjective) return romanizeKana(adjective[1])+'-'+romanizeKana(adjective[2]);
+ const verb = kana.match(inflections);
+ if (verb?.[1]) return romanizeKana(verb[1])+'-'+romanizeKana(verb[2])+(verb[3] ? ' ka' : '');
+ return romanizeKana(kana);
+}
+
+const kanaVocabulary = `
+ありがとうございました はじめまして おねがいします よろしく わたし もういちど いちど ひとつ ふたつ みっつ まっすぐ
+いつまで いつから なんようび なんにち なんじ いくら いくつ どこ いつ だれ なに こちら これ この ここ そのまま
+きょうしつ しゅくだい じゅぎょう しゅっぱつ ゆうびんきょく びょういん げつようび おわりました さぎょう
+もの ほしい わかる おわった いう ない つぎ ながら やすみ いたします いきます もう ていません すみません つかえますか まがって すすんで とまって いって きました もらえますか ましょう ませんでした ません ました ます ください
+ですか でした です あります する します できる できますか でき しながら し して もらい まだ ゆっくり
+カレー うどん ラーメン サンドイッチ アイス サラダ パン ジュース カード かばん とけい くつ ぼうし シャツ ノート かさ ペン えはがき
+バスてい ホテル コンビニ トイレ テスト レポート もうしこみ アンケート ベトナム メール バス リン ミラ サム ニナ ルイ
+ダナン バンコク ジャカルタ マニラ リマ マイ ひらがな カタカナ みず すし ねこ いぬ くるま かな
+ないよう から まで とき もの こと それぞれ ある よく ずつ その ため お ない なくても なければ
+`.trim().split(/\s+/);
+const wordKeys = [...Object.keys(lessonReadings),...kanaVocabulary].sort((a,b)=>b.length-a.length);
+const particles = {は:'wa',へ:'e',を:'o',に:'ni',が:'ga',の:'no',と:'to',で:'de',も:'mo',や:'ya',か:'ka'};
+const nextWord = (text,index) => wordKeys.find(key=>text.startsWith(key,index));
+const kanaChar = /[ぁ-ゖァ-ヶー]/;
+const hanChar = /\p{Script=Han}/u;
+const counterPattern = /^([0-9０-９]{1,3})([時階分回週])/;
+function readingTokens(original) {
+ // Legacy inline readings are redundant once their base word has native ruby.
+ const text = original.replace(/([\p{Script=Han}々]+[ぁ-ゖ]*)（([ぁ-ゖ]+)）/gu,'$1');
+ const parts = [];
+ for (let i=0;i<text.length;) {
+  const counter = text.slice(i).match(counterPattern);
+  if (counter) {
+   parts.push({display:counter[0],kana:readCounter(counter[1],counter[2])});
+   i+=counter[0].length;
+   continue;
+  }
+  const word = nextWord(text,i);
+  if (word && word.length>1) {
+   parts.push({display:word,kana:lessonReadings[word] ?? word});
+   i+=word.length;
+   continue;
+  }
+  const char = text[i];
+  const previous=parts.at(-1);
+  const standalone=!kanaChar.test(text[i+1] ?? '');
+  const followedByWord=nextWord(text,i+1);
+  if (Object.hasOwn(particles,char) && (standalone || previous?.kana && followedByWord)) {
+   parts.push({display:char,kana:char,roman:particles[char]});
+   i++;
+   continue;
+  }
+  if (word) {
+   parts.push({display:word,kana:lessonReadings[word] ?? word});
+   i+=word.length;
+   continue;
+  }
+  let end=i+1;
+  if (kanaChar.test(char)) {
+   while (end<text.length && kanaChar.test(text[end]) && (/[っッ]/.test(text[end-1]) || !nextWord(text,end)) &&
+      !(Object.hasOwn(particles,text[end]) && (nextWord(text,end+1) || !kanaChar.test(text[end+1] ?? '')))) end++;
+   const segment=text.slice(i,end);
+   parts.push({display:segment,kana:segment});
+  } else {
+   parts.push({display:char});
+  }
+  i=end;
+ }
+ return parts;
+}
+function romanizeTokens(parts) {
+ const words = [];
+ for (const [index,part] of parts.entries()) {
+  if (!part.kana) {
+   const punctuation = {'。':'.','、':',','？':'?','！':'!','＋':'+','・':'·','（':'(','）':')'};
+   if (punctuation[part.display]) words.push(punctuation[part.display]);
+   else if (part.display.trim()) words.push(part.display);
+   continue;
+  }
+  const previous = parts[index-1];
+  const suffix = /^(ませんでした|ました|ません|ましょう|ます|なければ|なくても|ない)$/.test(part.kana);
+  if (suffix && previous?.kana && !previous.roman) {
+   words[words.length-1] += '-'+romanizeKana(part.kana);
+  } else {
+   words.push(part.roman ?? romanizeWord(part.kana));
+  }
+ }
+ return words.join(' ').replace(/\s+([,.!?])/g,'$1').replace(/\?\s*\./g,'?');
+}
+function addReading(node,text,showRomaji) {
+ const parts = readingTokens(text);
+ node.lang='ja';
+ for (const {display,kana} of parts) {
+  if (kana && hanChar.test(display)) {
+   // Keep okurigana on the baseline when it is a shared trailing kana sequence.
+   let end=display.length;
+   let readingEnd=kana.length;
+   while (end>0 && readingEnd>0 && kanaChar.test(display[end-1]) && display[end-1]===kana[readingEnd-1]) {
+    end--;
+    readingEnd--;
+   }
+   let start=0;
+   while (start<end && kanaChar.test(display[start]) && display[start]===kana[start]) start++;
+   node.append(document.createTextNode(display.slice(0,start)));
+   const ruby=element('ruby',display.slice(start,end),node);
+   element('rt',kana.slice(start,readingEnd),ruby);
+   node.append(document.createTextNode(display.slice(end)));
+  } else {
+   node.append(document.createTextNode(display));
+  }
+ }
+ if (showRomaji && parts.some(part=>part.kana)) {
+  const roman=element('span',romanizeTokens(parts),node);
+  roman.className='romaji';
+  roman.lang='ja-Latn';
+ }
+ return node;
+}
+function learnerText(tag,text,parent,showRomaji) {
+ return addReading(element(tag,'',parent),text,showRomaji);
+}
+
+const teacherPractice = {
+ ja:'教師が相手役をします。生徒は例文を見ずに答え、教師からの質問にもう一度答えます。最後に、教師と文型と伝わった内容を確認しましょう。',
+ en:'The teacher plays the other role. Answer without reading the examples, then respond to a follow-up question. Check the grammar and what you conveyed with your teacher.',
+ vi:'Giáo viên đóng vai người đối thoại. Hãy trả lời mà không nhìn ví dụ, rồi trả lời câu hỏi tiếp theo. Cùng giáo viên kiểm tra mẫu câu và nội dung bạn đã truyền đạt.',
+ th:'ครูเป็นคู่สนทนา ให้ตอบโดยไม่ดูตัวอย่าง แล้วตอบคำถามต่อเนื่อง จากนั้นตรวจรูปประโยคและสิ่งที่สื่อสารกับครู',
+ id:'Guru berperan sebagai lawan bicara. Jawab tanpa melihat contoh, lalu jawab pertanyaan lanjutan. Periksa pola dan pesan yang tersampaikan bersama guru.',
+ ms:'Guru menjadi pasangan dialog. Jawab tanpa melihat contoh, kemudian jawab soalan susulan. Semak pola ayat dan mesej yang disampaikan bersama guru.',
+ es:'El profesor hace de interlocutor. Responde sin mirar los ejemplos y contesta una pregunta adicional. Revisa con tu profesor la estructura y lo que lograste comunicar.'
+};
+
 function renderMaterials(lesson,keys,phase,values,minutes,t) {
- const labels = drillLabels[by('lang').value];
+ const lang = by('lang').value;
+ const showRomaji = values.reading === '0';
+ const japanese = (tag,text,parent) => learnerText(tag,text,parent,showRomaji);
+ const heading = (tag,text,parent) => lang === 'ja' ? japanese(tag,text,parent) : element(tag,text,parent);
+ const labels = drillLabels[lang];
  const [goalLabel,use,,exercise,check] = split(t[18]);
  const drills = selectExercises(keys,phase,values.reading,minutes);
  const records = [...new Set(drills.map(item=>item.record))];
  for (const key of keys) {
   const [name,goal,a,b,c,help] = topics[key];
-  element('h3',name,lesson);
-  element('p',goalLabel+' · '+goal,lesson);
+  japanese('h3',name,lesson);
+  const goalLine = heading('p',goalLabel+' · ',lesson);
+  japanese('span',goal,goalLine);
   if (phase === 2) continue;
-  element('p',use+' · '+help,lesson);
+  const usage = heading('p',use+' · ',lesson);
+  japanese('span',help,usage);
   const examples = element('ul','',lesson);
-  [a,b,c].forEach(sentence => element('li',sentence,examples).lang = 'ja');
+  [a,b,c].forEach(sentence => japanese('li',sentence,examples));
  }
- element('h3',labels[0],lesson);
+ heading('h3',labels[0],lesson);
  for (const [name,explanation,example] of records) {
-  element('h4',name,lesson).lang = 'ja';
-  element('p',explanation,lesson).lang = 'ja';
-  element('p',example,lesson).lang = 'ja';
+  japanese('h4',name,lesson);
+  japanese('p',explanation,lesson);
+  japanese('p',example,lesson);
  }
- element('h3',exercise+' ('+drills.length+')',lesson);
+ heading('h3',exercise+' ('+drills.length+')',lesson);
  const questions = element('ol','',lesson);
  drills.forEach(({format,prompt}) => {
   const question = element('li','',questions);
-  element('span',labels[format+1]+' ',question);
-  element('span',prompt,question).lang='ja';
+  heading('span',labels[format+1]+' ',question);
+  japanese('span',prompt,question);
  });
  const solution = element('details','',lesson);
- element('summary',check,solution);
+ heading('summary',check,solution);
  const answers = element('ol','',solution);
- drills.forEach(({record,answer})=>element('li',answer+' — '+record[1],answers).lang='ja');
+ drills.forEach(({record,answer})=>japanese('li',answer+' — '+record[1],answers));
  const practice = element('aside','',lesson);
- element('strong',labels[6],practice);
- element('p',topics[keys[0]][1],practice).lang='ja';
- element('p',split(t[21])[values.practice],practice);
+ heading('strong',labels[6],practice);
+ japanese('p',topics[keys[0]][1],practice);
+ heading('p',teacherPractice[lang],practice);
  if (minutes >= 45) {
   for (const [, ,example] of records.slice(0,minutes >= 75 ? 3 : 2)) {
-   element('p',labels[3]+' 「'+example+'」→ '+(by('lang').value === 'ja' ? '名詞や時刻を一つ変えて、同じ文型で言い直しましょう。' : 'Change one detail and use the same pattern again.'),practice);
+   const variation = heading('p',labels[3]+' ',practice);
+   japanese('span','「'+example+'」',variation);
+   heading('span',lang === 'ja' ? ' 名詞や時刻を変えて、同じ文型で言い直しましょう。' : ' Change one detail and use the same pattern again.',variation);
   }
  }
  const references = element('details','',lesson);
- element('summary',labels[4],references);
+ heading('summary',labels[4],references);
  const sourceList = element('ul','',references);
  for (const id of new Set(records.flatMap(record=>split(record[7])))) {
   const [name,url,license] = sources[id];
@@ -255,23 +472,26 @@ function renderPlan(values) {
  const t = translation();
  const result = build(values,today());
  const [session,min,week,omitted] = split(t[17]);
+ const showRomaji=values.reading === '0';
+ const local = (tag,text,parent) => by('lang').value === 'ja' ? learnerText(tag,text,parent,showRomaji) : element(tag,text,parent);
  const plan = by('plan');
  plan.replaceChildren();
  plan.hidden = !result.lessons.length;
  by('actions').hidden = plan.hidden;
  by('status').textContent = plan.hidden ? t[22] : '';
  if (plan.hidden) return;
- element('h2',t[10],plan);
- element('aside',split(t[13])[values.goal]+' · '+result.lessons.length+' '+session+' · '+result.weeks+' '+week+' · '+result.lessons.length*result.minutes+' '+min,plan);
- if (result.omitted) element('p',result.omitted+' '+omitted,plan);
+ local('h2',t[10],plan);
+ local('aside',split(t[13])[values.goal]+' · '+result.lessons.length+' '+session+' · '+result.weeks+' '+week+' · '+result.lessons.length*result.minutes+' '+min,plan);
+ if (result.omitted) local('p',result.omitted+' '+omitted,plan);
  result.lessons.forEach(({key,keys,phase},index) => {
   const lesson = element('details','',plan);
-  const title = (index+1)+' / '+result.lessons.length+' · '+split(t[23])[phase]+(key ? ' · '+topics[key][0] : '');
-  element('summary',title,lesson);
-  element('h3',split(t[18])[2],lesson);
+  const title = (index+1)+' / '+result.lessons.length+' · '+split(t[23])[phase];
+  const summary = local('summary',title,lesson);
+  if (key) learnerText('span',' · '+topics[key][0],summary,showRomaji);
+  local('h3',split(t[18])[2],lesson);
   const timing = element('ul','',lesson);
   const time = timeParts(result.minutes);
-  split(t[19]).forEach((step,i)=> element('li',time[i]+' '+min+' · '+step,timing));
+  split(t[19]).forEach((step,i)=> local('li',time[i]+' '+min+' · '+step,timing));
   renderMaterials(lesson,key ? [key] : keys,phase,values,result.minutes,t);
  });
  plan.focus();
@@ -290,7 +510,7 @@ by('lang').addEventListener('change',() => {
 });
 by('form').addEventListener('submit',event=>{event.preventDefault();renderPlan(answers());});
 by('share').addEventListener('click',() => {
- const shared = document.implementation.createHTMLDocument(by('plan').querySelector('h2').textContent);
+ const shared = document.implementation.createHTMLDocument(translation()[10]);
  shared.documentElement.lang = document.documentElement.lang;
  const meta = shared.createElement('meta');
  meta.setAttribute('charset','utf-8');
