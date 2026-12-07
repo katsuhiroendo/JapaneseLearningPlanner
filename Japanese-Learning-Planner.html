@@ -44,7 +44,7 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
 .board-bar label{display:flex;align-items:center;gap:.35rem}
 .board-bar select{width:auto;margin:0}
-.board-notes-caption{font-weight:650;margin-bottom:.2rem}
+.board-line{display:grid;min-width:0;gap:.12em}.board-line+.board-line{margin-top:.38em}.board-notes-caption{font-weight:650;margin-bottom:.2rem}
 .board-writing{display:grid;align-content:start;gap:.12em;min-height:9rem;padding:.65rem 1rem;border:1px solid #82968d;border-radius:8px;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif}
 .board-writing:focus-within{outline:2px solid #2959b9;outline-offset:-1px}
 .board-notes-editor{display:grid;min-width:0}
@@ -428,7 +428,7 @@ const kanaVocabulary = `
 ありがとうございました はじめまして おねがいします よろしく わたし もういちど いちど ひとつ ふたつ みっつ まっすぐ
 いつまで いつから なんようび なんにち なんじ いくら いくつ どこ いつ だれ なに こちら これ この ここ そのまま
 きょうしつ しゅくだい じゅぎょう しゅっぱつ ゆうびんきょく びょういん げつようび おわりました さぎょう
-もの ほしい わかる おわった いう ない つぎ ながら やすみ いたします いきます もう ていません すみません つかえますか まがって すすんで とまって いって きました もらえますか ましょう ませんでした ません ました ます ください
+もの ほしい わかる ぎゅうどん おわった いう ない つぎ ながら やすみ いたします いきます もう ていません すみません つかえますか まがって すすんで とまって いって きました もらえますか ましょう ませんでした ません ました ます ください
 ですか でした です あります する します できる できますか でき しながら し して もらい まだ ゆっくり
 カレー うどん ラーメン サンドイッチ アイス サラダ パン ジュース カード かばん とけい くつ ぼうし シャツ ノート かさ ペン えはがき
 バスてい ホテル コンビニ トイレ テスト レポート もうしこみ アンケート ベトナム メール バス リン ミラ サム ニナ ルイ
@@ -711,7 +711,9 @@ function createWhiteboard(host,drills,lang,render) {
  element('div',labels[2],notes).className='board-notes-caption';
  const writing=element('div','',notes);
  writing.className='board-writing';
- const editor=element('div','',writing);
+ const row=element('div','',writing);
+ row.className='board-line';
+ const editor=element('div','',row);
  editor.className='board-notes-editor';
  const measure=element('span',' ',editor);
  measure.className='board-notes-measure';
@@ -729,22 +731,22 @@ function createWhiteboard(host,drills,lang,render) {
   option.defaultSelected=code===lang;
  });
  const translate=button('translate',labels[6],tools);
- const fallback=element('a',labels[7],tools);
- fallback.className='board-fallback';
- fallback.target='_blank';
- fallback.rel='noopener noreferrer';
- fallback.hidden=true;
- const romaji=element('div','',writing);
+ const romaji=element('div','',row);
  romaji.className='board-result board-romaji';
  romaji.hidden=true;
  element('strong',romajiLabel,romaji).className='board-result-label';
  const romanOutput=element('output','',romaji);
  romanOutput.lang='ja-Latn';
- const translated=element('div','',writing);
+ const translated=element('div','',row);
  translated.className='board-result board-translation';
  translated.hidden=true;
  element('strong',translationLabel,translated).className='board-result-label';
  element('output','',translated);
+ const fallback=element('a',labels[7],row);
+ fallback.className='board-fallback';
+ fallback.target='_blank';
+ fallback.rel='noopener noreferrer';
+ fallback.hidden=true;
  const reading=element('details','',work);
  reading.className='board-reading';
  reading.hidden=true;
@@ -783,17 +785,12 @@ function installWhiteboards(root,storage) {
  function connect(shell) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
-  const notes=board.querySelector('.board-notes');
-  const measure=board.querySelector('.board-notes-measure');
+  const writing=board.querySelector('.board-writing');
+  const template=writing.querySelector('.board-line').cloneNode(true);
   const kana=board.querySelector('.board-kana');
-  const roman=board.querySelector('.board-romaji');
-  const romanOutput=roman.querySelector('output');
   const reading=board.querySelector('.board-reading');
   const readingHelp=board.querySelector('.board-reading-help');
   const target=board.querySelector('select');
-  const translation=board.querySelector('.board-translation');
-  const output=translation.querySelector('output');
-  const fallback=board.querySelector('.board-fallback');
   const messages=[...board.querySelectorAll('[data-board-message]')];
   const button=action=>board.querySelector('[data-board-action="'+action+'"]');
   const notesByQuestion=questions.map((question,index)=>{
@@ -806,22 +803,34 @@ function installWhiteboards(root,storage) {
   function status(key='') {
    messages.forEach(node=>node.hidden=node.dataset.boardMessage!==key);
   }
+  const rows=()=>[...writing.querySelectorAll('.board-line')];
+  const sourceLines=()=>notesByQuestion[current].text.split('\n');
+  const editor=row=>row.querySelector('.board-notes');
   function resetTranslation() {
    version++;
    status();
-   translation.hidden=true;
-   output.textContent='';
-   fallback.hidden=true;
-   fallback.removeAttribute('href');
+   for(const row of rows()) {
+    const result=row.querySelector('.board-translation');
+    result.hidden=true;
+    result.querySelector('output').textContent='';
+    const fallback=row.querySelector('.board-fallback');
+    fallback.hidden=true;
+    fallback.removeAttribute('href');
+   }
    button('translate').setAttribute('aria-busy','false');
   }
   function saveCurrent() {
    storage?.write(board,current,notesByQuestion[current]);
   }
   function displayTranslation(result) {
-   output.textContent=result.text;
-   output.lang=result.language;
-   translation.hidden=false;
+   const lines=result.lines ?? (sourceLines().length===1 && typeof result.text==='string' ? [result.text] : []);
+   rows().forEach((row,index)=>{
+    const translation=row.querySelector('.board-translation');
+    const output=translation.querySelector('output');
+    output.textContent=lines[index] ?? '';
+    output.lang=result.language;
+    translation.hidden=!lines[index];
+   });
   }
   function renderSavedTranslation() {
    const result=notesByQuestion[current].translation;
@@ -832,23 +841,42 @@ function installWhiteboards(root,storage) {
   }
   function renderRomanization() {
    const entry=notesByQuestion[current];
-   measure.textContent=notes.value+' ';
-   const input=entry.text.trim();
-   const result=input ? boardRomanization(entry.kana.trim() || input) : '';
-   roman.hidden=!result;
-   romanOutput.textContent=result ?? '';
-   reading.hidden=!input;
-   readingHelp.hidden=result!==null;
-   if (result===null && !entry.kana) reading.open=true;
+   const lines=sourceLines();
+   const readings=entry.kana.split('\n');
+   let missing=false;
+   const existing=rows();
+   existing.slice(lines.length).forEach(row=>row.remove());
+   lines.forEach((line,index)=>{
+    const row=existing[index] ?? template.cloneNode(true);
+    if(!existing[index]) writing.append(row);
+    const field=editor(row);
+    if(field.value!==line) field.value=line;
+    row.querySelector('.board-notes-measure').textContent=line+' ';
+    const result=line.trim() ? boardRomanization(readings[index]?.trim() || line) : '';
+    const roman=row.querySelector('.board-romaji');
+    roman.hidden=!result;
+    roman.querySelector('output').textContent=result ?? '';
+    missing ||= result===null;
+   });
+   reading.hidden=!entry.text.trim();
+   readingHelp.hidden=!missing;
+   if(missing && !entry.kana) reading.open=true;
   }
-  function updateNotes() {
+  function updateNotes(lines,focusIndex,caret) {
    const entry=notesByQuestion[current];
-   if (entry.text!==notes.value) {entry.kana='';entry.translation=null;}
-   entry.text=notes.value;
+   const text=lines.join('\n');
+   if(entry.text!==text) {entry.kana='';entry.translation=null;}
+   entry.text=text;
    kana.value=entry.kana;
    renderRomanization();
    resetTranslation();
+   renderSavedTranslation();
    saveCurrent();
+   if(focusIndex!==undefined) {
+    const field=editor(rows()[focusIndex]);
+    field.focus();
+    field.setSelectionRange(caret,caret);
+   }
   }
   function stopSpeech(abort=true) {
    const active=recognition;
@@ -865,7 +893,6 @@ function installWhiteboards(root,storage) {
    questions[current].querySelector('details').open=false;
    current=index;
    questions[current].hidden=false;
-   notes.value=notesByQuestion[current].text;
    kana.value=notesByQuestion[current].kana;
    reading.open=Boolean(kana.value);
    renderRomanization();
@@ -886,8 +913,9 @@ function installWhiteboards(root,storage) {
    active.onresult=event=>{
     if(recognition!==active) return;
     const text=Array.from(event.results).slice(event.resultIndex).map(result=>result[0].transcript).join('');
-    notes.value+=(notes.value ? '\n' : '')+text;
-    updateNotes();
+    const lines=sourceLines();
+    if(!lines.at(-1)) lines.pop();
+    updateNotes([...lines,...text.split(/\r?\n/)]);
    };
    active.onerror=()=>{if(recognition===active) {stopSpeech();status('speechError');}};
    active.onend=()=>{if(recognition===active) stopSpeech(false);};
@@ -904,18 +932,17 @@ function installWhiteboards(root,storage) {
   }
   async function translate() {
    resetTranslation();
-   const text=notesByQuestion[current].text.trim();
-   if(!text) {status('empty');return;}
+   const lines=sourceLines();
+   if(!lines.some(line=>line.trim())) {status('empty');return;}
    const language=target.value;
    const ticket=version;
    if(language==='ja') {
-    const result={text,language};
+    const result={lines,language};
     notesByQuestion[current].translation=result;
     displayTranslation(result);
     saveCurrent();
     return;
    }
-   const params=new URLSearchParams({sl:'ja',tl:language,text,op:'translate'});
    let translator;
    try {
     status('busy');
@@ -923,24 +950,67 @@ function installWhiteboards(root,storage) {
     if(!window.Translator?.create) throw new Error('Unavailable');
     translator=await window.Translator.create({sourceLanguage:'ja',targetLanguage:language});
     if(ticket!==version || !board.open) return;
-    const result=await translator.translate(text);
+    const results=[];
+    for(const line of lines) {
+     if(ticket!==version || !board.open) return;
+     results.push(line.trim() ? await translator.translate(line.trim()) : '');
+    }
     if(ticket!==version || !board.open) return;
-    const translated={text:result,language};
+    const translated={lines:results,language};
     notesByQuestion[current].translation=translated;
     displayTranslation(translated);
     saveCurrent();
     status();
    } catch {
     if(ticket!==version || !board.open) return;
-    fallback.href='https://translate.google.com/?'+params;
-    fallback.hidden=false;
+    rows().forEach((row,index)=>{
+     const text=lines[index].trim();
+     if(!text) return;
+     const params=new URLSearchParams({sl:'ja',tl:language,text,op:'translate'});
+     const fallback=row.querySelector('.board-fallback');
+     fallback.href='https://translate.google.com/?'+params;
+     fallback.hidden=false;
+    });
     status('translationError');
    } finally {
     translator?.destroy?.();
     if(ticket===version) button('translate').setAttribute('aria-busy','false');
    }
   }
-  notes.addEventListener('input',updateNotes);
+  writing.addEventListener('input',event=>{
+   const row=event.target.closest('.board-line');
+   if(!row) return;
+   const index=rows().indexOf(row);
+   const lines=sourceLines();
+   const value=event.target.value;
+   const pieces=value.split('\n');
+   lines.splice(index,1,...pieces);
+   if(pieces.length===1) {
+    updateNotes(lines);
+    return;
+   }
+   const before=value.slice(0,event.target.selectionStart).split('\n');
+   updateNotes(lines,index+before.length-1,before.at(-1).length);
+  });
+  writing.addEventListener('keydown',event=>{
+   if(event.isComposing) return;
+   const field=event.target;
+   const row=field.closest('.board-line');
+   if(!row || field.selectionStart!==field.selectionEnd) return;
+   const index=rows().indexOf(row);
+   const lines=sourceLines();
+   if(event.key==='Backspace' && field.selectionStart===0 && index>0) {
+    event.preventDefault();
+    const caret=lines[index-1].length;
+    lines.splice(index-1,2,lines[index-1]+lines[index]);
+    updateNotes(lines,index-1,caret);
+   } else if(event.key==='Delete' && field.selectionStart===field.value.length && index<lines.length-1) {
+    event.preventDefault();
+    const caret=lines[index].length;
+    lines.splice(index,2,lines[index]+lines[index+1]);
+    updateNotes(lines,index,caret);
+   }
+  });
   kana.addEventListener('input',()=>{
    notesByQuestion[current].kana=kana.value;
    renderRomanization();
@@ -949,7 +1019,7 @@ function installWhiteboards(root,storage) {
   target.addEventListener('change',resetTranslation);
   board.addEventListener('close',()=>{stopSpeech();resetTranslation();});
   return {
-   open() { if(!board.open) {board.showModal();navigate(current);notes.focus();} },
+   open() { if(!board.open) {board.showModal();navigate(current);editor(rows()[0]).focus();} },
    close() {board.close();},
    next() {navigate(current+1);},
    previous() {navigate(current-1);},
@@ -1102,6 +1172,7 @@ function resetExportedBoard(board) {
   question.querySelector('details').open=false;
  });
  board.querySelector('.board-counter').textContent='1 / '+board.querySelectorAll('.board-question').length;
+ [...board.querySelectorAll('.board-line')].slice(1).forEach(row=>row.remove());
  board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
  board.querySelector('.board-notes-measure').textContent=' ';
  for(const result of board.querySelectorAll('.board-result')) {
