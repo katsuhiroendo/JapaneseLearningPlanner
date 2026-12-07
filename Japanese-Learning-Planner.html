@@ -993,11 +993,23 @@ function installWhiteboards(root,storage) {
    updateNotes(lines,index+before.length-1,before.at(-1).length);
   });
   writing.addEventListener('keydown',event=>{
-   if(event.isComposing) return;
+   if(event.isComposing || event.keyCode===229) return;
    const field=event.target;
    const row=field.closest('.board-line');
-   if(!row || field.selectionStart!==field.selectionEnd) return;
-   const index=rows().indexOf(row);
+   if(!row || editor(row)!==field || field.selectionStart!==field.selectionEnd) return;
+   const availableRows=rows();
+   const index=availableRows.indexOf(row);
+   if(event.key==='ArrowUp' || event.key==='ArrowDown') {
+    if(event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const next=availableRows[index+(event.key==='ArrowUp' ? -1 : 1)];
+    if(!next) return;
+    event.preventDefault();
+    const destination=editor(next);
+    const caret=Math.min(field.selectionStart,destination.value.length);
+    destination.focus();
+    destination.setSelectionRange(caret,caret);
+    return;
+   }
    const lines=sourceLines();
    if(event.key==='Backspace' && field.selectionStart===0 && index>0) {
     event.preventDefault();
