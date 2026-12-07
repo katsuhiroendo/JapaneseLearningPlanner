@@ -44,9 +44,15 @@ header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button
 .board-work textarea{display:block;width:100%;min-height:9rem;padding:1rem;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif;color:inherit;border:1px solid #82968d;border-radius:8px;resize:vertical}
 .board-bar label{display:flex;align-items:center;gap:.35rem}
 .board-bar select{width:auto;margin:0}
- .board-result{background:#edf5ef;border-radius:8px;padding:.65rem .85rem}
-.board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.2rem;font-size:clamp(1.05rem,2vw,1.3rem)}
-.board-romaji{background:#f0f4f8}
+.board-notes-caption{font-weight:650;margin-bottom:.2rem}
+.board-writing{display:grid;align-content:start;gap:.12em;min-height:9rem;padding:.65rem 1rem;border:1px solid #82968d;border-radius:8px;font:400 clamp(1.12rem,2.1vw,1.55rem)/1.55 system-ui,sans-serif}
+.board-writing:focus-within{outline:2px solid #2959b9;outline-offset:-1px}
+.board-notes-editor{display:grid;min-width:0}
+.board-notes-editor>.board-notes,.board-notes-editor>.board-notes-measure{grid-area:1 / 1;min-width:0;min-height:1.55em;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.board-notes-editor>.board-notes{background:transparent;border-radius:0;outline:0;overflow:hidden;resize:none}
+.board-notes-measure{visibility:hidden}
+.board-result output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.board-result-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .board-work textarea.board-kana{font-size:1rem;min-height:4.5rem}
 .board-reading{padding:.35rem 0}
 .board-reading label{margin-top:.4rem}
@@ -701,10 +707,19 @@ function createWhiteboard(host,drills,lang,render) {
  stop.className='speech-stop';
  stop.hidden=true;
  speech.setAttribute('aria-pressed','false');
- const notes=element('label',labels[2],work);
- const input=element('textarea','',notes);
- input.rows=5;
+ const notes=element('div','',work);
+ element('div',labels[2],notes).className='board-notes-caption';
+ const writing=element('div','',notes);
+ writing.className='board-writing';
+ const editor=element('div','',writing);
+ editor.className='board-notes-editor';
+ const measure=element('span',' ',editor);
+ measure.className='board-notes-measure';
+ measure.setAttribute('aria-hidden','true');
+ const input=element('textarea','',editor);
+ input.rows=1;
  input.className='board-notes';
+ input.setAttribute('aria-label',labels[2]);
  const target=element('label',labels[5],tools);
  const select=element('select','',target);
  languages.forEach(([code,name])=>{
@@ -719,16 +734,16 @@ function createWhiteboard(host,drills,lang,render) {
  fallback.target='_blank';
  fallback.rel='noopener noreferrer';
  fallback.hidden=true;
- const romaji=element('div','',work);
+ const romaji=element('div','',writing);
  romaji.className='board-result board-romaji';
  romaji.hidden=true;
- element('strong',romajiLabel,romaji);
+ element('strong',romajiLabel,romaji).className='board-result-label';
  const romanOutput=element('output','',romaji);
  romanOutput.lang='ja-Latn';
- const translated=element('div','',work);
+ const translated=element('div','',writing);
  translated.className='board-result board-translation';
  translated.hidden=true;
- element('strong',translationLabel,translated);
+ element('strong',translationLabel,translated).className='board-result-label';
  element('output','',translated);
  const reading=element('details','',work);
  reading.className='board-reading';
@@ -769,6 +784,7 @@ function installWhiteboards(root,storage) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
   const notes=board.querySelector('.board-notes');
+  const measure=board.querySelector('.board-notes-measure');
   const kana=board.querySelector('.board-kana');
   const roman=board.querySelector('.board-romaji');
   const romanOutput=roman.querySelector('output');
@@ -816,6 +832,7 @@ function installWhiteboards(root,storage) {
   }
   function renderRomanization() {
    const entry=notesByQuestion[current];
+   measure.textContent=notes.value+' ';
    const input=entry.text.trim();
    const result=input ? boardRomanization(entry.kana.trim() || input) : '';
    roman.hidden=!result;
@@ -1086,6 +1103,7 @@ function resetExportedBoard(board) {
  });
  board.querySelector('.board-counter').textContent='1 / '+board.querySelectorAll('.board-question').length;
  board.querySelectorAll('textarea').forEach(field=>{field.value='';field.textContent='';});
+ board.querySelector('.board-notes-measure').textContent=' ';
  for(const result of board.querySelectorAll('.board-result')) {
   result.hidden=true;
   result.querySelector('output').textContent='';
