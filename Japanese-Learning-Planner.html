@@ -15,9 +15,20 @@
 .study-card [data-card-action=reveal]{margin:.55rem 0 0}
 .card-back{border-left:3px solid #176251;background:#e8f3ec;margin:.8rem 0 0;padding:.75rem}
 @media print{.card-nav{display:none}.card-deck{background:white;border:0}.study-card[hidden],.card-back[hidden]{display:block}.study-card{border:1px solid #aaa;border-radius:8px;margin:.5rem 0;break-inside:avoid}}
+
+.form-field{font-weight:650}
+#language-picker{max-width:220px;font-weight:650}
+.ruby-picker{position:relative;border:0;padding:0;margin-top:.35rem}
+.ruby-picker summary{list-style:none;display:block;position:relative;padding-inline-end:2rem;min-height:45px;background:white;color:var(--ink);border:1px solid #82968d;border-radius:8px;padding:.5rem 2rem .5rem .65rem}
+.ruby-picker summary::-webkit-details-marker{display:none}
+.ruby-picker summary::after{content:'⌄';position:absolute;inset-inline-end:.65rem;top:50%;transform:translateY(-50%)}
+.picker-options{position:absolute;z-index:10;inset-inline:0;top:100%;background:white;border:1px solid #82968d;border-radius:8px;padding:.25rem;box-shadow:0 6px 14px #14302e26}
+.picker-options button{display:block;width:100%;text-align:start;padding:.45rem .55rem;margin:0;background:white;color:var(--ink)}
+.picker-options button:hover,.picker-options button[aria-pressed=true]{background:#e5f2ea}
+header rt{color:#c9e6d8}button rt{color:#e3f2e9}.ruby-picker rt,.card-nav button:disabled rt{color:#365954}
 </style>
-<header><div><label for="lang">Language / 言語</label><select id="lang"><option value="ja">日本語</option><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="id">Indonesia</option><option value="ms">Melayu</option><option value="es">Español</option></select><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
-<main><form id="form"><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
+<header><div><div id="language-picker"></div><input type="hidden" id="lang" value="ja"><h1>Japanese Learning Planner</h1><p id="intro"></p></div></header>
+<main><form id="form" novalidate><div class="grid" id="fields"></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="print"></button></div></main>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -53,35 +64,109 @@ const split = value => value.split('|');
 const translation = () => i18n[by('lang').value];
 function element(tag, value, parent) {
  const item = document.createElement(tag);
- item.textContent = value;
+ if (value) setUiText(item,value);
  parent.append(item);
  return item;
 }
-function renderForm(values) {
- const t = translation();
- document.documentElement.lang = by('lang').value;
- by('intro').textContent = t[0];
- by('generate').textContent = t[9];
- by('share').textContent = t[11];
- by('print').textContent = t[12];
- const options = {goal:t[13],priority:t[14],reading:t[15],speaking:t[15]};
- by('fields').replaceChildren();
- labels.forEach((key,index) => {
-  const label = element('label',t[index+1],by('fields'));
-  const input = element(options[key] ? 'select' : 'input','',label);
-  input.id = key;
-  if (options[key]) {
-   split(options[key]).forEach((option,i) => {element('option',option,input).value = i;});
-  } else if (key === 'deadline') {
-   input.type = 'date';
-   input.min = today();
-  } else {
-   input.type = 'number';
-   input.required = true;
-   input.min = key === 'rate' ? 1 : 10;
-   input.max = key === 'rate' ? 7 : 120;
+const languages = [['ja','日本語'],['en','English'],['vi','Tiếng Việt'],['th','ไทย'],['id','Indonesia'],['ms','Melayu'],['es','Español']];
+const numberMessages = {
+ ja:'%〜%の整数を入力してください。',
+ en:'Enter a whole number from % to %.',
+ vi:'Nhập số nguyên từ % đến %.',
+ th:'กรอกจำนวนเต็มตั้งแต่ % ถึง %',
+ id:'Masukkan bilangan bulat dari % sampai %.',
+ ms:'Masukkan nombor bulat dari % hingga %.',
+ es:'Introduce un número entero entre % y %.'
+};
+const dateMessages = {
+ ja:'今日以降の日付を YYYY-MM-DD の形式で入力してください。',
+ en:'Enter today or a later date using YYYY-MM-DD.',
+ vi:'Nhập ngày hôm nay hoặc muộn hơn theo dạng YYYY-MM-DD.',
+ th:'กรอกวันที่วันนี้หรือหลังจากนี้ในรูปแบบ YYYY-MM-DD',
+ id:'Masukkan tanggal hari ini atau sesudahnya dalam format YYYY-MM-DD.',
+ ms:'Masukkan tarikh hari ini atau selepasnya dalam format YYYY-MM-DD.',
+ es:'Introduce la fecha de hoy o una posterior con el formato YYYY-MM-DD.'
+};
+function setUiText(node,value) {
+ node.replaceChildren();
+ if (hanChar.test(value)) addReading(node,value,false);
+ else node.append(document.createTextNode(value));
+}
+function rubyPicker(host,input,choices,caption,onChange) {
+ const picker=element('details','',host);
+ picker.className='ruby-picker';
+ const current=element('summary','',picker);
+ const options=element('div','',picker);
+ options.className='picker-options';
+ const buttons=choices.map(([value,text])=>{
+  const button=element('button',text,options);
+  button.type='button';
+  button.addEventListener('click',()=>{
+   picker.open=false;
+   input.value=value;
+   update();
+   current.focus();
+   onChange?.();
+  });
+  return button;
+ });
+ function update() {
+  const index=choices.findIndex(([value])=>value===input.value);
+  const text=choices[index][1];
+  setUiText(current,text);
+  current.setAttribute('aria-label',caption+': '+text);
+  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+ }
+ picker.addEventListener('keydown',event=>{
+  if (event.key==='Escape' && picker.open) {
+   event.preventDefault();
+   picker.open=false;
+   current.focus();
   }
-  input.value = values[key];
+ });
+ update();
+}
+function validDeadline(date,start) {
+ if (!date) return true;
+ if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+ const time=Date.parse(date);
+ return Number.isFinite(time) && new Date(time).toISOString().slice(0,10)===date && date>=start;
+}
+function renderForm(values) {
+ const t=translation();
+ document.documentElement.lang=by('lang').value;
+ for (const [id,index] of [['intro',0],['generate',9],['share',11],['print',12]]) {
+  setUiText(by(id),t[index]);
+ }
+ const options={goal:t[13],priority:t[14],reading:t[15],speaking:t[15]};
+ by('fields').replaceChildren();
+ labels.forEach((key,index)=>{
+  const caption=t[index+1];
+  const field=element('div','',by('fields'));
+  field.className='form-field';
+  const label=element(options[key] ? 'div' : 'label',caption,field);
+  const input=element('input','',field);
+  input.id=key;
+  input.value=values[key];
+  input.addEventListener('input',()=>{
+   if (input.hasAttribute('aria-invalid')) setUiText(by('status'),'');
+   input.removeAttribute('aria-invalid');
+  });
+  if (options[key]) {
+   input.type='hidden';
+   rubyPicker(field,input,split(options[key]).map((text,i)=>[String(i),text]),caption);
+  } else if (key==='deadline') {
+   label.htmlFor=key;
+   input.type='text';
+   input.placeholder='YYYY-MM-DD';
+   input.maxLength=10;
+  } else {
+   label.htmlFor=key;
+   input.type='number';
+   input.required=true;
+   input.min=key==='rate' ? 1 : 10;
+   input.max=key==='rate' ? 7 : 120;
+  }
  });
 }
 function today() {
@@ -216,7 +301,7 @@ function selectExercises(keys,phase,reading,minutes) {
 // Readings are scoped to the bundled beginner materials. Multi-character matches
 // distinguish compounds and inflected forms before individual characters.
 const lessonReadings = Object.fromEntries(`
-一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
+言語:げんご 国際交流基金:こくさいこうりゅうききん 入門:にゅうもん 文部科学省:もんぶかがくしょう 名古屋大学:なごやだいがく 初級:しょきゅう 前の:まえの 次の:つぎの 見る:みる 隠す:かくす 今日以降:きょういこう 形式:けいしき 整数:せいすう 入力:にゅうりょく 一人:ひとり 一度:いちど 一往復:いちおうふく 一文字:ひともじ 丁寧:ていねい 並べて:ならべて 今日:きょう 仕事:しごと 付けます:つけます 任意:にんい 休み:やすみ 会います:あいます 会話:かいわ 伝える:つたえる 伝えます:つたえます 伝えられる:つたえられる 何の:なんの 何時:なんじ 作ります:つくります 作りましょう:つくりましょう 作業:さぎょう 使い方:つかいかた 使います:つかいます 使えますか:つかえますか 使われます:つかわれます 使う:つかう 例文:れいぶん 保存:ほぞん 値段:ねだん 先生:せんせい 入る:はいる 入口:いりぐち 共有用:きょうゆうよう 共有:きょうゆう 具体的:ぐたいてき 出て:でて 出ます:でます 出す:だす 出る:でる 出口:でぐち 出発地:しゅっぱつち 出身地:しゅっしんち 出身:しゅっしん 分数:ふんすう 初めて:はじめて 初回:しょかい 別:べつ 到着点:とうちゃくてん 前回:ぜんかい 前:まえ 動詞:どうし 午後三時:ごごさんじ 印刷:いんさつ 参考教材:さんこうきょうざい 受付:うけつけ 右:みぎ 各回:かくかい 合う:あう 名前:なまえ 名詞:めいし 品物:しなもの 品:しな 商品:しょうひん 問題:もんだい 回数:かいすう 報告:ほうこく 場合:ばあい 場所:ばしょ 場面:ばめん 増やしてください:ふやしてください 声:こえ 売り場:うりば 変えて:かえて 変えます:かえます 外食:がいしょく 奥:おく 始まる:はじまる 学校:がっこう 学習回数:がくしゅうかいすう 学習枠:がくしゅうわく 学習目的:がくしゅうもくてき 学習計画:がくしゅうけいかく 学習:がくしゅう 教師:きょうし 海外:かいがい 転勤:てんきん 日本人:にほんじん 買いました:かいました お休み:おやすみ 同じ:おなじ 言い直しましょう:いいなおしましょう 実践課題:じっせんかだい 実践:じっせん 宿題:しゅくだい 寝ます:ねます 導入:どうにゅう 少し:すこし 左:ひだり 帰ります:かえります 延ばす:のばす て形:てけい ました形:ましたけい 後ろ:うしろ 後:あと 復習:ふくしゅう 必要:ひつよう 応用:おうよう 情報:じょうほう 想像:そうぞう 所:ところ 手元:てもと 指して:さして 指示:しじ 授業:じゅぎょう 掲示:けいじ 描いて:かいて 提出日:ていしゅつび 提出:ていしゅつ 支払い:しはらい 改作:かいさく 教えて:おしえて 教えます:おしえます 教材:きょうざい 数:かず 文末:ぶんまつ 文型:ぶんけい 解説:かいせつ 文法:ぶんぽう 文:ぶん 料理:りょうり やり方:やりかた 方法:ほうほう 方向:ほうこう 施設:しせつ 旅行:りょこう 日付:ひづけ 日本語:にほんご 昼休み:ひるやすみ 時刻:じこく 時期:じき 時間割:じかんわり 曜日:ようび 曲がる:まがる 曲がって:まがって 書いて:かいて 書きましょう:かきましょう 書き:かき 最初:さいしょ 期限内:きげんない 期限:きげん 机:つくえ 来ました:きました 案内表示:あんないひょうじ 案内:あんない お水:おみず 求めます:もとめます 注文:ちゅうもん 注目:ちゅうもく 火曜日:かようび 物:もの 状態:じょうたい 生活場面:せいかつばめん 生活:せいかつ 留学:りゅうがく 疑問語:ぎもんご 発展練習:はってんれんしゅう 発表:はっぴょう 発音:はつおん 登録:とうろく 目標:もくひょう 目的地:もくてきち 目的:もくてき 直す:なおす 相手:あいて 省略:しょうりゃく 短い:みじかい 確認:かくにん 示して:しめして 示す:しめす 示し:しめし 空欄:くうらん 答えて:こたえて 答え:こたえ 範囲:はんい 紙:かみ 終わり:おわり 終わる:おわる 終わった:おわった 終わりました:おわりました 終点:しゅうてん 絵:え 続けます:つづけます 続ける:つづける 締切:しめきり 練習環境:れんしゅうかんきょう 練習:れんしゅう 置きます:おきます 聞き取れない:ききとれない 聞き返し:ききかえし 聞き直す:ききなおす 聞きたい:ききたい 聞きます:ききます 聞き:きき 聞く:きく 職場:しょくば 自分:じぶん 自己紹介:じこしょうかい お茶:おちゃ 荷物:にもつ 行動:こうどう 行く:いく 行って:いって 表します:あらわします 表す:あらわす 表示:ひょうじ 見分けられる:みわけられる 見せながら:みせながら 見ながら:みながら 見ず:みず 見て:みて 解答:かいとう 解く:とく 言えます:いえます 言えた:いえた 言います:いいます 言いましょう:いいましょう 計画:けいかく 設備:せつび 試験準備:しけんじゅんび 話して:はなして 話題:わだい 語:ご 説明会:せつめいかい 説明:せつめい 読みます:よみます 読む:よむ 読めますか:よめますか 読める:よめる 買い物:かいもの 買います:かいます 買う:かう 質問:しつもん 起きます:おきます 足せます:たせます 足す:たす 身近:みぢか 返答:へんとう 追加:ついか 送り:おくり 週:しゅう 運び:はこび 道案内:みちあんない 道:みち 達成確認:たっせいかくにん 選びましょう:えらびましょう 選び:えらび 録音:ろくおん 出します:だします 置き:おき 伝わった:つたわった 作る:つくる 合わせて:あわせて 合わせる:あわせる 相手役:あいてやく 生徒:せいと 最後:さいご 内容:ないよう 開始時刻:かいしじこく 開始:かいし 開店:かいてん 階段:かいだん 階:かい 隠し:かくし 集合:しゅうごう 電話:でんわ 面談:めんだん 音読:おんどく 頼んだ:たのんだ 頼む:たのむ お願いします:おねがいします 駅:えき 三つ:みっつ 何:なに 人:ひと 時:とき 回:かい 分:ふん
 `.trim().split(/\s+/).map(entry=>entry.split(':')));
 
 const kanaRows = [
@@ -394,7 +479,8 @@ function addReading(node,text,showRomaji) {
    let start=0;
    while (start<end && kanaChar.test(display[start]) && display[start]===kana[start]) start++;
    node.append(document.createTextNode(display.slice(0,start)));
-   const ruby=element('ruby',display.slice(start,end),node);
+   const ruby=element('ruby','',node);
+   ruby.append(document.createTextNode(display.slice(start,end)));
    element('rt',kana.slice(start,readingEnd),ruby);
    node.append(document.createTextNode(display.slice(end)));
   } else {
@@ -454,11 +540,13 @@ function createDeck(host,items,kind,language,render) {
   card.hidden=index!==0;
   card.tabIndex=-1;
   const front=element('div','',card);
-  const reveal=element('button',kind==='grammar' ? explanation : answer,card);
+  const reveal=element('button','',card);
   reveal.type='button';
   reveal.dataset.cardAction='reveal';
-  reveal.dataset.showLabel=reveal.textContent;
-  reveal.dataset.hideLabel=hide;
+  element('span',kind==='grammar' ? explanation : answer,reveal).className='show-label';
+  const hideLabel=element('span',hide,reveal);
+  hideLabel.className='hide-label';
+  hideLabel.hidden=true;
   reveal.setAttribute('aria-expanded','false');
   const back=element('div','',card);
   back.className='card-back';
@@ -472,7 +560,8 @@ function installCardControls(root) {
  function setRevealed(card,visible) {
   const button=card.querySelector('[data-card-action="reveal"]');
   card.querySelector('.card-back').hidden=!visible;
-  button.textContent=visible ? button.dataset.hideLabel : button.dataset.showLabel;
+  button.querySelector('.show-label').hidden=visible;
+  button.querySelector('.hide-label').hidden=!visible;
   button.setAttribute('aria-expanded',String(visible));
  }
  root.addEventListener('click',event=>{
@@ -563,7 +652,7 @@ function renderPlan(values) {
  plan.replaceChildren();
  plan.hidden = !result.lessons.length;
  by('actions').hidden = plan.hidden;
- by('status').textContent = plan.hidden ? t[22] : '';
+ setUiText(by('status'),plan.hidden ? t[22] : '');
  if (plan.hidden) return;
  local('h2',t[10],plan);
  local('aside',split(t[13])[values.goal]+' · '+result.lessons.length+' '+session+' · '+result.weeks+' '+week+' · '+result.lessons.length*result.minutes+' '+min,plan);
@@ -587,15 +676,43 @@ function printWithLessons() {
  window.print();
  closed.forEach(item=>item.open=false);
 }
-by('lang').addEventListener('change',() => {
- const values = answers();
- const generated = !by('plan').hidden || by('status').textContent;
+function showInputError(input,message) {
+ setUiText(by('status'),message);
+ input.setAttribute('aria-invalid','true');
+ input.focus();
+}
+function generatePlan() {
+ const values=answers();
+ for (const key of ['rate','minutes']) {
+  const input=by(key);
+  if (!input.validity.valid) {
+   const limits=[input.min,input.max];
+   showInputError(input,numberMessages[by('lang').value].replace(/%/g,()=>limits.shift()));
+   return;
+  }
+  input.removeAttribute('aria-invalid');
+ }
+ if (!validDeadline(values.deadline,today())) {
+  showInputError(by('deadline'),dateMessages[by('lang').value]);
+  return;
+ }
+ by('deadline').removeAttribute('aria-invalid');
+ renderPlan(values);
+}
+function changeLanguage() {
+ const values=answers();
+ const generated=!by('plan').hidden || by('status').textContent;
  renderForm(values);
- if (generated && by('form').checkValidity()) renderPlan(values);
+ if (generated) generatePlan();
+}
+by('form').addEventListener('submit',event=>{event.preventDefault();generatePlan();});
+document.addEventListener('click',event=>{
+ for (const picker of document.querySelectorAll('.ruby-picker[open]')) {
+  if (!picker.contains(event.target)) picker.open=false;
+ }
 });
-by('form').addEventListener('submit',event=>{event.preventDefault();renderPlan(answers());});
 function exportStudyPlan() {
- const shared = document.implementation.createHTMLDocument(translation()[10]);
+ const shared = document.implementation.createHTMLDocument('Japanese Study Plan');
  shared.documentElement.lang = document.documentElement.lang;
  const meta = shared.createElement('meta');
  meta.setAttribute('charset','utf-8');
@@ -617,7 +734,8 @@ function exportStudyPlan() {
    card.hidden=index!==0;
    card.querySelector('.card-back').hidden=true;
    const reveal=card.querySelector('[data-card-action="reveal"]');
-   reveal.textContent=reveal.dataset.showLabel;
+   reveal.querySelector('.show-label').hidden=false;
+   reveal.querySelector('.hide-label').hidden=true;
    reveal.setAttribute('aria-expanded','false');
   });
   deck.querySelector('.card-counter').textContent='1 / '+cards.length;
@@ -640,6 +758,9 @@ by('share').addEventListener('click',() => {
 });
 by('print').addEventListener('click',printWithLessons);
 installCardControls(document);
+const languagePicker=by('language-picker');
+element('div','Language / 言語',languagePicker);
+rubyPicker(languagePicker,by('lang'),languages,'Language / 言語',changeLanguage);
 renderForm(defaults);
 </script>
 </html>
