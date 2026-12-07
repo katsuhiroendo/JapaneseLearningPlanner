@@ -185,6 +185,7 @@ aside>strong{color:var(--ok)}
 .board-sections button{border:0;border-radius:0;border-inline-end:1px solid var(--line)}
 .board-sections button:last-child{border-inline-end:0}
 .board-sections button[aria-pressed=true]{background:var(--accent);color:#fff}
+.board-sections button[aria-pressed=true] rt{color:inherit}
 .board-top{background:var(--bg);padding:clamp(.6rem,2vw,1.4rem);border-bottom:1px solid var(--line)}
 .board-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .board-bar button,.board-bar a{padding:.45rem .85rem;border-radius:var(--radius-sm)}
@@ -1721,7 +1722,15 @@ function installWhiteboards(root,storage) {
   doc.documentElement.lang=root.documentElement.lang;
   if(!doc.fullscreenEnabled) doc.documentElement.classList.add('no-fullscreen');
   doc.title=board.getAttribute('aria-label') ?? '';
-  for(const style of root.querySelectorAll('style')) doc.head.append(doc.importNode(style,true));
+  // The page's look: inline styles (this file, shared HTML) and linked style sheets (JLS serves planner.css), the
+  // latter by full address, since the new window has no address of its own to resolve a relative one.
+  for(const sheet of root.querySelectorAll('style,link[rel=stylesheet]')) {
+   if(sheet.matches('style')) {doc.head.append(doc.importNode(sheet,true));continue;}
+   const link=doc.createElement('link');
+   link.rel='stylesheet';
+   link.href=sheet.href;
+   doc.head.append(link);
+  }
   // Tell the page first, so what belongs to the teacher's screen (the timer) leaves the board before it moves.
   root.dispatchEvent(new CustomEvent('boardwindow',{detail:board}));
   doc.body.append(board);
