@@ -24,7 +24,7 @@ const script = take('script', true);
 // The version is a hash of the styles and script. It is added to their URLs, so a browser never keeps an earlier
 // planner.js with a newer page, and shown in the header, so the teacher can tell which version is running.
 const version = createHash('sha256').update(style.body).update(script.body).digest('hex').slice(0, 8);
-const brand = '<span class="brand-name">Japanese Learning Planner</span>';
+const brand = '<span class="brand-name">Japanese Learning Planner for Beginner</span>';
 if (!source.includes(brand)) throw new Error('missing the header brand name');
 const html = (source.slice(0, style.open) + `<link rel="stylesheet" href="planner.css?v=${version}">` +
   source.slice(style.close, script.open) + `<script src="planner.js?v=${version}"></script>` + source.slice(script.close))
