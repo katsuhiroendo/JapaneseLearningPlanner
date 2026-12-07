@@ -2641,6 +2641,8 @@ function showStudentPlanner() {
 function showStudentRequest() {
  if(jls.role!=='teacher' || !jls.on || !activeLearner || !jls.request?.pending) return;
  editingSettings=true;
+ // The old plan no longer matches the new answers: hide it until the teacher makes the new one.
+ clearPlan();
  renderForm(jls.request.values);
 }
 async function loadJlsStudent(id) {
