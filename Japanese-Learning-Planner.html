@@ -954,17 +954,27 @@ function noteReadingMatch(groups,override) {
  return null;
 }
 // The kana reading for each note line. The teacher types readings in one field, line by line, and usually only for
-// the lines with unknown kanji: a reading is used for the line at the same position when it fits that line,
-// otherwise for the first other line it fits; a reading that fits no line is not used.
+// the lines with unknown kanji: readings are given to the lines they fit, in order; a reading that fits no line is not
+// used.
 function noteLineReadings(lines,kanaText) {
  const readings=(kanaText ?? '').split('\n').map(text=>text.trim());
  const result=lines.map(()=>'');
  const fits=(index,reading)=>Boolean(lines[index]?.trim()) && noteReadingMatch(noteReadingGroups(lines[index]),reading)!==null;
+ // Readings follow the order of the lines: each goes to the first line it fits after the previous reading's line
+ // (lines of the same shape, such as この□はいくらですか？, fit each other's readings).
  const rest=[];
- readings.forEach((reading,index)=>{
+ let previous=-1;
+ readings.forEach((reading,position)=>{
   if(!reading) return;
-  if(fits(index,reading)) result[index]=reading;
-  else rest.push(reading);
+  // A reading on the same line number as a note line it fits stays there (readings typed line by line).
+  const index=position>previous && !result[position] && fits(position,reading) ? position :
+   lines.findIndex((line,i)=>i>previous && !result[i] && fits(i,reading));
+  if(index<0) {
+   rest.push(reading);
+   return;
+  }
+  result[index]=reading;
+  previous=index;
  });
  for(const reading of rest) {
   const index=lines.findIndex((line,i)=>!result[i] && fits(i,reading));
@@ -1440,7 +1450,9 @@ function installWhiteboards(root,storage) {
   function updateNotes(lines,focusIndex,caret,lineChange) {
    const entry=notesByQuestion[current];
    const text=lines.join('\n');
-   if(entry.text!==text) entry.kana='';
+   // Typed readings are matched to the lines they fit, so they stay while the notes are edited; erasing every
+   // line clears them.
+   if(!text.trim()) entry.kana='';
    if(lineChange && entry.translation) {
     const {index,removed,added}=lineChange;
     const previous=translationLines(entry.translation);
@@ -1456,7 +1468,7 @@ function installWhiteboards(root,storage) {
     entry.translation=kept.some(Boolean) ? {lines:kept,language:entry.translation.language} : null;
    }
    entry.text=text;
-   kana.value=entry.kana;
+   if(kana.value!==entry.kana) kana.value=entry.kana;
    renderRomanization();
    resetTranslationRequest();
    displayTranslation(entry.translation);
