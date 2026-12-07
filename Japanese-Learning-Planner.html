@@ -54,6 +54,10 @@ ol li{margin-bottom:.55rem}
 .fullscreen-button{flex:none;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .8rem;cursor:pointer}
 .fullscreen-button:hover{border-color:var(--accent)}
 .fullscreen-exit{display:none}
+[data-board-action=card] .card-show,[data-board-action=card][aria-expanded=false] .card-hide{display:none}
+[data-board-action=card][aria-expanded=false] .card-show{display:inline}
+[data-board-action=card][aria-expanded=false]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.lesson-board>.board-top[hidden]{display:none}
 :root:fullscreen .fullscreen-enter{display:none}
 :root:fullscreen .fullscreen-exit{display:inline}
 .no-fullscreen .fullscreen-button,.no-fullscreen [data-board-action=fullscreen]{display:none}
@@ -279,6 +283,7 @@ aside>strong{color:var(--ok)}
  .lesson-board{display:contents!important;position:static}
  .board-top{padding:0;background:white;border:0}
  .board-question[hidden]{display:block!important}
+ .lesson-board>.board-top[hidden]{display:block!important}
  .board-question{break-inside:avoid;box-shadow:none;border:0;border-bottom:1px solid #aaa;border-radius:0;padding:.35rem 0}
 }
 </style>
@@ -1546,6 +1551,7 @@ function toggleFullscreen(doc) {
 const zoomLabels={ja:['縮小','拡大'],en:['Smaller','Larger'],vi:['Thu nhỏ','Phóng to'],th:['ย่อ','ขยาย'],id:['Perkecil','Perbesar'],ms:['Kecilkan','Besarkan'],es:['Reducir','Ampliar']};
 const notesResizeLabels={ja:'メモ欄の高さ（ドラッグか上下キーで変更、ダブルクリックで元に戻す）',en:'Notes height (drag or use the arrow keys; double-click to reset)',vi:'Chiều cao ô ghi chú (kéo hoặc dùng phím mũi tên; nhấp đúp để đặt lại)',th:'ความสูงช่องบันทึก (ลากหรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อรีเซ็ต)',id:'Tinggi kotak catatan (seret atau pakai tombol panah; klik dua kali untuk mengatur ulang)',ms:'Ketinggian kotak nota (seret atau guna kekunci anak panah; klik dua kali untuk set semula)',es:'Altura de las notas (arrastra o usa las flechas; doble clic para restablecer)'};
 const resultEditLabels={ja:'クリックして修正',en:'Click to correct',vi:'Nhấp để sửa',th:'คลิกเพื่อแก้ไข',id:'Klik untuk memperbaiki',ms:'Klik untuk membetulkan',es:'Haz clic para corregir'};
+const cardToggleLabels={ja:['カードを隠す','カードを表示'],en:['Hide card','Show card'],vi:['Ẩn thẻ','Hiện thẻ'],th:['ซ่อนการ์ด','แสดงการ์ด'],id:['Sembunyikan kartu','Tampilkan kartu'],ms:['Sembunyikan kad','Tunjukkan kad'],es:['Ocultar tarjeta','Mostrar tarjeta']};
 const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไฮไลต์',id:'Sorot',ms:'Serlahkan',es:'Resaltar'};
 
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
@@ -1596,6 +1602,11 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  // The marker and translation controls sit in the top bar, so the notes get the rest of the screen.
  const tools=element('span','',bar);
  tools.className='board-tools';
+ // Hiding the card (the question, goal or grammar) gives its space to the notes (§ 7).
+ const cardToggle=button('card','',bar);
+ cardToggle.setAttribute('aria-expanded','true');
+ element('span',cardToggleLabels[lang][0],cardToggle).className='card-hide';
+ element('span',cardToggleLabels[lang][1],cardToggle).className='card-show';
  fullscreenContent(button('fullscreen','',bar),lang);
  button('close',labels[1],bar);
  drills.forEach((item,index)=>{
@@ -2340,6 +2351,11 @@ function installWhiteboards(root,storage) {
    },
    close() { if(boardWindow?.board===board) returnBoard(); else board.close(); },
    fullscreen() {toggleFullscreen(board.ownerDocument);},
+   card(control) {
+    const top=board.querySelector('.board-top');
+    top.hidden=!top.hidden;
+    control.setAttribute('aria-expanded',String(!top.hidden));
+   },
    zoomIn() {zoomBy(1);},
    zoomOut() {zoomBy(-1);},
    zoomReset() {showNotesScale(1,true);},
@@ -2741,6 +2757,8 @@ document.addEventListener('click',event=>{
  }
 });
 function resetExportedBoard(board) {
+ board.querySelector('.board-top').hidden=false;
+ board.querySelector('[data-board-action=card]')?.setAttribute('aria-expanded','true');
  board.removeAttribute('open');
  for(const mark of board.querySelectorAll('.board-marker-ink')) mark.replaceWith(...mark.childNodes);
  board.querySelectorAll('.board-question').forEach((question,index)=>{
