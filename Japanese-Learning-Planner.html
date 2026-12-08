@@ -2340,7 +2340,7 @@ function installWhiteboards(root,storage) {
    return result?.lines ?? (sourceLines().length===1 && typeof result?.text==='string' ? [result.text] : []);
   }
   function displayTranslation(result) {
-   const lines=translationLines(result);
+   const lines=result && result.language!==target.value ? [] : translationLines(result);
    rows().forEach((row,index)=>{
     const translation=row.querySelector('.board-translation');
     const output=translation.querySelector('output');
@@ -2510,37 +2510,59 @@ function installWhiteboards(root,storage) {
     saveCurrent();
     return;
    }
-   let translator;
+   const stale=()=>ticket!==version || !board.open;
+   const corrected=notesByQuestion[current].translation;
+   // Lines still to translate: not blank and not corrected by hand in this language.
+   const results=lines.map(line=>line.trim() && !correctionOf(corrected,line,language) ? null : '');
+   const todo=()=>results.flatMap((result,i)=>result===null ? [i] : []);
+   status('busy');
+   button('translate').setAttribute('aria-busy','true');
    try {
-    status('busy');
-    button('translate').setAttribute('aria-busy','true');
-    if(!window.Translator?.create) throw new Error('Unavailable');
-    translator=await window.Translator.create({sourceLanguage:'ja',targetLanguage:language});
-    if(ticket!==version || !board.open) return;
-    const results=[];
-    for(const line of lines) {
-     if(ticket!==version || !board.open) return;
-     results.push(line.trim() ? await translator.translate(line.trim()) : '');
+    // 1. In JLS: the teacher's server (its cache, then Google Cloud Translation; § 10). Up to 30 lines of 200 characters a request.
+    if(jls.on) {
+     const sendable=todo().filter(i=>lines[i].trim().length<=200);
+     for(let start=0;start<sendable.length;start+=30) {
+      const part=sendable.slice(start,start+30);
+      try {
+       const answer=await jlsApi('POST','/translate',{lines:part.map(i=>lines[i].trim()),target:language});
+       part.forEach((index,j)=>{if(answer.lines?.[j]) results[index]=answer.lines[j];});
+      } catch {break;}
+      if(stale()) return;
+     }
     }
-    if(ticket!==version || !board.open) return;
-    const translated=translationFor(lines,results,language);
+    // 2. The browser's own translator (Chrome), for what is left or outside JLS.
+    if(todo().length && window.Translator?.create) {
+     let translator;
+     try {
+      if(await window.Translator.availability?.({sourceLanguage:'ja',targetLanguage:language})!=='unavailable') {
+       translator=await window.Translator.create({sourceLanguage:'ja',targetLanguage:language});
+       for(const index of todo()) {
+        if(stale()) return;
+        results[index]=await translator.translate(lines[index].trim()) || null;
+       }
+      }
+     } catch {
+      // keep what was translated; the rest gets the external translator link
+     } finally {
+      translator?.destroy?.();
+     }
+    }
+    if(stale()) return;
+    const missing=todo();
+    const translated=translationFor(lines,results.map(result=>result ?? ''),language);
     notesByQuestion[current].translation=translated;
     displayTranslation(translated);
     saveCurrent();
-    status();
-   } catch {
-    if(ticket!==version || !board.open) return;
-    rows().forEach((row,index)=>{
-     const text=lines[index].trim();
-     if(!text) return;
-     const params=new URLSearchParams({sl:'ja',tl:language,text,op:'translate'});
-     const fallback=row.querySelector('.board-fallback');
-     fallback.href='https://translate.google.com/?'+params;
+    // 3. Lines nothing could translate: a link to the external translator, opened only when the teacher clicks it.
+    const rowList=rows();
+    for(const index of missing) {
+     const fallback=rowList[index]?.querySelector('.board-fallback');
+     if(!fallback) continue;
+     fallback.href='https://translate.google.com/?'+new URLSearchParams({sl:'ja',tl:language,text:lines[index].trim(),op:'translate'});
      fallback.hidden=false;
-    });
-    status('translationError');
+    }
+    status(missing.length ? 'translationError' : '');
    } finally {
-    translator?.destroy?.();
     if(ticket===version) button('translate').setAttribute('aria-busy','false');
    }
   }
@@ -2628,7 +2650,11 @@ function installWhiteboards(root,storage) {
    gaijiBox.querySelector('.board-gaiji-list').hidden=!entries.length;
    gaijiBox.querySelector('.board-gaiji-none').hidden=entries.length>0;
   }
-  target.addEventListener('change',resetTranslationRequest);
+  // Another language hides the translations of the previous one (they stay saved) until Translate is pressed.
+  target.addEventListener('change',()=>{
+   resetTranslationRequest();
+   displayTranslation(notesByQuestion[current].translation);
+  });
   board.addEventListener('close',resetTranslationRequest);
   // Lesson text for the Preply classroom chat: plain text, kanji without furigana, romaji and translations on their
   // own lines, so the learner can keep it after class.
