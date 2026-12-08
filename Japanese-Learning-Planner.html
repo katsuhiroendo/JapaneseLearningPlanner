@@ -276,7 +276,8 @@ aside>strong{color:var(--ok)}
 .board-camera-panel button[data-command="show"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .board-camera-status{margin:0;min-height:1.2em;font-size:.85rem;color:var(--text)}
 .board-camera-help{margin:0;font-size:.8rem;color:var(--muted)}
-@media print{.board-camera,.board-camera-panel{display:none!important}}
+@media print{.board-camera,.board-camera-panel,#teacher-camera{display:none!important}}
+@media (max-width:1000px){#teacher-camera:not([hidden])+.fullscreen-button{margin-inline-start:0}}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
 .board-bar .board-ink[data-ink=blue]{background:#a9d4ff}
@@ -324,7 +325,7 @@ aside>strong{color:var(--ok)}
  .board-question{break-inside:avoid;box-shadow:none;border:0;border-bottom:1px solid #aaa;border-radius:0;padding:.35rem 0}
 }
 </style>
-<header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
+<header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
 <main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
@@ -472,6 +473,7 @@ function renderForm(values) {
   setUiText(by(id),t[index]);
  }
  fullscreenContent(by('fullscreen'),by('lang').value);
+ teacherCameraContent(by('lang').value);
  const options={goal:goalOptions(t,by('lang').value),priority:split(t[14]),reading:split(t[15]),katakana:split(t[15]),kanji:split(t[15]),speaking:split(t[15])};
  by('fields').replaceChildren();
  labels.forEach((key,index)=>{
@@ -1691,6 +1693,13 @@ function fullscreenContent(control,lang) {
   element('span',label,part).className='visually-hidden';
  }
  return control;
+}
+function teacherCameraContent(lang) {
+ const control=by('teacher-camera');
+ const label=(cameraLabels[lang] ?? cameraLabels.ja).toggle;
+ control.replaceChildren();
+ control.title=label;
+ boardIcon(control,'cameraToggle',label);
 }
 function toggleFullscreen(doc) {
  if(doc.fullscreenElement) doc.exitFullscreen?.();
@@ -3046,6 +3055,17 @@ function hideTimer() {
  lessonTimerHost.hidden=true;
 }
 by('fullscreen').addEventListener('click',()=>toggleFullscreen(document));
+// Teacher camera in the header (§ 7 先生カメラ): show ↔ hide of the Mac app, the same command as the whiteboard's
+// button. Only on a Mac; it only sends, and the app asks the teacher before it turns the camera on.
+by('teacher-camera').hidden=!/Mac/.test(navigator.platform ?? '');
+by('teacher-camera').addEventListener('click',()=>{
+ const link=document.createElement('a');
+ link.href='jlp-teacher-overlay://toggle';
+ link.hidden=true;
+ document.body.append(link);
+ link.click();
+ link.remove();
+});
 lessonTimerHost.addEventListener('click',event=>{
  const action=event.target.closest('[data-timer]')?.dataset.timer;
  if(action==='start') {
