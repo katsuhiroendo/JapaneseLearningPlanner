@@ -277,6 +277,13 @@ aside>strong{color:var(--ok)}
 .board-camera-status{margin:0;min-height:1.2em;font-size:.85rem;color:var(--text)}
 .board-camera-help{margin:0;font-size:.8rem;color:var(--muted)}
 @media print{.board-camera,.board-camera-panel,#teacher-camera{display:none!important}}
+.board-bar .board-voice[aria-pressed=true]{background:#dc2626;border-color:#dc2626;color:#fff}
+.board-bar .board-voice.unavailable{opacity:.5}
+.board-voice-status{margin:.35rem 0;color:var(--muted)}
+.board-voice-status[hidden]{display:none}
+.board-voice-interim{display:block;color:var(--text);opacity:.7}
+.board-voice-interim:empty{display:none}
+@media print{.board-voice,.board-voice-status{display:none!important}}
 @media (max-width:1000px){#teacher-camera:not([hidden])+.fullscreen-button{margin-inline-start:0}}
 .board-bar .board-ink{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.12);background:#ffe07a}
 .board-bar .board-ink[data-ink=pink]{background:#ffb3cd}
@@ -1747,6 +1754,17 @@ const cameraCommands=[
  ['position',[['topLeft','position?corner=top-left'],['topRight','position?corner=top-right'],['bottomLeft','position?corner=bottom-left'],['bottomRight','position?corner=bottom-right']]],
  [null,[['mirror','mirror?value=toggle'],['settings','settings']]]
 ];
+// Voice input (§ 7 音声入力): the teacher speaks Japanese and each finished sentence becomes a note line. The
+// browser's speech service turns the voice into text (Chrome: Google's servers), so the first use asks first.
+const voiceLabels={
+ ja:{start:'音声入力（日本語）',stop:'音声入力を止める',listening:'🎤 聞き取り中… 話し終えるたびに、メモに1行ずつ入ります。',consent:'音声入力を始めます。\n声はブラウザーの音声認識サービスに送られて文字になります（Chrome では Google のサーバー、Edge では Microsoft のサーバー）。プランナーは声を保存しません。\n始めますか？',unsupported:'このブラウザーは音声入力に対応していません。Google Chrome か Microsoft Edge で開いてください。',blocked:'このページでは、サイトの設定でマイクの使用が禁止されています。',denied:'マイクの使用が許可されていません。アドレスバーの左のアイコンからマイクを「許可」にして、もう一度押してください。',noMic:'マイクが見つかりません。マイクの接続と、パソコンの音声入力の設定を確認してください。',network:'音声認識のサービスにつながりません。インターネット接続を確認してください。',failed:'音声入力が止まりました。もう一度押してください。'},
+ en:{start:'Voice input (Japanese)',stop:'Stop voice input',listening:'🎤 Listening… each sentence you finish becomes a line of the notes.',consent:'Start voice input?\nYour voice is sent to the browser’s speech recognition service to become text (Chrome: Google’s servers; Edge: Microsoft’s servers). The planner does not keep your voice.',unsupported:'This browser has no voice input. Please open the planner in Google Chrome or Microsoft Edge.',blocked:'This site’s settings do not allow the microphone on this page.',denied:'The microphone is not allowed. Click the icon at the left of the address bar, allow the microphone, and press again.',noMic:'No microphone found. Check that it is connected and the computer’s sound input settings.',network:'Cannot reach the speech recognition service. Check the internet connection.',failed:'Voice input stopped. Please press again.'},
+ vi:{start:'Nhập bằng giọng nói (tiếng Nhật)',stop:'Dừng nhập bằng giọng nói',listening:'🎤 Đang nghe… mỗi câu nói xong sẽ thành một dòng ghi chú.',consent:'Bắt đầu nhập bằng giọng nói?\nGiọng nói được gửi tới dịch vụ nhận dạng giọng nói của trình duyệt để chuyển thành chữ (Chrome: máy chủ Google; Edge: máy chủ Microsoft). Công cụ không lưu giọng nói của bạn.',unsupported:'Trình duyệt này không hỗ trợ nhập bằng giọng nói. Hãy mở bằng Google Chrome hoặc Microsoft Edge.',blocked:'Cài đặt của trang web không cho phép dùng micrô trên trang này.',denied:'Micrô chưa được cho phép. Nhấp biểu tượng bên trái thanh địa chỉ, cho phép micrô rồi nhấn lại.',noMic:'Không tìm thấy micrô. Hãy kiểm tra kết nối micrô và cài đặt đầu vào âm thanh của máy.',network:'Không kết nối được dịch vụ nhận dạng giọng nói. Hãy kiểm tra kết nối Internet.',failed:'Nhập bằng giọng nói đã dừng. Hãy nhấn lại.'},
+ th:{start:'ป้อนด้วยเสียง (ภาษาญี่ปุ่น)',stop:'หยุดป้อนด้วยเสียง',listening:'🎤 กำลังฟัง… พูดจบแต่ละประโยคจะกลายเป็นบันทึกหนึ่งบรรทัด',consent:'เริ่มป้อนด้วยเสียงหรือไม่\nเสียงจะถูกส่งไปยังบริการรู้จำเสียงของเบราว์เซอร์เพื่อแปลงเป็นข้อความ (Chrome: เซิร์ฟเวอร์ของ Google, Edge: เซิร์ฟเวอร์ของ Microsoft) เครื่องมือนี้ไม่เก็บเสียงของคุณ',unsupported:'เบราว์เซอร์นี้ไม่รองรับการป้อนด้วยเสียง กรุณาเปิดด้วย Google Chrome หรือ Microsoft Edge',blocked:'การตั้งค่าของเว็บไซต์ไม่อนุญาตให้ใช้ไมโครโฟนในหน้านี้',denied:'ยังไม่ได้อนุญาตไมโครโฟน คลิกไอคอนทางซ้ายของแถบที่อยู่ อนุญาตไมโครโฟน แล้วกดอีกครั้ง',noMic:'ไม่พบไมโครโฟน ตรวจสอบการเชื่อมต่อและการตั้งค่าอินพุตเสียงของคอมพิวเตอร์',network:'เชื่อมต่อบริการรู้จำเสียงไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',failed:'การป้อนด้วยเสียงหยุดแล้ว กรุณากดอีกครั้ง'},
+ id:{start:'Input suara (bahasa Jepang)',stop:'Hentikan input suara',listening:'🎤 Mendengarkan… setiap kalimat yang selesai menjadi satu baris catatan.',consent:'Mulai input suara?\nSuara Anda dikirim ke layanan pengenalan suara peramban untuk diubah menjadi teks (Chrome: server Google; Edge: server Microsoft). Alat ini tidak menyimpan suara Anda.',unsupported:'Peramban ini tidak mendukung input suara. Silakan buka dengan Google Chrome atau Microsoft Edge.',blocked:'Pengaturan situs ini tidak mengizinkan mikrofon di halaman ini.',denied:'Mikrofon belum diizinkan. Klik ikon di kiri bilah alamat, izinkan mikrofon, lalu tekan lagi.',noMic:'Mikrofon tidak ditemukan. Periksa sambungan mikrofon dan pengaturan input suara komputer.',network:'Tidak dapat terhubung ke layanan pengenalan suara. Periksa koneksi internet.',failed:'Input suara berhenti. Silakan tekan lagi.'},
+ ms:{start:'Input suara (bahasa Jepun)',stop:'Hentikan input suara',listening:'🎤 Sedang mendengar… setiap ayat yang selesai menjadi satu baris nota.',consent:'Mulakan input suara?\nSuara anda dihantar ke perkhidmatan pengecaman suara pelayar untuk ditukar menjadi teks (Chrome: pelayan Google; Edge: pelayan Microsoft). Alat ini tidak menyimpan suara anda.',unsupported:'Pelayar ini tidak menyokong input suara. Sila buka dengan Google Chrome atau Microsoft Edge.',blocked:'Tetapan laman ini tidak membenarkan mikrofon pada halaman ini.',denied:'Mikrofon belum dibenarkan. Klik ikon di kiri bar alamat, benarkan mikrofon, kemudian tekan sekali lagi.',noMic:'Mikrofon tidak ditemui. Semak sambungan mikrofon dan tetapan input bunyi komputer.',network:'Tidak dapat menyambung ke perkhidmatan pengecaman suara. Semak sambungan internet.',failed:'Input suara berhenti. Sila tekan sekali lagi.'},
+ es:{start:'Dictado por voz (japonés)',stop:'Detener el dictado',listening:'🎤 Escuchando… cada frase que termines será una línea de las notas.',consent:'¿Empezar el dictado por voz?\nTu voz se envía al servicio de reconocimiento de voz del navegador para convertirla en texto (Chrome: servidores de Google; Edge: servidores de Microsoft). El planificador no guarda tu voz.',unsupported:'Este navegador no tiene dictado por voz. Abre el planificador en Google Chrome o Microsoft Edge.',blocked:'La configuración de este sitio no permite el micrófono en esta página.',denied:'El micrófono no está permitido. Haz clic en el icono a la izquierda de la barra de direcciones, permite el micrófono y vuelve a pulsar.',noMic:'No se encontró ningún micrófono. Comprueba la conexión y la entrada de sonido del ordenador.',network:'No se puede conectar con el servicio de reconocimiento de voz. Comprueba la conexión a internet.',failed:'El dictado se detuvo. Vuelve a pulsar.'}
+};
 const copyNotesLabels={ja:'ホワイトボードをコピー',en:'Copy whiteboard',vi:'Sao chép bảng trắng',th:'คัดลอกไวต์บอร์ด',id:'Salin papan tulis',ms:'Salin papan putih',es:'Copiar pizarra'};
 // The whiteboard bar shows icons (24×24, stroked like the full-screen arrows); each button's words stay in its
 // tooltip and for screen readers (§ 7).
@@ -1765,6 +1783,7 @@ const boardIcons={
  cardShow:'M4 4h16v7H4ZM8 15l4 4 4-4',
  camera:'M3 7.5h3.5L8 5h8l1.5 2.5H21V19H3ZM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
  cameraToggle:'M3 7h12v10H3ZM15 10.5l6-3.5v10l-6-3.5',
+ voice:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7',
  zoomOut:'M5 12h14',
  zoomIn:'M5 12h14M12 5v14'
 };
@@ -1971,6 +1990,13 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const translate=iconButton(button('translate','',tools),'translate',labels[4]);
  // 外字: register readings the dictionary does not know (teacher's tool, in the teacher's language).
  iconButton(button('gaiji','',tools),'gaiji','外字 · '+(gaijiLabels[pageLang] ?? gaijiLabels.ja).title).classList.add('board-gaiji');
+ // Voice input: a teacher's tool like 外字, in the teacher's language. Its words travel with the button, since the
+ // whiteboard's own script (also in shared files) has no label tables.
+ const voiceText=voiceLabels[pageLang] ?? voiceLabels.ja;
+ const voice=iconButton(button('voice','',tools),'voice',voiceText.start);
+ voice.classList.add('board-voice');
+ voice.setAttribute('aria-pressed','false');
+ voice.dataset.labels=JSON.stringify(voiceText);
  const romaji=element('div','',row);
  romaji.className='board-result board-romaji';
  romaji.hidden=true;
@@ -2006,6 +2032,15 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
   message.hidden=true;
  }
  translate.setAttribute('aria-busy','false');
+ // What voice input hears before a sentence is finished, and its messages (listening, no microphone…).
+ const voiceStatus=element('p','',work);
+ voiceStatus.className='board-voice-status';
+ voiceStatus.setAttribute('role','status');
+ voiceStatus.hidden=true;
+ element('span','',voiceStatus).className='board-voice-message';
+ const heard=element('span','',voiceStatus);
+ heard.className='board-voice-interim';
+ heard.lang='ja';
 }
 
 // Self-contained so the same classroom interaction runs in exported HTML.
@@ -2320,6 +2355,18 @@ function installWhiteboards(root,storage) {
    for(const control of board.querySelectorAll('.board-camera')) control.setAttribute('hidden','');
    cameraPanel?.setAttribute('hidden','');
   }
+  // Voice input is the teacher's: no button in shared or learner files. A browser without speech recognition keeps
+  // the button, dimmed, and says why when it is pressed.
+  const voiceButton=button('voice');
+  const voiceStatus=board.querySelector('.board-voice-status');
+  const voiceText=JSON.parse(voiceButton?.dataset.labels ?? '{}');
+  const speech=view=>view?.SpeechRecognition ?? view?.webkitSpeechRecognition;
+  if(!storage) voiceButton?.setAttribute('hidden','');
+  else if(voiceButton && !speech(root.defaultView)) {
+   voiceButton.classList.add('unavailable');
+   voiceButton.title=voiceText.unsupported;
+  }
+  let listening=null;
   const notesByQuestion=questions.map((question,index)=>{
    const saved=storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
    return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null,romaji:saved?.romaji ?? null};
@@ -2426,6 +2473,8 @@ function installWhiteboards(root,storage) {
   writing.addEventListener('focusin',event=>{
    const row=event.target.closest('.board-line');
    if(row && event.target===editor(row)) showRuby(row,true);
+   // While listening, the next spoken sentence goes under the line the teacher clicked.
+   if(row && listening) listening.line=rows().indexOf(row);
   });
   writing.addEventListener('focusout',event=>{
    // After a correction, show the automatic romaji again where it was erased, and hide an emptied translation.
@@ -2484,6 +2533,7 @@ function installWhiteboards(root,storage) {
    const shown=questions[current].querySelector('details');
    if(shown) shown.open=false;
    if(index!==current) marking.clearInputs();
+   if(index!==current && listening) listening.line=null;
    current=index;
    questions[current].hidden=false;
    renderRomanization();
@@ -2665,6 +2715,104 @@ function installWhiteboards(root,storage) {
    displayTranslation(notesByQuestion[current].translation);
   });
   board.addEventListener('close',resetTranslationRequest);
+  // Voice input (§ 7 音声入力), after jv-live-translator: Japanese, continuous, with the unfinished words shown under
+  // the notes. Chrome ends recognition after a silence, so it starts again until the teacher presses stop.
+  function voiceMessage(text='',interim='') {
+   voiceStatus.querySelector('.board-voice-message').textContent=text;
+   voiceStatus.querySelector('.board-voice-interim').textContent=interim;
+   voiceStatus.hidden=!text && !interim;
+  }
+  function voiceState(on) {
+   const label=on ? voiceText.stop : voiceText.start;
+   voiceButton.setAttribute('aria-pressed',String(on));
+   voiceButton.title=label;
+   voiceButton.querySelector('.visually-hidden').textContent=label;
+  }
+  // A finished sentence fills the line it is meant for when that line is empty, or becomes a new line under it.
+  function addSpoken(session,text) {
+   const lines=sourceLines();
+   let index=Math.min(session.line ?? lines.length-1,lines.length-1);
+   if(!lines[index].trim()) {
+    lines[index]=text;
+    updateNotes(lines);
+   } else {
+    index++;
+    lines.splice(index,0,text);
+    // A line the teacher is typing in keeps its text and caret when a spoken line is put above it.
+    const field=board.ownerDocument.activeElement;
+    const typing=rows().findIndex(row=>editor(row)===field);
+    if(typing>=index) updateNotes(lines,typing+1,field.selectionStart,{index,removed:0,added:1});
+    else updateNotes(lines,undefined,undefined,{index,removed:0,added:1});
+   }
+   session.line=index;
+  }
+  function voiceStop(message='') {
+   const session=listening;
+   listening=null;
+   if(session) {
+    session.want=false;
+    // stop(), not abort(): the browser still delivers the sentence being spoken.
+    try {session.recognition.stop();} catch {}
+   }
+   voiceState(false);
+   voiceMessage(message);
+  }
+  function voiceStart() {
+   const doc=board.ownerDocument;
+   const view=doc.defaultView;
+   const Recognition=speech(view) ?? speech(root.defaultView);
+   if(!Recognition) {voiceMessage(voiceText.unsupported);return;}
+   // JLS sends Permissions-Policy; a page that forbids the microphone would only fail later with "not-allowed".
+   const policies=[doc,root].map(page=>page.permissionsPolicy ?? page.featurePolicy).filter(Boolean);
+   if(policies.some(policy=>!policy.allowsFeature?.('microphone'))) {voiceMessage(voiceText.blocked);return;}
+   // The voice leaves this computer (the browser's speech service), so the teacher agrees once per browser.
+   let agreed=false;
+   try {agreed=view.localStorage.getItem('jlp-voice-consent')==='1';} catch {}
+   if(!agreed) {
+    if(!view.confirm(voiceText.consent)) return;
+    try {view.localStorage.setItem('jlp-voice-consent','1');} catch {}
+   }
+   const recognition=new Recognition();
+   recognition.lang='ja-JP';
+   recognition.continuous=true;
+   recognition.interimResults=true;
+   recognition.maxAlternatives=1;
+   const session={recognition,want:true,line:null};
+   const focused=rows().findIndex(row=>editor(row)===doc.activeElement);
+   if(focused>=0) session.line=focused;
+   listening=session;
+   recognition.onstart=()=>{if(!session.want) try {recognition.abort();} catch {}};
+   recognition.onresult=event=>{
+    let interim='';
+    for(let i=event.resultIndex;i<event.results.length;i++) {
+     const result=event.results[i];
+     const text=result[0].transcript.trim();
+     if(result.isFinal) {if(text) addSpoken(session,text);}
+     else interim+=result[0].transcript;
+    }
+    if(listening===session) voiceMessage(voiceText.listening,interim.trim());
+   };
+   recognition.onerror=event=>{
+    if(listening!==session) return;
+    const fatal={'not-allowed':'denied','service-not-allowed':'denied','audio-capture':'noMic','language-not-supported':'unsupported'}[event.error];
+    if(fatal) voiceStop(voiceText[fatal]);
+    else if(event.error==='network') voiceMessage(voiceText.network);
+    // no-speech and aborted: onend starts again
+   };
+   recognition.onend=()=>{
+    if(listening!==session || !session.want) return;
+    voiceMessage(voiceText.listening);
+    setTimeout(()=>{
+     if(listening!==session || !session.want) return;
+     try {recognition.start();} catch {voiceStop(voiceText.failed);}
+    },250);
+   };
+   voiceState(true);
+   voiceMessage(voiceText.listening);
+   try {recognition.start();} catch {voiceStop(voiceText.failed);}
+  }
+  // Closing the whiteboard (or its window) turns the microphone off.
+  board.addEventListener('close',()=>{if(listening) voiceStop();});
   // Lesson text for the Preply classroom chat: plain text, kanji without furigana, romaji and translations on their
   // own lines, so the learner can keep it after class.
   function plainText(node) {
@@ -2765,6 +2913,7 @@ function installWhiteboards(root,storage) {
    previous() {navigate(current-1);},
    marker:marking.apply,
    translate,
+   voice() {if(listening) voiceStop(); else voiceStart();},
    copy() {copyText([lessonTitle(),questionText(current)].filter(Boolean).join('\n\n'));},
    copyNotes() {
     const lines=notesLines(notesByQuestion[current]);
@@ -3205,6 +3354,9 @@ function resetExportedBoard(board) {
  // The teacher camera controls the teacher's Mac app: shared and learner files leave them out.
  for(const control of board.querySelectorAll('.board-camera')) control.remove();
  board.querySelector('.board-camera-panel')?.remove();
+ // So does voice input (the teacher's microphone).
+ board.querySelector('.board-voice')?.remove();
+ board.querySelector('.board-voice-status')?.remove();
  board.querySelector('[data-board-action=card]')?.setAttribute('aria-expanded','true');
  board.removeAttribute('open');
  for(const mark of board.querySelectorAll('.board-marker-ink')) mark.replaceWith(...mark.childNodes);
