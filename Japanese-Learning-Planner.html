@@ -1869,6 +1869,8 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
   for(const [key,command] of items) {
    const control=button('cameraSend',cameraText[key],row);
    control.dataset.command=command;
+   // The page adds ruby to Japanese labels later; the status message uses the plain words.
+   control.dataset.label=cameraText[key];
   }
  }
  const cameraStatus=element('p','',cameraPanel);
@@ -2699,7 +2701,7 @@ function installWhiteboards(root,storage) {
     link.click();
     link.remove();
     const message=cameraPanel.querySelector('.board-camera-status');
-    message.textContent=message.dataset.sent.replace('{c}',control.textContent);
+    message.textContent=message.dataset.sent.replace('{c}',control.dataset.label ?? control.textContent);
    },
    card(control) {
     const top=board.querySelector('.board-top');
