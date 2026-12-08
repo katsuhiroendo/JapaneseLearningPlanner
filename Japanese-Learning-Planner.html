@@ -17,6 +17,13 @@
  color:var(--text);background:var(--bg)
 }
 *{box-sizing:border-box}
+.selection-translation{position:fixed;z-index:10000;width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:18px 48px 18px 18px;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-sm);box-shadow:0 8px 30px #10284030;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-align:left}
+.selection-translation[hidden]{display:none}
+.selection-translation .selection-translation-close{position:absolute;top:6px;right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:0;min-height:0;padding:6px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;box-shadow:none}
+.selection-translation .selection-translation-close:hover{background:var(--accent-soft);color:var(--text)}
+.selection-translation .selection-translation-close:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.selection-translation p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{.selection-translation{display:none!important}}
 body{margin:0;background:var(--bg);color:var(--text)}
 a{color:var(--accent)}
 h2,h3{line-height:1.3}
@@ -2054,6 +2061,7 @@ function installWhiteboards(root,storage) {
   // Tell the page first, so what belongs to the teacher's screen (the timer) leaves the board before it moves.
   root.dispatchEvent(new CustomEvent('boardwindow',{detail:board}));
   doc.body.append(board);
+  installSelectionTranslation(doc);
   board.show();
   doc.addEventListener('click',dispatch);
   boardWindow={popup,shell,board,watch:setInterval(()=>{if(popup.closed) returnBoard();},500)};
@@ -3782,6 +3790,99 @@ function languageButtons(host,input,onChange) {
  }
  update();
 }
+// Keep selection translation in the document (and inside a modal's top layer).
+function installSelectionTranslation(doc) {
+ if(doc.documentElement.dataset.selectionTranslation) return;
+ doc.documentElement.dataset.selectionTranslation='true';
+ const panel=doc.createElement('section');
+ panel.className='selection-translation';
+ panel.hidden=true;
+ panel.setAttribute('aria-label','選択した文章の翻訳');
+ const close=doc.createElement('button');
+ close.type='button';
+ close.className='selection-translation-close';
+ close.setAttribute('aria-label','翻訳を閉じる');
+ close.title='閉じる';
+ close.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ panel.append(close);
+ let sourceLanguage='en',targetLanguage='ja';
+ const output=doc.createElement('p');output.setAttribute('role','status');panel.append(output);
+ let text='',ticket=0,anchor=null;
+ const normalize=value=>value.normalize('NFKC').replace(/\s+/g,' ').trim();
+ function dismiss() {ticket++;panel.hidden=true;}
+ function position() {
+  if(!anchor) return;
+  const view=doc.defaultView;
+  panel.style.left=Math.max(8,Math.min(anchor.left,view.innerWidth-panel.offsetWidth-8))+'px';
+  panel.style.top=Math.max(8,Math.min(anchor.bottom+8,view.innerHeight-panel.offsetHeight-8))+'px';
+ }
+ function knownTranslation() {
+  const index=contentLanguages.indexOf(targetLanguage);
+  const matches=[];
+  for(const [japanese,translations] of Object.entries(contentTranslations)) {
+   if([japanese,...translations].some(value=>normalize(value)===normalize(text))) {
+    const result=targetLanguage==='ja' ? japanese : translations[index];
+    if(result) matches.push(result);
+   }
+  }
+  const unique=[...new Set(matches)];
+  return unique.length===1 ? unique[0] : '';
+ }
+ async function translate() {
+  const current=++ticket;
+  if(text.length>2000) return;
+  const original=text;
+  const options={sourceLanguage:sourceLanguage,targetLanguage:targetLanguage};
+  const local=knownTranslation();
+  if(local) {output.textContent=local;position();return;}
+  if(sourceLanguage===targetLanguage) {output.textContent=text;position();return;}
+  output.textContent='翻訳しています…';position();
+  let translator;
+  try {
+   const api=doc.defaultView.Translator;
+   if(!api?.create) throw new Error('unsupported');
+   if(await api.availability?.(options)==='unavailable') throw new Error('unsupported');
+   if(current!==ticket) return;
+   translator=await api.create(options);
+   if(current!==ticket) return;
+   const result=await translator.translate(original);
+   if(current===ticket) output.textContent=result || '翻訳結果を取得できませんでした。';
+  } catch {
+   if(current===ticket) output.textContent='この文章はブラウザーで翻訳できません。対応するChromeでお試しください。教材に収録済みの文章は、そのまま翻訳できます。';
+  } finally {
+   translator?.destroy?.();
+   if(current===ticket) position();
+  }
+ }
+ function selected() {
+  const selection=doc.getSelection();
+  if(!selection?.rangeCount || selection.isCollapsed) return;
+  const range=selection.getRangeAt(0);
+  const node=range.commonAncestorContainer;
+  const parent=node.nodeType===1 ? node : node.parentElement;
+  if(!parent || panel.contains(parent) || parent.closest('input,textarea,[contenteditable="true"],rt,rp')) return;
+  // Ruby readings are annotations, not part of the sentence to translate.
+  const fragment=range.cloneContents();fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
+  const value=fragment.textContent.trim();
+  if(!value) return;
+  ticket++;text=value;anchor=range.getBoundingClientRect();
+  const host=parent.closest('dialog[open]') || doc.body;
+  host.append(panel);panel.hidden=false;
+  // Detect the selected text itself, independently of the page/interface language.
+  sourceLanguage=/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(text) ? 'ja' : 'en';
+  targetLanguage=sourceLanguage==='ja' ? 'en' : 'ja';
+  output.textContent=text.length>2000 ? '翻訳する文章を2,000文字以内で選択してください。' : '';
+  position();
+  if(text.length<=2000) void translate();
+ }
+ close.addEventListener('click',dismiss);
+ doc.addEventListener('pointerup',event=>{if(!panel.contains(event.target)) selected();});
+ doc.addEventListener('keyup',event=>{if(event.key==='Escape') dismiss();else if(event.key.startsWith('Arrow') && event.shiftKey) selected();});
+ doc.addEventListener('pointerdown',event=>{if(!panel.contains(event.target)) dismiss();});
+ doc.addEventListener('scroll',event=>{if(!panel.contains(event.target)) dismiss();},true);
+ doc.defaultView.addEventListener('resize',dismiss);
+}
+installSelectionTranslation(document);
 languageButtons(by('language-picker'),by('lang'),changeLanguage);
 setGaiji(readLocal('jlp-gaiji',[]));
 renderForm(defaults);
