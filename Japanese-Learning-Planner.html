@@ -243,6 +243,22 @@ aside>strong{color:var(--ok)}
 .board-note-image.dragging{cursor:grabbing}
 .board-note-image img{display:block;max-width:100%;max-height:240px;width:auto;height:auto;border-radius:var(--radius-sm)}
 .board-note-image button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;padding:0 .35rem;line-height:1}
+.board-sticky-note{position:relative;width:min(100%,280px);padding:.4rem .65rem .55rem;background:#fff3bb;color:#292416;border:1px solid #d9bd68;border-radius:var(--radius-sm)}
+.board-sticky-grip{height:24px;margin-inline-end:30px;cursor:grab;touch-action:pan-y}
+.board-sticky-grip::before{content:'';display:block;position:relative;top:8px;margin:auto;width:26px;height:3px;border-radius:3px;background:#9c8241}
+.board-sticky-note.dragging .board-sticky-grip{cursor:grabbing}
+.board-sticky-note button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;padding:0 .35rem;line-height:1}
+.board-work .board-sticky-text{min-height:3.4em;padding:.25em;background:transparent;color:inherit;border-color:transparent;font-family:inherit;font-size:.95rem;font-weight:500;line-height:1.45;resize:vertical}
+.board-work .board-sticky-text:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+@media (min-width:701px){
+ .board-line:has(>.board-sticky-note){container-type:inline-size;grid-template-columns:minmax(35%,1fr) 65%;column-gap:0;align-items:start}
+ .board-line:has(>.board-sticky-note)>.board-line-content{grid-row:1 / span 2;grid-column:1}
+ .board-line:has(>.board-sticky-note)>:is(.board-note-image,.board-sticky-note){grid-column:2;justify-self:end;margin-inline-start:1rem}
+ .board-line:has(>.board-sticky-note)>.board-note-image{grid-row:1;margin-inline-end:min(calc(var(--board-image-inset-number,0) * 1cqw),max(0px,100% - var(--board-image-width) - 1rem))}
+ .board-line>.board-sticky-note{grid-row:1;margin-inline-end:min(calc(var(--board-sticky-inset,0) * 1cqw),max(0px,100% - 280px - 1rem))}
+ .board-line:has(>.board-note-image)>.board-sticky-note{grid-row:2;margin-top:.35rem}
+}
+@media (max-width:700px){.board-sticky-grip{cursor:default}}
 .board-image-status{margin:.35rem 0;color:var(--muted)}
 .board-image-status:empty{display:none}
 @media (max-width:700px){
@@ -2886,6 +2902,16 @@ const voiceLabels={
  es:{start:'Dictado por voz (japonés)',stop:'Detener el dictado',listening:'🎤 Escuchando… cada frase que termines será una línea de las notas.',consent:'¿Empezar el dictado por voz?\nTu voz se envía al servicio de reconocimiento de voz del navegador para convertirla en texto (Chrome: servidores de Google; Edge: servidores de Microsoft). El planificador no guarda tu voz.',unsupported:'Este navegador no tiene dictado por voz. Abre el planificador en Google Chrome o Microsoft Edge.',blocked:'La configuración de este sitio no permite el micrófono en esta página.',denied:'El micrófono no está permitido. Haz clic en el icono a la izquierda de la barra de direcciones, permite el micrófono y vuelve a pulsar.',noMic:'No se encontró ningún micrófono. Comprueba la conexión y la entrada de sonido del ordenador.',network:'No se puede conectar con el servicio de reconocimiento de voz. Comprueba la conexión a internet.',failed:'El dictado se detuvo. Vuelve a pulsar.'},
  pt:{start:'Ditado por voz (japonês)',stop:'Parar o ditado',listening:'🎤 Ouvindo… cada frase que você terminar vira uma linha das notas.',consent:'Começar o ditado por voz?\nSua voz é enviada ao serviço de reconhecimento de voz do navegador para virar texto (Chrome: servidores do Google; Edge: servidores da Microsoft). O planejador não guarda sua voz.',unsupported:'Este navegador não tem ditado por voz. Abra o planejador no Google Chrome ou no Microsoft Edge.',blocked:'As configurações deste site não permitem o microfone nesta página.',denied:'O microfone não está permitido. Clique no ícone à esquerda da barra de endereço, permita o microfone e clique de novo.',noMic:'Nenhum microfone foi encontrado. Verifique a conexão e a entrada de som do computador.',network:'Não é possível conectar ao serviço de reconhecimento de voz. Verifique a conexão com a internet.',failed:'O ditado parou. Clique de novo.'}
 };
+const stickyNoteLabels={
+ ja:['付箋を追加','付箋','付箋を移動','付箋を外す','付箋を付ける文を入力してください。','両方の行に付箋があります。結合する前にどちらかの付箋を外してください。'],
+ en:['Add sticky note','Sticky note','Move sticky note','Remove sticky note','Enter a note before adding a sticky note.','Both lines have sticky notes. Remove one before joining the lines.'],
+ vi:['Thêm giấy nhớ','Giấy nhớ','Di chuyển giấy nhớ','Gỡ giấy nhớ','Hãy nhập ghi chú trước khi thêm giấy nhớ.','Cả hai dòng đều có giấy nhớ. Hãy gỡ một giấy nhớ trước khi nối hai dòng.'],
+ th:['เพิ่มโน้ตติด','โน้ตติด','ย้ายโน้ตติด','นำโน้ตติดออก','กรอกบันทึกก่อนเพิ่มโน้ตติด','ทั้งสองบรรทัดมีโน้ตติด นำออกหนึ่งอันก่อนรวมบรรทัด'],
+ id:['Tambah catatan tempel','Catatan tempel','Pindahkan catatan tempel','Hapus catatan tempel','Tulis catatan sebelum menambah catatan tempel.','Kedua baris punya catatan tempel. Hapus satu sebelum menggabungkan baris.'],
+ ms:['Tambah nota lekat','Nota lekat','Alihkan nota lekat','Buang nota lekat','Tulis nota sebelum menambah nota lekat.','Kedua-dua baris ada nota lekat. Buang satu sebelum menggabungkan baris.'],
+ es:['Añadir nota adhesiva','Nota adhesiva','Mover nota adhesiva','Quitar nota adhesiva','Escribe una nota antes de añadir una nota adhesiva.','Las dos líneas tienen nota adhesiva. Quita una antes de unir las líneas.'],
+ pt:['Adicionar nota adesiva','Nota adesiva','Mover nota adesiva','Remover nota adesiva','Escreva uma nota antes de adicionar uma nota adesiva.','As duas linhas têm nota adesiva. Remova uma antes de juntar as linhas.']
+};
 const noteImageLabels={
  ja:['板書画像','画像を外す','画像を貼る文を入力してください。','画像を読み込めませんでした。PNG・JPEG・WebP（16 MB 以下）を貼り付けてください。','両方の行に画像があります。結合する前にどちらかの画像を外してください。'],
  en:['Note image','Remove image','Enter a note before pasting an image.','Could not read the image. Paste a PNG, JPEG, or WebP (up to 16 MB).','Both lines have images. Remove one image before joining the lines.'],
@@ -2910,6 +2936,7 @@ const boardIcons={
  copyNotes:'M9 3h6v3H9ZM9 4.5H5V21h14V4.5h-4M8.5 11h7M8.5 15h5',
  romajiDisplay:'M3 17l4-10 4 10M4.5 14h5M19 17v-5m0 1a2.5 2.5 0 1 0 0 3',
  translationDisplay:'M3 5h18v12H9l-4 3v-3H3ZM7 9h10M7 13h7',
+ stickyNote:'M4 4h16v11l-5 5H4ZM15 20v-5h5M8 8h8M8 12h5',
  translate:'M3 5h9M7.5 3v2M10 5c-.9 4-2.9 7-6 9M5.5 9c1.4 2 3.4 3.6 6 4.6M13 21l4-10 4 10M14.4 17.5h5.2',
  gaiji:'M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5 2 2 0 0 0 2 2h14M12 6.5v7M8.5 10h7',
  cardHide:'M4 4h16v7H4ZM8 19l4-4 4 4',
@@ -3134,6 +3161,9 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
   toggle.dataset.readingKind=kind;
   toggle.setAttribute('aria-pressed','true');
  }
+ const stickyLabels=stickyNoteLabels[pageLang] ?? stickyNoteLabels.en;
+ const stickyButton=iconButton(button('addStickyNote','',tools),'stickyNote',stickyLabels[0]);
+ stickyButton.dataset.labels=JSON.stringify(stickyLabels);
  // 外字: register readings the dictionary does not know (teacher's tool, in the teacher's language).
  iconButton(button('gaiji','',tools),'gaiji','外字 · '+(gaijiLabels[pageLang] ?? gaijiLabels.ja).title).classList.add('board-gaiji');
  // Voice input: a teacher's tool like 外字, in the teacher's language. Its words travel with the button, since the
@@ -3537,6 +3567,10 @@ function installWhiteboards(root,storage) {
    return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null,romaji:saved?.romaji ?? null};
   });
   const imagesByQuestion=questions.map(()=>[]);
+  const stickiesByQuestion=questions.map(()=>[]);
+  const stickyButton=button('addStickyNote');
+  const stickyLabels=JSON.parse(stickyButton?.dataset.labels ?? '[]');
+  let selectedNoteLine=0;
   const imageStatus=board.querySelector('.board-image-status');
   const imageMessages=JSON.parse(imageStatus?.dataset.labels ?? '[]');
   let current=0;
@@ -3607,21 +3641,58 @@ function installWhiteboards(root,storage) {
    }
    saveCurrent();
   }
+  function renderStickyNote(row,sticky) {
+   let note=row.querySelector('.board-sticky-note');
+   if(!sticky) {
+    if(attachmentDrag?.figure===note) finishAttachmentDrag();
+    note?.remove();
+    row.style.removeProperty('--board-sticky-inset');
+    return null;
+   }
+   row.style.setProperty('--board-sticky-inset',`${sticky.inset ?? 0}`);
+   if(!note) {
+    const doc=row.ownerDocument;
+    note=doc.createElement('div');
+    note.className='board-sticky-note';
+    const grip=doc.createElement('div');
+    grip.className='board-sticky-grip';
+    grip.title=stickyLabels[2];
+    grip.setAttribute('aria-hidden','true');
+    const remove=doc.createElement('button');
+    remove.type='button';
+    remove.dataset.removeStickyNote='';
+    remove.textContent='×';
+    remove.title=stickyLabels[3];
+    remove.setAttribute('aria-label',stickyLabels[3]);
+    const field=doc.createElement('textarea');
+    field.className='board-sticky-text';
+    field.rows=2;
+    field.setAttribute('aria-label',stickyLabels[1]);
+    note.append(grip,remove,field);
+    row.append(note);
+   }
+   const field=note.querySelector('.board-sticky-text');
+   if(field.value!==sticky.text) field.value=sticky.text;
+   return field;
+  }
   function renderNoteImage(row,attachment) {
    const previous=row.querySelector('.board-note-image');
    if(!attachment?.url) {
-    if(imageDrag?.figure===previous) finishImageDrag();
+    if(attachmentDrag?.figure===previous) finishAttachmentDrag();
     previous?.remove();
     row.style.removeProperty('--board-image-inset');
+    row.style.removeProperty('--board-image-inset-number');
     return;
    }
    row.style.setProperty('--board-image-inset',`${attachment.inset ?? 0}%`);
+   row.style.setProperty('--board-image-inset-number',`${attachment.inset ?? 0}`);
    if(previous?.querySelector('img').getAttribute('src')===attachment.url) return;
-   if(imageDrag?.figure===previous) finishImageDrag();
+   if(attachmentDrag?.figure===previous) finishAttachmentDrag();
    previous?.remove();
    const doc=row.ownerDocument;
    const figure=doc.createElement('figure');
    figure.className='board-note-image';
+   figure.style.setProperty('--board-image-width',`${attachment.width}px`);
    const image=doc.createElement('img');
    image.alt=imageMessages[0];
    image.draggable=false;
@@ -3660,6 +3731,7 @@ function installWhiteboards(root,storage) {
     canvas.height=Math.max(1,Math.round(bitmap.height*scale));
     canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
     if(!attachments.includes(attachment)) return;
+    attachment.width=Math.min(320,canvas.width,240*canvas.width/canvas.height);
     attachment.url=canvas.toDataURL('image/webp',.86);
     if(current===page) renderNoteImage(rows()[attachments.indexOf(attachment)],attachment);
    } catch {
@@ -3668,52 +3740,65 @@ function installWhiteboards(root,storage) {
     bitmap?.close();
    }
   });
-  let imageDrag=null;
+  let attachmentDrag=null;
   writing.addEventListener('pointerdown',event=>{
-   const figure=event.target.closest('.board-note-image');
-   if(!figure || imageDrag || event.button!==0 || event.target.closest('button')) return;
+   const grip=event.target.closest('.board-sticky-grip');
+   const figure=grip?.parentElement ?? event.target.closest('.board-note-image');
+   if(!figure || attachmentDrag || event.button!==0 || event.target.closest('button')) return;
    const row=figure.closest('.board-line');
    const view=row.ownerDocument.defaultView;
    if(!view.matchMedia('(min-width: 701px)').matches) return;
-   const attachment=imagesByQuestion[current][rows().indexOf(row)];
-   if(!attachment?.url) return;
+   const pages=grip ? stickiesByQuestion : imagesByQuestion;
+   const attachment=pages[current][rows().indexOf(row)];
+   if(!attachment) return;
    const bounds=row.getBoundingClientRect();
    const image=figure.getBoundingClientRect();
-   imageDrag={
-    figure,row,attachment,pointerId:event.pointerId,startX:event.clientX,
-    rightGap:bounds.right-image.right,
-    margin:parseFloat(view.getComputedStyle(figure).marginInlineStart)
+   attachmentDrag={
+    figure,row,attachment,pages,pointerId:event.pointerId,startX:event.clientX,
+    rightGap:bounds.right-image.right
    };
    event.preventDefault();
    figure.setPointerCapture(event.pointerId);
    figure.classList.add('dragging');
   });
   writing.addEventListener('pointermove',event=>{
-   if(!imageDrag || imageDrag.pointerId!==event.pointerId) return;
-   const {figure,row,attachment,startX,rightGap,margin}=imageDrag;
-   if(imagesByQuestion[current][rows().indexOf(row)]!==attachment) return;
+   if(!attachmentDrag || attachmentDrag.pointerId!==event.pointerId) return;
+   const {figure,row,attachment,pages,startX,rightGap}=attachmentDrag;
+   if(pages[current][rows().indexOf(row)]!==attachment) return;
    const width=row.getBoundingClientRect().width;
    if(!width) return;
+   const margin=parseFloat(row.ownerDocument.defaultView.getComputedStyle(figure).marginInlineStart);
    const limit=Math.max(0,width*.65-figure.getBoundingClientRect().width-margin);
    const inset=Math.max(0,Math.min(limit,rightGap+startX-event.clientX));
    attachment.inset=inset/width*100;
-   row.style.setProperty('--board-image-inset',`${attachment.inset}%`);
+   if(pages===stickiesByQuestion) row.style.setProperty('--board-sticky-inset',`${attachment.inset}`);
+   else {
+    row.style.setProperty('--board-image-inset',`${attachment.inset}%`);
+    row.style.setProperty('--board-image-inset-number',`${attachment.inset}`);
+   }
   });
-  function finishImageDrag() {
-   if(!imageDrag) return;
-   imageDrag.figure.classList.remove('dragging');
-   imageDrag=null;
+  function finishAttachmentDrag() {
+   if(!attachmentDrag) return;
+   attachmentDrag.figure.classList.remove('dragging');
+   attachmentDrag=null;
   }
   writing.addEventListener('lostpointercapture',event=>{
-   if(imageDrag?.pointerId===event.pointerId) finishImageDrag();
+   if(attachmentDrag?.pointerId===event.pointerId) finishAttachmentDrag();
   });
   writing.addEventListener('click',event=>{
-   if(!event.target.closest('[data-remove-note-image]')) return;
-   const row=event.target.closest('.board-line');
+   const remove=event.target.closest('[data-remove-note-image],[data-remove-sticky-note]');
+   if(!remove) return;
+   const row=remove.closest('.board-line');
    const index=rows().indexOf(row);
    if(index<0) return;
-   delete imagesByQuestion[current][index];
-   renderNoteImage(row);
+   if(remove.hasAttribute('data-remove-sticky-note')) {
+    delete stickiesByQuestion[current][index];
+    renderStickyNote(row);
+   } else {
+    delete imagesByQuestion[current][index];
+    renderNoteImage(row);
+   }
+   if(imageStatus) imageStatus.textContent='';
    editor(row).focus({preventScroll:true});
   });
   function renderRomanization() {
@@ -3729,6 +3814,7 @@ function installWhiteboards(root,storage) {
     const field=editor(row);
     if(field.value!==line) field.value=line;
     renderNoteImage(row,imagesByQuestion[current][index]);
+    renderStickyNote(row,stickiesByQuestion[current][index]);
     marking.sync(field,row.querySelector('.board-notes-measure'));
     noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index],marking.ranges(field));
     showRuby(row);
@@ -3750,7 +3836,10 @@ function installWhiteboards(root,storage) {
   }
   writing.addEventListener('focusin',event=>{
    const row=event.target.closest('.board-line');
-   if(row && event.target===editor(row)) showRuby(row,true);
+   if(row && event.target===editor(row)) {
+    selectedNoteLine=rows().indexOf(row);
+    showRuby(row,true);
+   }
    // While listening, the next spoken sentence goes under the line the teacher clicked.
    if(row && listening) listening.line=rows().indexOf(row);
   });
@@ -3777,8 +3866,8 @@ function installWhiteboards(root,storage) {
   function updateNotes(lines,focusIndex,caret,lineChange) {
    const entry=notesByQuestion[current];
    const text=lines.join('\n');
-   const attachments=imagesByQuestion[current];
-   if(attachments.length) {
+   for(const attachments of [imagesByQuestion[current],stickiesByQuestion[current]]) {
+    if(!attachments.length) continue;
     attachments.length=sourceLines().length;
     if(lineChange) {
      const {index,removed,added}=lineChange;
@@ -3830,8 +3919,9 @@ function installWhiteboards(root,storage) {
    if(shown) shown.open=false;
    if(index!==current) marking.clearInputs();
    if(index!==current && listening) listening.line=null;
-   finishImageDrag();
+   finishAttachmentDrag();
    current=index;
+   selectedNoteLine=0;
    if(imageStatus) imageStatus.textContent='';
    questions[current].hidden=false;
    renderRomanization();
@@ -3929,6 +4019,12 @@ function installWhiteboards(root,storage) {
    const corrected=event.target.closest('.board-result output');
    if(corrected) {correctResult(row,corrected);return;}
    const index=rows().indexOf(row);
+   if(event.target.matches('.board-sticky-text')) {
+    const sticky=stickiesByQuestion[current][index];
+    if(sticky) sticky.text=event.target.value;
+    return;
+   }
+   if(event.target!==editor(row)) return;
    const lines=sourceLines();
    const value=event.target.value;
    const pieces=value.split('\n');
@@ -3940,6 +4036,17 @@ function installWhiteboards(root,storage) {
    const before=value.slice(0,event.target.selectionStart).split('\n');
    updateNotes(lines,index+before.length-1,before.at(-1).length,{index,removed:1,added:pieces.length});
   });
+  function canJoinNotes(first,second) {
+   if(imagesByQuestion[current][first] && imagesByQuestion[current][second]) {
+    imageStatus.textContent=imageMessages[4];
+    return false;
+   }
+   if(stickiesByQuestion[current][first] && stickiesByQuestion[current][second]) {
+    imageStatus.textContent=stickyLabels[5];
+    return false;
+   }
+   return true;
+  }
   writing.addEventListener('keydown',event=>{
    if(event.isComposing || event.keyCode===229) return;
    // A corrected line is one line: Enter or Escape ends the correction.
@@ -3966,15 +4073,13 @@ function installWhiteboards(root,storage) {
    const lines=sourceLines();
    if(event.key==='Backspace' && field.selectionStart===0 && index>0) {
     event.preventDefault();
-    const attachments=imagesByQuestion[current];
-    if(attachments[index-1] && attachments[index]) {imageStatus.textContent=imageMessages[4];return;}
+    if(!canJoinNotes(index-1,index)) return;
     const caret=lines[index-1].length;
     lines.splice(index-1,2,lines[index-1]+lines[index]);
     updateNotes(lines,index-1,caret,{index:index-1,removed:2,added:1});
    } else if(event.key==='Delete' && field.selectionStart===field.value.length && index<lines.length-1) {
     event.preventDefault();
-    const attachments=imagesByQuestion[current];
-    if(attachments[index] && attachments[index+1]) {imageStatus.textContent=imageMessages[4];return;}
+    if(!canJoinNotes(index,index+1)) return;
     const caret=lines[index].length;
     lines.splice(index,2,lines[index]+lines[index+1]);
     updateNotes(lines,index,caret,{index,removed:2,added:1});
@@ -4197,6 +4302,19 @@ function installWhiteboards(root,storage) {
     link.remove();
     const message=cameraPanel.querySelector('.board-camera-status');
     message.textContent=message.dataset.sent.replace('{c}',control.dataset.label ?? control.textContent);
+   },
+   addStickyNote() {
+    if(!storage || !imageStatus) return;
+    const row=rows()[selectedNoteLine];
+    if(!row || !sourceLines()[selectedNoteLine]?.trim()) {
+     imageStatus.textContent=stickyLabels[4];
+     if(row) editor(row).focus();
+     return;
+    }
+    const stickies=stickiesByQuestion[current];
+    const sticky=stickies[selectedNoteLine] ??= {text:''};
+    imageStatus.textContent='';
+    renderStickyNote(row,sticky).focus();
    },
    readingVisibility(control) {
     const hidden=board.classList.toggle('board-hide-'+control.dataset.readingKind);
@@ -4657,8 +4775,12 @@ document.addEventListener('click',event=>{
  }
 });
 function resetExportedBoard(board) {
- for(const image of board.querySelectorAll('.board-note-image,.board-image-status')) image.remove();
- for(const row of board.querySelectorAll('.board-line')) row.style.removeProperty('--board-image-inset');
+ for(const element of board.querySelectorAll('.board-note-image,.board-image-status,.board-sticky-note,[data-board-action=addStickyNote]')) element.remove();
+ for(const row of board.querySelectorAll('.board-line')) {
+  row.style.removeProperty('--board-image-inset');
+  row.style.removeProperty('--board-sticky-inset');
+  row.style.removeProperty('--board-image-inset-number');
+ }
  board.classList.remove('board-hide-romaji','board-hide-translation');
  for(const control of board.querySelectorAll('[data-board-action=readingVisibility]')) control.setAttribute('aria-pressed','true');
  board.querySelector('.board-top').hidden=false;
