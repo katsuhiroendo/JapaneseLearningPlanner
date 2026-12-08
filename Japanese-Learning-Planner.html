@@ -3838,6 +3838,9 @@ function installSelectionTranslation(doc) {
  }
  async function translate() {
   const current=++ticket;
+  if(text.length>2000) return;
+  const original=text;
+  const options={sourceLanguage:source.value,targetLanguage:target.value};
   const local=knownTranslation();
   if(local) {output.textContent=local;position();return;}
   if(source.value===target.value) {output.textContent=text;position();return;}
@@ -3846,10 +3849,11 @@ function installSelectionTranslation(doc) {
   try {
    const api=doc.defaultView.Translator;
    if(!api?.create) throw new Error('unsupported');
-   const options={sourceLanguage:source.value,targetLanguage:target.value};
    if(await api.availability?.(options)==='unavailable') throw new Error('unsupported');
+   if(current!==ticket) return;
    translator=await api.create(options);
-   const result=await translator.translate(text);
+   if(current!==ticket) return;
+   const result=await translator.translate(original);
    if(current===ticket) output.textContent=result || '翻訳結果を取得できませんでした。';
   } catch {
    if(current===ticket) output.textContent='この文章はブラウザーで翻訳できません。原文の言語を確認し、対応するChromeでお試しください。教材に収録済みの文章は、そのまま翻訳できます。';
@@ -3872,16 +3876,16 @@ function installSelectionTranslation(doc) {
   ticket++;text=value;anchor=range.getBoundingClientRect();
   const host=parent.closest('dialog[open]') || doc.body;
   host.append(panel);panel.hidden=false;
-  source.value=parent.closest('[lang]')?.lang?.split('-')[0] || 'en';
-  if(/[ぁ-んァ-ヶ一-龯]/u.test(text)) source.value='ja';
-  if(!source.value) source.value='en';
-  target.value=source.value==='ja' ? (by('lang').value==='ja' ? 'en' : by('lang').value) : 'ja';
-  output.textContent=text.length>2000 ? '翻訳する文章を2,000文字以内で選択してください。' : '「翻訳」を押すと、ここに訳が表示されます。';
+  // Detect the selected text itself, independently of the page/interface language.
+  source.value=/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(text) ? 'ja' : 'en';
+  target.value=source.value==='ja' ? 'en' : 'ja';
+  output.textContent=text.length>2000 ? '翻訳する文章を2,000文字以内で選択してください。' : '';
   run.disabled=text.length>2000;position();
+  if(!run.disabled) void translate();
  }
  run.addEventListener('click',translate);
- target.addEventListener('change',()=>{ticket++;output.textContent='「翻訳」を押してください。';position();});
- source.addEventListener('change',()=>{ticket++;output.textContent='「翻訳」を押してください。';position();});
+ target.addEventListener('change',translate);
+ source.addEventListener('change',()=>{target.value=source.value==='ja' ? 'en' : 'ja';void translate();});
  close.addEventListener('click',dismiss);
  doc.addEventListener('pointerup',event=>{if(!panel.contains(event.target)) selected();});
  doc.addEventListener('keyup',event=>{if(event.key==='Escape') dismiss();else if(event.key.startsWith('Arrow') && event.shiftKey) selected();});
