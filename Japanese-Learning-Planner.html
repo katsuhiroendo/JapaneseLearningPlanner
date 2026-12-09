@@ -250,13 +250,22 @@ aside>strong{color:var(--ok)}
 .board-sticky-note button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;padding:0 .35rem;line-height:1}
 .board-work .board-sticky-text{min-height:3.4em;padding:.25em;background:transparent;color:inherit;border-color:transparent;font-family:inherit;font-size:.95rem;font-weight:500;line-height:1.45;resize:vertical}
 .board-work .board-sticky-text:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.board-attachment-pair{display:flex;min-width:0;align-items:flex-start;justify-content:flex-end;flex-wrap:wrap;gap:.75rem}
+.board-attachment-pair>.board-note-image{flex:none;width:min(100%,var(--board-image-width));margin:0;cursor:grab;touch-action:none}
+.board-attachment-pair>.board-sticky-note{flex:none}
+.board-attachment-pair .board-sticky-grip{cursor:grab;touch-action:none}
+.board-attachment-pair .board-sticky-grip:focus-visible,.board-attachment-pair .attachment-swap-ready{outline:2px solid var(--accent);outline-offset:2px}
+.board-attachment-pair .board-sticky-text{height:max(3.4em,calc(var(--board-paired-image-height,0px) - 24px - .95rem - 2px))}
+@media (min-width:701px){
+ .board-line:has(>.board-attachment-pair){grid-template-columns:minmax(35%,1fr) minmax(0,65%);align-items:start}
+ .board-attachment-pair{padding-inline-start:1rem}
+}
+@media (max-width:700px){.board-attachment-pair{justify-content:flex-start}}
 @media (min-width:701px){
  .board-line:has(>.board-sticky-note){container-type:inline-size;grid-template-columns:minmax(35%,1fr) 65%;column-gap:0;align-items:start}
  .board-line:has(>.board-sticky-note)>.board-line-content{grid-row:1 / span 2;grid-column:1}
  .board-line:has(>.board-sticky-note)>:is(.board-note-image,.board-sticky-note){grid-column:2;justify-self:end;margin-inline-start:1rem}
- .board-line:has(>.board-sticky-note)>.board-note-image{grid-row:1;margin-inline-end:min(calc(var(--board-image-inset-number,0) * 1cqw),max(0px,100% - var(--board-image-width) - 1rem))}
  .board-line>.board-sticky-note{grid-row:1;margin-inline-end:min(calc(var(--board-sticky-inset,0) * 1cqw),max(0px,100% - 280px - 1rem))}
- .board-line:has(>.board-note-image)>.board-sticky-note{grid-row:2;margin-top:.35rem}
 }
 @media (max-width:700px){.board-sticky-grip{cursor:default}}
 .board-image-status{margin:.35rem 0;color:var(--muted)}
@@ -3263,6 +3272,7 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang,saved=null) {
   toggle.dataset.readingKind=kind;
   toggle.setAttribute('aria-pressed','true');
  }
+ board.dataset.attachmentLocale=pageLang;
  const stickyLabels=stickyNoteLabels[pageLang] ?? stickyNoteLabels.en;
  const stickyButton=iconButton(button('addStickyNote','',tools),'stickyNote',stickyLabels[0]);
  stickyButton.dataset.labels=JSON.stringify(stickyLabels);
@@ -3816,6 +3826,54 @@ function installWhiteboards(root,storage) {
    }
    saveCurrent();
   }
+  const attachmentSize=new ResizeObserver(entries=>{
+   for(const {target,contentRect} of entries) {
+    const pair=target.closest('.board-attachment-pair');
+    if(pair) pair.style.setProperty('--board-paired-image-height',`${contentRect.height}px`);
+   }
+  });
+  const swapLabels={
+   ja:'写真と付箋の順序を入れ替える',en:'Swap photo and sticky note',vi:'Đổi vị trí ảnh và ghi chú',
+   th:'สลับตำแหน่งรูปภาพกับโน้ต',id:'Tukar posisi foto dan catatan tempel',ms:'Tukar kedudukan foto dan nota lekat',
+   es:'Intercambiar la foto y la nota adhesiva',pt:'Trocar a posição da foto e da nota adesiva',tr:'Fotoğrafın ve yapışkan notun yerini değiştir'
+  };
+  function orderAttachments(row) {
+   const figure=row.querySelector('.board-note-image');
+   const note=row.querySelector('.board-sticky-note');
+   const grip=note?.querySelector('.board-sticky-grip');
+   const image=figure?.querySelector('img');
+   let pair=row.querySelector('.board-attachment-pair');
+   if(!figure || !note) {
+    if(image) attachmentSize.unobserve(image);
+    if(pair) {
+     if(figure || note) row.append(figure ?? note);
+     pair.remove();
+    }
+    if(grip) {
+     grip.removeAttribute('role');
+     grip.removeAttribute('tabindex');
+     grip.removeAttribute('aria-label');
+     grip.setAttribute('aria-hidden','true');
+     grip.title=stickyLabels[2];
+    }
+    return;
+   }
+   if(!pair) {
+    pair=element('div','',row);
+    pair.className='board-attachment-pair';
+   }
+   const sticky=stickiesByQuestion[current][rows().indexOf(row)];
+   const first=sticky?.beforeImage ? note : figure;
+   const second=first===note ? figure : note;
+   if(pair.firstElementChild!==first || pair.lastElementChild!==second) pair.append(first,second);
+   const label=swapLabels[board.dataset.attachmentLocale] ?? swapLabels.en;
+   grip.setAttribute('role','button');
+   grip.tabIndex=0;
+   grip.setAttribute('aria-label',label);
+   grip.removeAttribute('aria-hidden');
+   grip.title=label;
+   attachmentSize.observe(image);
+  }
   function renderStickyNote(row,sticky) {
    let note=row.querySelector('.board-sticky-note');
    if(!sticky) {
@@ -3854,15 +3912,15 @@ function installWhiteboards(root,storage) {
    const previous=row.querySelector('.board-note-image');
    if(!attachment?.url) {
     if(attachmentDrag?.figure===previous) finishAttachmentDrag();
+    if(previous) attachmentSize.unobserve(previous.querySelector('img'));
     previous?.remove();
     row.style.removeProperty('--board-image-inset');
-    row.style.removeProperty('--board-image-inset-number');
     return;
    }
    row.style.setProperty('--board-image-inset',`${attachment.inset ?? 0}%`);
-   row.style.setProperty('--board-image-inset-number',`${attachment.inset ?? 0}`);
    if(previous?.querySelector('img').getAttribute('src')===attachment.url) return;
    if(attachmentDrag?.figure===previous) finishAttachmentDrag();
+   if(previous) attachmentSize.unobserve(previous.querySelector('img'));
    previous?.remove();
    const doc=row.ownerDocument;
    const figure=doc.createElement('figure');
@@ -3908,7 +3966,11 @@ function installWhiteboards(root,storage) {
     if(!attachments.includes(attachment)) return;
     attachment.width=Math.min(320,canvas.width,240*canvas.width/canvas.height);
     attachment.url=canvas.toDataURL('image/webp',.86);
-    if(current===page) renderNoteImage(rows()[attachments.indexOf(attachment)],attachment);
+    if(current===page) {
+     const updatedRow=rows()[attachments.indexOf(attachment)];
+     renderNoteImage(updatedRow,attachment);
+     orderAttachments(updatedRow);
+    }
    } catch {
     if(current===page && attachments.includes(attachment)) imageStatus.textContent=imageMessages[3];
    } finally {
@@ -3922,15 +3984,22 @@ function installWhiteboards(root,storage) {
    if(!figure || attachmentDrag || event.button!==0 || event.target.closest('button')) return;
    const row=figure.closest('.board-line');
    const view=row.ownerDocument.defaultView;
-   if(!view.matchMedia('(min-width: 701px)').matches) return;
+   const pair=figure.closest('.board-attachment-pair');
+   if(!pair && !view.matchMedia('(min-width: 701px)').matches) return;
    const pages=grip ? stickiesByQuestion : imagesByQuestion;
    const attachment=pages[current][rows().indexOf(row)];
    if(!attachment) return;
    const bounds=row.getBoundingClientRect();
    const image=figure.getBoundingClientRect();
+   const sibling=pair && [...pair.children].find(child=>child!==figure);
+   const siblingBounds=sibling?.getBoundingClientRect();
+   const vertical=siblingBounds && Math.abs(image.top-siblingBounds.top)>2;
+   const coordinate=rectangle=>vertical ? rectangle.top+rectangle.height/2 : rectangle.left+rectangle.width/2;
    attachmentDrag={
     figure,row,attachment,pages,pointerId:event.pointerId,startX:event.clientX,
-    rightGap:bounds.right-image.right
+    rightGap:bounds.right-image.right,
+    ...(siblingBounds ? {sibling,vertical,origin:coordinate(image),
+     boundary:(coordinate(image)+coordinate(siblingBounds))/2} : {})
    };
    event.preventDefault();
    figure.setPointerCapture(event.pointerId);
@@ -3938,7 +4007,12 @@ function installWhiteboards(root,storage) {
   });
   writing.addEventListener('pointermove',event=>{
    if(!attachmentDrag || attachmentDrag.pointerId!==event.pointerId) return;
-   const {figure,row,attachment,pages,startX,rightGap}=attachmentDrag;
+   const {figure,row,attachment,pages,startX,rightGap,sibling,vertical,origin,boundary}=attachmentDrag;
+   if(sibling) {
+    const position=vertical ? event.clientY : event.clientX;
+    sibling.classList.toggle('attachment-swap-ready',origin<boundary ? position>boundary : position<boundary);
+    return;
+   }
    if(pages[current][rows().indexOf(row)]!==attachment) return;
    const width=row.getBoundingClientRect().width;
    if(!width) return;
@@ -3949,14 +4023,35 @@ function installWhiteboards(root,storage) {
    if(pages===stickiesByQuestion) row.style.setProperty('--board-sticky-inset',`${attachment.inset}`);
    else {
     row.style.setProperty('--board-image-inset',`${attachment.inset}%`);
-    row.style.setProperty('--board-image-inset-number',`${attachment.inset}`);
    }
   });
   function finishAttachmentDrag() {
    if(!attachmentDrag) return;
    attachmentDrag.figure.classList.remove('dragging');
+   attachmentDrag.sibling?.classList.remove('attachment-swap-ready');
    attachmentDrag=null;
   }
+  function swapAttachments(row) {
+   const sticky=stickiesByQuestion[current][rows().indexOf(row)];
+   if(!sticky || !row.querySelector('.board-attachment-pair')) return;
+   if(sticky.beforeImage) delete sticky.beforeImage;
+   else sticky.beforeImage=true;
+   orderAttachments(row);
+  }
+  writing.addEventListener('pointerup',event=>{
+   if(attachmentDrag?.pointerId!==event.pointerId) return;
+   const {row,sibling}=attachmentDrag;
+   const swap=sibling?.classList.contains('attachment-swap-ready');
+   finishAttachmentDrag();
+   if(swap) swapAttachments(row);
+  });
+  writing.addEventListener('keydown',event=>{
+   const grip=event.target.closest('.board-attachment-pair .board-sticky-grip');
+   if(!grip || !['Enter',' '].includes(event.key) || event.repeat) return;
+   event.preventDefault();
+   swapAttachments(grip.closest('.board-line'));
+   grip.focus({preventScroll:true});
+  });
   writing.addEventListener('lostpointercapture',event=>{
    if(attachmentDrag?.pointerId===event.pointerId) finishAttachmentDrag();
   });
@@ -3973,6 +4068,7 @@ function installWhiteboards(root,storage) {
     delete imagesByQuestion[current][index];
     renderNoteImage(row);
    }
+   orderAttachments(row);
    if(imageStatus) imageStatus.textContent='';
    editor(row).focus({preventScroll:true});
   });
@@ -3982,7 +4078,11 @@ function installWhiteboards(root,storage) {
    const readings=noteLineReadings(lines,entry.kana);
    let missing=false;
    const existing=rows();
-   existing.slice(lines.length).forEach(row=>row.remove());
+   existing.slice(lines.length).forEach(row=>{
+    const image=row.querySelector('.board-note-image img');
+    if(image) attachmentSize.unobserve(image);
+    row.remove();
+   });
    lines.forEach((line,index)=>{
     const row=existing[index] ?? template.cloneNode(true);
     if(!existing[index]) writing.append(row);
@@ -3990,6 +4090,7 @@ function installWhiteboards(root,storage) {
     if(field.value!==line) field.value=line;
     renderNoteImage(row,imagesByQuestion[current][index]);
     renderStickyNote(row,stickiesByQuestion[current][index]);
+    orderAttachments(row);
     const marks=marksByQuestion[current][index];
     marking.restore(field,marks?.source===line ? marks.japanese : []);
     marking.sync(field,row.querySelector('.board-notes-measure'));
@@ -4605,7 +4706,9 @@ function installWhiteboards(root,storage) {
     const stickies=stickiesByQuestion[current];
     const sticky=stickies[selectedNoteLine] ??= {text:''};
     imageStatus.textContent='';
-    renderStickyNote(row,sticky).focus();
+    const field=renderStickyNote(row,sticky);
+    orderAttachments(row);
+    field.focus();
    },
    readingVisibility(control) {
     const hidden=board.classList.toggle('board-hide-'+control.dataset.readingKind);
@@ -5070,7 +5173,7 @@ function resetExportedBoard(board) {
  board.querySelector('.board-library-panel')?.remove();
  board.querySelector('[data-board-action=boardLibrary]')?.remove();
  delete board.dataset.libraryStudent;
- for(const element of board.querySelectorAll('.board-note-image,.board-image-status,.board-sticky-note,[data-board-action=addStickyNote]')) element.remove();
+ for(const element of board.querySelectorAll('.board-attachment-pair,.board-note-image,.board-image-status,.board-sticky-note,[data-board-action=addStickyNote]')) element.remove();
  for(const row of board.querySelectorAll('.board-line')) {
   row.style.removeProperty('--board-image-inset');
   row.style.removeProperty('--board-sticky-inset');
