@@ -373,9 +373,22 @@ aside>strong{color:var(--ok)}
  .lesson-board>.board-top[hidden]{display:block!important}
  .board-question{break-inside:avoid;box-shadow:none;border:0;border-bottom:1px solid #aaa;border-radius:0;padding:.35rem 0}
 }
+
+.saved-whiteboards{margin:1rem auto;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.saved-whiteboards h2{margin-top:0}
+.saved-board-row,.board-library-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .7rem}
+.saved-board-row button,.board-library-actions button{margin:.2rem 0}
+.saved-board-row time,.saved-board-row span{font-size:.9rem;color:var(--muted)}
+.board-library-panel{padding:.75rem 1rem;border-bottom:1px solid var(--line);background:var(--surface)}
+.board-library-panel>label:first-child{display:grid;gap:.25rem;max-width:32rem}
+.board-library-panel>label:has(input[type=checkbox]){display:flex;gap:.4rem;align-items:center;margin-block:.4rem}
+.board-library-panel p{margin:.35rem 0;color:var(--muted)}
+.board-share-link:not([hidden]){display:flex;align-items:start;flex-wrap:wrap;gap:.5rem;margin-block:.35rem}
+.board-share-link a{overflow-wrap:anywhere}
+.board-share-link img{display:block;width:130px;height:auto}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
-<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
+<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><section id="saved-whiteboards" class="saved-whiteboards" hidden></section><div id="loaded-whiteboard"></div><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -2951,6 +2964,7 @@ const boardIcons={
  romajiDisplay:'M3 17l4-10 4 10M4.5 14h5M19 17v-5m0 1a2.5 2.5 0 1 0 0 3',
  translationDisplay:'M3 5h18v12H9l-4 3v-3H3ZM7 9h10M7 13h7',
  stickyNote:'M4 4h16v11l-5 5H4ZM15 20v-5h5M8 8h8M8 12h5',
+ savedBoard:'M5 3h12l3 3v15H4V3ZM8 3v6h8V3M8 21v-7h8v7',
  translate:'M3 5h9M7.5 3v2M10 5c-.9 4-2.9 7-6 9M5.5 9c1.4 2 3.4 3.6 6 4.6M13 21l4-10 4 10M14.4 17.5h5.2',
  gaiji:'M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5 2 2 0 0 0 2 2h14M12 6.5v7M8.5 10h7',
  cardHide:'M4 4h16v7H4ZM8 19l4-4 4 4',
@@ -2990,7 +3004,44 @@ const markerLabels={ja:'マーカー',en:'Highlight',vi:'Đánh dấu',th:'ไ�
 // One whiteboard per lesson holds every page shared with the learner: the lesson goal, the grammar cards and the
 // exercises (§ 7). Each page keeps its note number (data-note), so notes stay with their page when pages are added.
 // The open button sits on the teacher's page, so it speaks the page language; the board itself speaks `lang`.
-function createWhiteboard(host,drills,lang,render,pageLang=lang) {
+const whiteboardTags=new Set(['h2','h3','h4','p','span','ruby','rt','rp','ul','ol','li','strong','em','b','i','br','div','mark','sub','sup','small']);
+const whiteboardClasses=new Set(['romaji','content-gloss','board-marker-ink']);
+function snapshotNodes(parent) {
+ return [...parent.childNodes].flatMap(node=>{
+  if(node.nodeType===3) return [{kind:'text',text:node.textContent}];
+  if(node.nodeType!==1) return [];
+  const children=snapshotNodes(node);
+  if(!whiteboardTags.has(node.localName)) return children;
+  const className=[...node.classList].filter(name=>whiteboardClasses.has(name)).join(' ');
+  return [{kind:'element',tag:node.localName,children,...(className ? {className} : {}),
+   ...(node.lang ? {lang:node.lang} : {}),...(node.dataset.ink ? {ink:node.dataset.ink} : {})}];
+ });
+}
+function restoreSnapshotNodes(parent,nodes) {
+ for(const node of nodes) {
+  const doc=parent.ownerDocument;
+  if(node.kind==='text') {parent.append(doc.createTextNode(node.text));continue;}
+  if(!whiteboardTags.has(node.tag)) continue;
+  const child=doc.createElement(node.tag);
+  if(node.className) child.className=node.className.split(' ').filter(name=>whiteboardClasses.has(name)).join(' ');
+  if(node.lang) child.lang=node.lang;
+  if(node.ink) child.dataset.ink=node.ink;
+  parent.append(child);
+  restoreSnapshotNodes(child,node.children);
+ }
+}
+const whiteboardLibraryLabels={
+ ja:{library:'保存した板書',save:'板書を保存',title:'板書の名前',publish:'生徒に共有',revoke:'共有を取り消す',copy:'URLをコピー',saved:'板書を保存しました。',shared:'共有リンクを発行しました。',copied:'URLをコピーしました。',error:'保存または共有に失敗しました。',limit:'板書の保存容量の上限に達しました。',conflict:'別の画面で更新されています。保存一覧から板書を開き直してください。',none:'この生徒の保存済み板書はありません。',includeAnswers:'解答も共有する',replace:'共有を更新すると、前のリンクは使えなくなります。続けますか？',confirmRevoke:'この生徒の共有を取り消しますか？',rights:'授業用として保存・共有できる画像を使用してください。',close:'閉じる',previous:'前へ',next:'次へ',remove:'削除',confirmRemove:'この板書と共有版を削除しますか？'},
+ en:{library:'Saved whiteboards',save:'Save whiteboard',title:'Whiteboard title',publish:'Share with student',revoke:'Revoke sharing',copy:'Copy URL',saved:'Whiteboard saved.',shared:'Share link created.',copied:'URL copied.',error:'Could not save or share the whiteboard.',limit:'The whiteboard storage limit has been reached.',conflict:'This whiteboard changed in another window. Reopen it from the saved list.',none:'No saved whiteboards for this student.',includeAnswers:'Include answers in the handout',replace:'Publishing again disables the previous link. Continue?',confirmRevoke:'Revoke this student’s link?',rights:'Use images that you can save and share for this lesson.',close:'Close',previous:'Previous',next:'Next',remove:'Delete',confirmRemove:'Delete this saved whiteboard and its shared copy?'},
+ vi:{library:"Bảng đã lưu",save:"Lưu bảng",title:"Tên bảng",publish:"Chia sẻ với học viên",revoke:"Ngừng chia sẻ",copy:"Sao chép URL",saved:"Đã lưu bảng.",shared:"Đã tạo liên kết chia sẻ.",copied:"Đã sao chép URL.",error:"Không thể lưu hoặc chia sẻ bảng.",limit:"Đã đạt giới hạn lưu trữ bảng.",conflict:"Bảng đã thay đổi ở cửa sổ khác. Hãy mở lại từ danh sách.",none:"Học viên này chưa có bảng đã lưu.",includeAnswers:"Chia sẻ cả đáp án",replace:"Chia sẻ lại sẽ vô hiệu hóa liên kết cũ. Tiếp tục?",confirmRevoke:"Ngừng chia sẻ với học viên này?",rights:"Hãy dùng hình ảnh được phép lưu và chia sẻ trong buổi học.",close:"Đóng",previous:"Trước",next:"Tiếp theo",remove:"Xóa",confirmRemove:"Xóa bảng đã lưu và bản chia sẻ?"},
+ th:{library:"กระดานที่บันทึกไว้",save:"บันทึกกระดาน",title:"ชื่อกระดาน",publish:"แชร์ให้ผู้เรียน",revoke:"ยกเลิกการแชร์",copy:"คัดลอก URL",saved:"บันทึกกระดานแล้ว",shared:"สร้างลิงก์แชร์แล้ว",copied:"คัดลอก URL แล้ว",error:"บันทึกหรือแชร์กระดานไม่ได้",limit:"พื้นที่จัดเก็บกระดานเต็มแล้ว",conflict:"กระดานถูกแก้ไขในหน้าต่างอื่น โปรดเปิดใหม่จากรายการ",none:"ผู้เรียนนี้ยังไม่มีกระดานที่บันทึกไว้",includeAnswers:"แชร์คำตอบด้วย",replace:"การแชร์อีกครั้งจะยกเลิกลิงก์เดิม ต้องการดำเนินการต่อหรือไม่",confirmRevoke:"ยกเลิกลิงก์ของผู้เรียนนี้หรือไม่",rights:"ใช้ภาพที่ได้รับอนุญาตให้บันทึกและแชร์สำหรับบทเรียนนี้",close:"ปิด",previous:"ก่อนหน้า",next:"ถัดไป",remove:"ลบ",confirmRemove:"ลบกระดานนี้และสำเนาที่แชร์หรือไม่"},
+ id:{library:"Papan tulis tersimpan",save:"Simpan papan tulis",title:"Judul papan tulis",publish:"Bagikan kepada siswa",revoke:"Hentikan berbagi",copy:"Salin URL",saved:"Papan tulis disimpan.",shared:"Tautan berbagi dibuat.",copied:"URL disalin.",error:"Papan tulis tidak dapat disimpan atau dibagikan.",limit:"Kapasitas penyimpanan papan tulis telah tercapai.",conflict:"Papan tulis berubah di jendela lain. Buka kembali dari daftar.",none:"Belum ada papan tulis tersimpan untuk siswa ini.",includeAnswers:"Sertakan jawaban",replace:"Membagikan ulang akan menonaktifkan tautan sebelumnya. Lanjutkan?",confirmRevoke:"Hentikan berbagi kepada siswa ini?",rights:"Gunakan gambar yang boleh disimpan dan dibagikan untuk pelajaran ini.",close:"Tutup",previous:"Sebelumnya",next:"Berikutnya",remove:"Hapus",confirmRemove:"Hapus papan tulis ini beserta salinan yang dibagikan?"},
+ ms:{library:"Papan putih tersimpan",save:"Simpan papan putih",title:"Tajuk papan putih",publish:"Kongsi dengan pelajar",revoke:"Hentikan perkongsian",copy:"Salin URL",saved:"Papan putih disimpan.",shared:"Pautan perkongsian dicipta.",copied:"URL disalin.",error:"Papan putih tidak dapat disimpan atau dikongsi.",limit:"Had simpanan papan putih telah dicapai.",conflict:"Papan putih berubah dalam tetingkap lain. Buka semula daripada senarai.",none:"Tiada papan putih tersimpan untuk pelajar ini.",includeAnswers:"Sertakan jawapan",replace:"Perkongsian semula akan menyahaktifkan pautan lama. Teruskan?",confirmRevoke:"Hentikan perkongsian dengan pelajar ini?",rights:"Gunakan imej yang boleh disimpan dan dikongsi untuk pelajaran ini.",close:"Tutup",previous:"Sebelumnya",next:"Seterusnya",remove:"Padam",confirmRemove:"Padam papan putih ini dan salinan yang dikongsi?"},
+ es:{library:"Pizarras guardadas",save:"Guardar pizarra",title:"Título de la pizarra",publish:"Compartir con el estudiante",revoke:"Dejar de compartir",copy:"Copiar URL",saved:"Pizarra guardada.",shared:"Enlace para compartir creado.",copied:"URL copiada.",error:"No se pudo guardar o compartir la pizarra.",limit:"Se alcanzó el límite de almacenamiento de pizarras.",conflict:"La pizarra cambió en otra ventana. Vuelve a abrirla desde la lista.",none:"Este estudiante no tiene pizarras guardadas.",includeAnswers:"Incluir las respuestas",replace:"Volver a compartir desactiva el enlace anterior. ¿Continuar?",confirmRevoke:"¿Dejar de compartir con este estudiante?",rights:"Usa imágenes que puedas guardar y compartir para esta clase.",close:"Cerrar",previous:"Anterior",next:"Siguiente",remove:"Eliminar",confirmRemove:"¿Eliminar esta pizarra y su copia compartida?"},
+ pt:{library:"Quadros salvos",save:"Salvar quadro",title:"Título do quadro",publish:"Compartilhar com o estudante",revoke:"Cancelar compartilhamento",copy:"Copiar URL",saved:"Quadro salvo.",shared:"Link de compartilhamento criado.",copied:"URL copiada.",error:"Não foi possível salvar ou compartilhar o quadro.",limit:"O limite de armazenamento de quadros foi atingido.",conflict:"O quadro foi alterado em outra janela. Abra-o novamente na lista.",none:"Este estudante ainda não tem quadros salvos.",includeAnswers:"Incluir as respostas",replace:"Compartilhar novamente desativa o link anterior. Continuar?",confirmRevoke:"Cancelar o compartilhamento com este estudante?",rights:"Use imagens que você tem permissão para salvar e compartilhar nesta aula.",close:"Fechar",previous:"Anterior",next:"Próximo",remove:"Excluir",confirmRemove:"Excluir este quadro e a cópia compartilhada?"},
+ tr:{library:"Kaydedilen tahtalar",save:"Tahtayı kaydet",title:"Tahta başlığı",publish:"Öğrenciyle paylaş",revoke:"Paylaşımı durdur",copy:"URL’yi kopyala",saved:"Tahta kaydedildi.",shared:"Paylaşım bağlantısı oluşturuldu.",copied:"URL kopyalandı.",error:"Tahta kaydedilemedi veya paylaşılamadı.",limit:"Tahta depolama sınırına ulaşıldı.",conflict:"Tahta başka bir pencerede değiştirildi. Kayıtlı tahtalar listesinden yeniden açın.",none:"Bu öğrencinin kayıtlı tahtası yok.",includeAnswers:"Yanıtları da paylaş",replace:"Yeniden paylaşınca önceki bağlantı geçersiz olur. Devam edilsin mi?",confirmRevoke:"Bu öğrenciyle paylaşım durdurulsun mu?",rights:"Ders için kaydetme ve paylaşma izniniz olan görselleri kullanın.",close:"Kapat",previous:"Önceki",next:"Sonraki",remove:"Sil",confirmRemove:"Kaydedilen tahta ve paylaşılan kopyası silinsin mi?"}
+};
+function createWhiteboard(host,drills,lang,render,pageLang=lang,saved=null) {
  const labels=boardLabels[lang];
  const [romajiLabel,translationLabel]=boardReadingLabels[lang];
  const [previous,next,explanation,answer,hide]=cardLabels[lang];
@@ -3009,6 +3060,42 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  // The control bar is the whiteboard's header: it stays at the top while the page and notes scroll under it.
  const bar=element('div','',board);
  bar.className='board-bar';
+ if(jls.on && jls.role==='teacher' && activeLearner) {
+  const labels=whiteboardLibraryLabels[pageLang] ?? whiteboardLibraryLabels.en;
+  const openLibrary=iconButton(button('boardLibrary','',bar),'savedBoard',labels.save);
+  openLibrary.setAttribute('aria-expanded','false');
+  const panel=element('div','',board);
+  board.dataset.libraryLanguage=pageLang;
+  panel.className='board-library-panel';
+  panel.hidden=true;
+  const titleLabel=element('label',labels.title,panel);
+  const title=element('input','',titleLabel);
+  title.type='text';
+  title.maxLength=100;
+  if(saved) title.value=saved.title;
+  element('p',labels.rights,panel);
+  const actions=element('div','',panel);
+  actions.className='board-library-actions';
+  button('saveBoard',labels.save,actions);
+  button('publishBoard',labels.publish,actions);
+  button('revokeBoard',labels.revoke,actions).hidden=!saved?.shareId;
+  button('boardLibrary',labels.close,actions);
+  const answerLabel=element('label','',panel);
+  const include=element('input','',answerLabel);
+  include.type='checkbox';
+  element('span',labels.includeAnswers,answerLabel);
+  const linkBox=element('div','',panel);
+  linkBox.className='board-share-link';
+  linkBox.hidden=true;
+  element('a','',linkBox);
+  button('copyBoardUrl',labels.copy,linkBox);
+  const qr=element('img','',linkBox);
+  qr.alt='QR';
+  const statusLine=element('p','',panel);
+  statusLine.className='board-library-status';
+  statusLine.setAttribute('role','status');
+  board.dataset.libraryStudent=activeLearner;
+ }
  const top=element('div','',board);
  top.className='board-top';
  // The card's own size (§ 7): its zoom sits in a row above it, at the right.
@@ -3159,6 +3246,7 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang) {
  const select=element('select','',target);
  select.setAttribute('aria-label',labels[3]);
  select.title=labels[3];
+ select.dataset.boardLanguage=lang;
  languages.forEach(([code,name])=>{
   const option=element('option',code==='ja' ? 'にほんご' : name,select);
   option.value=code;
@@ -3509,6 +3597,10 @@ function installWhiteboards(root,storage) {
   return {
    sync,
    rubyOffset,
+   restore(field,ranges) {
+    if(ranges.length) formMarks.set(field,{value:field.value,ranges});
+    else formMarks.delete(field);
+   },
    ranges(field) {
     const data=formMarks.get(field);
     return data?.value===field.value ? data.ranges : [];
@@ -3524,6 +3616,7 @@ function installWhiteboards(root,storage) {
     if(!selected) return;
     if(selected.range) {
      paintRange(selected.range,ink);
+     onMarks?.();
      return;
     }
     if(selected.fields) {
@@ -3546,7 +3639,15 @@ function installWhiteboards(root,storage) {
  function connect(shell) {
   const board=shell.querySelector('dialog');
   const questions=[...board.querySelectorAll('.board-question')];
-  const marking=installMarker(board,()=>renderRomanization());
+  const saved=storage?.library ? savedWhiteboardSources.get(board) : null;
+  const library=board.querySelector('.board-library-panel');
+  const libraryLabels=whiteboardLibraryLabels[board.dataset.libraryLanguage] ?? whiteboardLibraryLabels.en;
+  let savedRecord=saved ?? null;
+  const marking=installMarker(board,()=>{
+   marksByQuestion[current]=rows().map(row=>readLineMarks(row));
+   renderRomanization();
+   displayTranslation(notesByQuestion[current].translation);
+  });
   const writing=board.querySelector('.board-writing');
   installNotesResize(board.querySelector('.board-resize'),writing);
   const template=writing.querySelector('.board-line').cloneNode(true);
@@ -3577,18 +3678,37 @@ function installWhiteboards(root,storage) {
   }
   let listening=null;
   const notesByQuestion=questions.map((question,index)=>{
-   const saved=storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
-   return {text:saved?.text ?? '',kana:saved?.kana ?? '',translation:saved?.translation ?? null,romaji:saved?.romaji ?? null};
+   const page=saved?.board.pages[index];
+   const note=page ? {
+    text:page.lines.map(line=>line.text).join('\n'),
+    kana:page.kana ?? '',
+    romaji:page.lines.filter(line=>line.romaji).map(line=>({source:line.text,text:line.romaji})),
+    translation:page.language ? {language:page.language,lines:page.lines.map(line=>line.translation)} : null
+   } : storage?.read(board,Number(question.dataset.note ?? index)) ?? JSON.parse(question.dataset.savedNote ?? 'null');
+   return {text:note?.text ?? '',kana:note?.kana ?? '',translation:note?.translation ?? null,romaji:note?.romaji ?? null};
   });
-  const imagesByQuestion=questions.map(()=>[]);
-  const stickiesByQuestion=questions.map(()=>[]);
+  const imagesByQuestion=questions.map((_,i)=>saved?.board.pages[i].lines.map(line=>line.image) ?? []);
+  const stickiesByQuestion=questions.map((_,i)=>saved?.board.pages[i].lines.map(line=>line.sticky) ?? []);
+  const marksByQuestion=questions.map((_,i)=>saved?.board.pages[i].lines.map(line=>({
+   source:line.text,japanese:line.marks,romaji:line.romajiMarks,translation:line.translationMarks
+  })) ?? []);
   const stickyButton=button('addStickyNote');
   const stickyLabels=JSON.parse(stickyButton?.dataset.labels ?? '[]');
   let selectedNoteLine=0;
   const imageStatus=board.querySelector('.board-image-status');
   const imageMessages=JSON.parse(imageStatus?.dataset.labels ?? '[]');
-  let current=0;
+  let current=saved?.board.current ?? 0;
   let version=0;
+  if(saved) {
+   for(const kind of ['romaji','translation']) {
+    const visible=saved.board.display[kind];
+    board.classList.toggle('board-hide-'+kind,!visible);
+    board.querySelector('[data-reading-kind='+kind+']')?.setAttribute('aria-pressed',String(visible));
+   }
+   board.querySelector('.board-top').hidden=!saved.board.display.card;
+   button('card').setAttribute('aria-expanded',String(saved.board.display.card));
+   questions.forEach((question,index)=>question.hidden=index!==current);
+  }
   function status(key='') {
    messages.forEach(node=>node.hidden=node.dataset.boardMessage!==key);
   }
@@ -3606,10 +3726,47 @@ function installWhiteboards(root,storage) {
    button('translate').setAttribute('aria-busy','false');
   }
   function saveCurrent() {
-   storage?.write(board,Number(questions[current].dataset.note ?? current),notesByQuestion[current]);
+   if(!saved) storage?.write(board,Number(questions[current].dataset.note ?? current),notesByQuestion[current]);
   }
   function translationLines(result) {
    return result?.lines ?? (sourceLines().length===1 && typeof result?.text==='string' ? [result.text] : []);
+  }
+  function readOutputMarks(output) {
+   const doc=output.ownerDocument;
+   const walker=doc.createTreeWalker(output,4);
+   const ranges=[];
+   let start=0;
+   for(let node=walker.nextNode();node;node=walker.nextNode()) {
+    const ink=node.parentElement.closest('.board-marker-ink')?.dataset.ink;
+    const end=start+node.length;
+    if(ink && end>start) ranges.push([start,end,ink]);
+    start=end;
+   }
+   return {text:output.textContent,ranges};
+  }
+  function readLineMarks(row) {
+   return {source:editor(row).value,japanese:marking.ranges(editor(row)),
+    romaji:readOutputMarks(row.querySelector('.board-romaji output')),
+    translation:readOutputMarks(row.querySelector('.board-translation output'))};
+  }
+  function renderMarkedOutput(output,text,record) {
+   const ranges=record?.text===text ? record.ranges : [];
+   const current=readOutputMarks(output);
+   if(current.text===text && JSON.stringify(current.ranges)===JSON.stringify(ranges)) return;
+   const doc=output.ownerDocument;
+   const fragment=doc.createDocumentFragment();
+   let end=0;
+   for(const [start,next,ink] of ranges) {
+    fragment.append(text.slice(end,start));
+    const mark=doc.createElement('mark');
+    mark.className='board-marker-ink';
+    mark.dataset.ink=ink;
+    mark.textContent=text.slice(start,next);
+    fragment.append(mark);
+    end=next;
+   }
+   fragment.append(text.slice(end));
+   output.replaceChildren(fragment);
   }
   function displayTranslation(result) {
    const lines=result && result.language!==target.value ? [] : translationLines(result);
@@ -3618,7 +3775,7 @@ function installWhiteboards(root,storage) {
     const output=translation.querySelector('output');
     const text=lines[index] ?? '';
     const editing=board.ownerDocument.activeElement===output;
-    if(!editing && output.textContent!==text) output.textContent=text;
+    if(!editing) renderMarkedOutput(output,text,marksByQuestion[current][index]?.translation);
     output.lang=result?.language ?? '';
     translation.hidden=!lines[index] && !editing;
     const line=sourceLines()[index];
@@ -3633,6 +3790,10 @@ function installWhiteboards(root,storage) {
    const lines=sourceLines();
    const index=rows().indexOf(row);
    const text=output.textContent.replace(/\s*\n\s*/g,' ');
+   if(marksByQuestion[current][index]) {
+    const kind=output.closest('.board-romaji') ? 'romaji' : 'translation';
+    marksByQuestion[current][index][kind]=readOutputMarks(output);
+   }
    if(output.closest('.board-romaji')) {
     const line=lines[index];
     const automatic=boardRomanization(noteLineReadings(lines,entry.kana)[index] || line);
@@ -3829,6 +3990,8 @@ function installWhiteboards(root,storage) {
     if(field.value!==line) field.value=line;
     renderNoteImage(row,imagesByQuestion[current][index]);
     renderStickyNote(row,stickiesByQuestion[current][index]);
+    const marks=marksByQuestion[current][index];
+    marking.restore(field,marks?.source===line ? marks.japanese : []);
     marking.sync(field,row.querySelector('.board-notes-measure'));
     noteRubyFill(row.querySelector('.board-notes-ruby'),line,readings[index],marking.ranges(field));
     showRuby(row);
@@ -3838,7 +4001,7 @@ function installWhiteboards(root,storage) {
     const editing=board.ownerDocument.activeElement===output;
     roman.hidden=!result && !editing;
     roman.classList.toggle('corrected',Boolean(line.trim() && correctedRomaji(entry,line)));
-    if(!editing && output.textContent!==(result ?? '')) output.textContent=result ?? '';
+    if(!editing) renderMarkedOutput(output,result ?? '',marks?.romaji);
     missing ||= result===null;
    });
    readingHelp.hidden=!missing || !storage?.gaiji;
@@ -3880,7 +4043,7 @@ function installWhiteboards(root,storage) {
   function updateNotes(lines,focusIndex,caret,lineChange) {
    const entry=notesByQuestion[current];
    const text=lines.join('\n');
-   for(const attachments of [imagesByQuestion[current],stickiesByQuestion[current]]) {
+   for(const attachments of [imagesByQuestion[current],stickiesByQuestion[current],marksByQuestion[current]]) {
     if(!attachments.length) continue;
     attachments.length=sourceLines().length;
     if(lineChange) {
@@ -4288,6 +4451,77 @@ function installWhiteboards(root,storage) {
    const summary=shell.closest('details')?.querySelector('summary');
    return summary ? plainText(summary) : '';
   }
+  function snapshot() {
+   return {format:1,language:target.dataset.boardLanguage ?? 'ja',current,display:{
+    romaji:!board.classList.contains('board-hide-romaji'),
+    translation:!board.classList.contains('board-hide-translation'),
+    card:!board.querySelector('.board-top').hidden
+   },pages:questions.map((question,i)=>{
+    const entry=notesByQuestion[i];
+    const lines=entry.text.split('\n');
+    const readings=noteLineReadings(lines,entry.kana);
+    const back=question.querySelector('details');
+    return {kind:question.dataset.kind,note:Number(question.dataset.note ?? i),prompt:question.dataset.prompt ?? '',
+     front:snapshotNodes(question.firstElementChild),
+     back:back ? [...back.children].filter(child=>child.localName!=='summary').flatMap(child=>{
+      const wrapper=board.ownerDocument.createElement('div');wrapper.append(child.cloneNode(true));
+      return snapshotNodes(wrapper);
+     }) : [],
+     ...(entry.kana ? {kana:entry.kana} : {}),
+     ...(entry.translation?.language ? {language:entry.translation.language} : {}),
+     lines:lines.map((text,index)=>{
+      const marks=marksByQuestion[i][index];
+      const japanese=marks?.source===text ? marks.japanese : [];
+      const lineImage=imagesByQuestion[i][index];
+      const sticky=stickiesByQuestion[i][index];
+      const ruby=board.ownerDocument.createElement('div');
+      noteRubyFill(ruby,text,readings[index],japanese);
+      return {text,marks:japanese,ruby:snapshotNodes(ruby),
+       romaji:text.trim() ? romajiOf(entry,text,readings[index]) ?? '' : '',
+       translation:entry.translation?.lines?.[index] ?? (index===0 ? entry.translation?.text ?? '' : ''),
+       ...(marks?.romaji?.ranges.length ? {romajiMarks:marks.romaji} : {}),
+       ...(marks?.translation?.ranges.length ? {translationMarks:marks.translation} : {}),
+       ...(lineImage?.url ? {image:lineImage} : {}),...(sticky ? {sticky} : {})};
+     })};
+   })};
+  }
+  function showBoardLink(shareId) {
+   const link=library.querySelector('.board-share-link');
+   link.hidden=!shareId;
+   if(!shareId) {
+    link.querySelector('a').removeAttribute('href');
+    link.querySelector('img').removeAttribute('src');
+   } else {
+    const anchor=link.querySelector('a');
+    anchor.href=new URL('/#/s/whiteboards/'+encodeURIComponent(shareId),root.location.origin).href;
+    anchor.textContent=anchor.href;
+    link.querySelector('img').src=storage.library.qr(board.dataset.libraryStudent,savedRecord.id,shareId);
+   }
+   button('revokeBoard').hidden=!shareId;
+  }
+  async function saveBoardDraft() {
+   const titleInput=library.querySelector('input[type=text]');
+   const title=titleInput.value.trim().slice(0,100);
+   if(!title) {titleInput.focus();return false;}
+   savedRecord=await storage.library.save(board.dataset.libraryStudent,savedRecord,{title,board:snapshot()});
+   storage.library.refresh();
+   return true;
+  }
+  async function boardAction(action) {
+   if(!library || !storage?.library || library.hasAttribute('aria-busy')) return;
+   const status=library.querySelector('.board-library-status');
+   library.setAttribute('aria-busy','true');
+   const buttons=[...library.querySelectorAll('button')];
+   buttons.forEach(item=>item.disabled=true);
+   try {
+    await action(status);
+   } catch(error) {
+    status.textContent=error.status===413 ? libraryLabels.limit : error.status===409 ? libraryLabels.conflict : libraryLabels.error;
+   } finally {
+    library.removeAttribute('aria-busy');
+    buttons.forEach(item=>item.disabled=false);
+   }
+  }
   return {
    open(at) {
     const page=typeof at==='number' ? at : current;
@@ -4299,6 +4533,49 @@ function installWhiteboards(root,storage) {
    },
    close() { if(boardWindow?.board===board) returnBoard(); else board.close(); },
    fullscreen() {toggleFullscreen(board.ownerDocument);},
+   boardLibrary() {
+    if(!library || !storage?.library) return;
+    library.hidden=!library.hidden;
+    button('boardLibrary').setAttribute('aria-expanded',String(!library.hidden));
+    if(!library.hidden) {
+     const title=library.querySelector('input[type=text]');
+     title.value ||= (lessonTitle() || questions[0].dataset.prompt || libraryLabels.library).slice(0,100);
+     showBoardLink(savedRecord?.shareId);
+     title.focus();
+    }
+   },
+   saveBoard() {
+    return boardAction(async status=>{if(await saveBoardDraft()) status.textContent=libraryLabels.saved;});
+   },
+   publishBoard() {
+    return boardAction(async status=>{
+     if(savedRecord?.shareId && !board.ownerDocument.defaultView.confirm(libraryLabels.replace)) return;
+     if(!await saveBoardDraft()) return;
+     const published=await storage.library.share(board.dataset.libraryStudent,savedRecord,
+      library.querySelector('input[type=checkbox]').checked);
+     savedRecord={...savedRecord,...published};
+     showBoardLink(published.shareId);
+     status.textContent=libraryLabels.shared;
+     storage.library.refresh();
+    });
+   },
+   revokeBoard() {
+    return boardAction(async status=>{
+     if(!savedRecord?.shareId || !board.ownerDocument.defaultView.confirm(libraryLabels.confirmRevoke)) return;
+     await storage.library.revoke(board.dataset.libraryStudent,savedRecord.id);
+     savedRecord={...savedRecord,shareId:null,sharedAt:null};
+     showBoardLink(null);
+     status.textContent=libraryLabels.revoke;
+     storage.library.refresh();
+    });
+   },
+   copyBoardUrl() {
+    return boardAction(async status=>{
+     const url=library.querySelector('.board-share-link a').href;
+     await board.ownerDocument.defaultView.navigator.clipboard.writeText(url);
+     status.textContent=libraryLabels.copied;
+    });
+   },
    camera(control) {
     if(!cameraPanel) return;
     cameraPanel.hidden=!cameraPanel.hidden;
@@ -4790,6 +5067,9 @@ document.addEventListener('click',event=>{
  }
 });
 function resetExportedBoard(board) {
+ board.querySelector('.board-library-panel')?.remove();
+ board.querySelector('[data-board-action=boardLibrary]')?.remove();
+ delete board.dataset.libraryStudent;
  for(const element of board.querySelectorAll('.board-note-image,.board-image-status,.board-sticky-note,[data-board-action=addStickyNote]')) element.remove();
  for(const row of board.querySelectorAll('.board-line')) {
   row.style.removeProperty('--board-image-inset');
@@ -5245,6 +5525,7 @@ async function selectLearner(id) {
   renderForm(answers());
  }
  showStudentRequest();
+ void renderSavedWhiteboards();
 }
 function clearPlan() {
  document.dispatchEvent(new Event('jlp-close-board'));
@@ -5297,7 +5578,120 @@ function renderLearners() {
  showLearnerStatus();
 }
 // Independent keys avoid one learner or question replacing another record.
+const savedWhiteboardSources=new WeakMap();
+function openSavedWhiteboard(saved) {
+ const host=by('loaded-whiteboard');
+ if(host.dataset.boardId===saved.id && host.dataset.studentId===activeLearner) {
+  host.querySelector('[data-board-action=open]')?.click();
+  return;
+ }
+ document.dispatchEvent(new Event('jlp-close-board'));
+ host.replaceChildren();
+ host.dataset.boardId=saved.id;
+ host.dataset.studentId=activeLearner;
+ const lesson=element('details','',host);
+ lesson.open=true;
+ element('summary',saved.title,lesson);
+ createWhiteboard(lesson,saved.board.pages,saved.board.language,(item,front,back)=>{
+  restoreSnapshotNodes(front,item.front);
+  restoreSnapshotNodes(back,item.back);
+ },by('lang').value,saved);
+ const board=host.querySelector('dialog');
+ savedWhiteboardSources.set(board,saved);
+ host.querySelector('[data-board-action=open]').click();
+}
+let savedBoardListRequest=0;
+async function renderSavedWhiteboards(offset=0) {
+ const request=++savedBoardListRequest;
+ const list=by('saved-whiteboards');
+ const student=activeLearner;
+ if(by('loaded-whiteboard').dataset.studentId!==student) {
+  if(by('loaded-whiteboard').childElementCount) document.dispatchEvent(new Event('jlp-close-board'));
+  by('loaded-whiteboard').replaceChildren();
+  delete by('loaded-whiteboard').dataset.boardId;
+ }
+ list.hidden=true;
+ list.replaceChildren();
+ if(!jls.on || jls.role!=='teacher' || !student) return;
+ const labels=whiteboardLibraryLabels[by('lang').value] ?? whiteboardLibraryLabels.en;
+ try {
+  const {boards,next}=await boardStorage.library.list(student,offset);
+  if(request!==savedBoardListRequest || activeLearner!==student) return;
+  list.replaceChildren();
+  element('h2',labels.library,list);
+  const status=element('p','',list);
+  status.setAttribute('role','status');
+  if(!boards.length) element('p',labels.none,list);
+  for(const saved of boards) {
+   const row=element('div','',list);
+   row.className='saved-board-row';
+   const open=element('button',saved.title,row);
+   open.type='button';
+   element('time',new Date(saved.updatedAt).toLocaleDateString(by('lang').value),row).dateTime=saved.updatedAt;
+   if(saved.shareId) element('span',labels.shared,row);
+   open.addEventListener('click',async()=>{
+    open.disabled=true;
+    try {
+     const record=await boardStorage.library.read(student,saved.id);
+     if(activeLearner===student) openSavedWhiteboard(record);
+    } catch {status.textContent=labels.error;}
+    finally {open.disabled=false;}
+   });
+   const remove=element('button',labels.remove,row);
+   remove.type='button';
+   remove.addEventListener('click',async()=>{
+    if(!window.confirm(labels.confirmRemove)) return;
+    remove.disabled=true;
+    try {
+     await boardStorage.library.remove(student,saved);
+     if(activeLearner!==student) return;
+     const loaded=by('loaded-whiteboard');
+     if(loaded.dataset.boardId===saved.id) {
+      document.dispatchEvent(new Event('jlp-close-board'));
+      loaded.replaceChildren();
+      delete loaded.dataset.boardId;
+     }
+     void renderSavedWhiteboards();
+    } catch {status.textContent=labels.error;}
+    finally {remove.disabled=false;}
+   });
+  }
+  const paging=element('div','',list);
+  paging.className='saved-board-row';
+  if(offset) {
+   const previous=element('button',labels.previous,paging);
+   previous.type='button';
+   previous.addEventListener('click',()=>void renderSavedWhiteboards(Math.max(0,offset-25)));
+  }
+  if(next!==null) {
+   const following=element('button',labels.next,paging);
+   following.type='button';
+   following.addEventListener('click',()=>void renderSavedWhiteboards(next));
+  }
+  list.hidden=false;
+ } catch {
+  if(request===savedBoardListRequest && activeLearner===student) {
+   list.replaceChildren();
+   element('h2',labels.library,list);
+   element('p',labels.error,list).setAttribute('role','status');
+   list.hidden=false;
+  }
+ }
+}
+const boardLibraryPath=(student,id)=>'/students/'+encodeURIComponent(student)+'/whiteboards'+(id ? '/'+encodeURIComponent(id) : '');
 const boardStorage = {
+ library:{
+  list:(student,offset)=>jlsApi('GET',boardLibraryPath(student)+'?offset='+offset),
+  read:(student,id)=>jlsApi('GET',boardLibraryPath(student,id)),
+  save:(student,record,draft)=>jlsApi(record ? 'PUT' : 'POST',boardLibraryPath(student,record?.id),
+   {...draft,...(record ? {revision:record.revision} : {})}),
+  share:(student,record,includeAnswers)=>jlsApi('POST',boardLibraryPath(student,record.id)+'/share',
+   {revision:record.revision,includeAnswers}),
+  revoke:(student,id)=>jlsApi('DELETE',boardLibraryPath(student,id)+'/share'),
+  remove:(student,record)=>jlsApi('DELETE',boardLibraryPath(student,record.id),{revision:record.revision}),
+  qr:(student,id,shareId)=>'/api/v1/teacher/planner'+boardLibraryPath(student,id)+'/qr?share='+encodeURIComponent(shareId),
+  refresh:()=>void renderSavedWhiteboards()
+ },
  // 外字: in JLS one register shared by every teacher; without JLS, this browser's.
  gaiji:{
   changed(entries) {
@@ -5520,6 +5914,7 @@ renderLearners();
  restoreLearnerPlan();
  showStudentRequest();
  showSettingsLock();
+ void renderSavedWhiteboards();
 })();
 </script>
 </html>
