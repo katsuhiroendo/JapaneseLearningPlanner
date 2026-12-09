@@ -6021,15 +6021,17 @@ function installSelectionTranslation(doc) {
  let text='',ticket=0,anchor=null;
  const normalize=value=>value.normalize('NFKC').replace(/\s+/g,' ').trim();
  function dismiss() {ticket++;panel.hidden=true;romajiOutput.hidden=true;romajiOutput.textContent='';}
- function extractRubyReadings(fragment) {
+ function extractRubyReadings(fragment,enclosingRuby) {
   const readings=new Map();
-  for(const ruby of fragment.querySelectorAll('ruby')) {
+  const rubies=[...fragment.querySelectorAll('ruby')];
+  if(enclosingRuby) rubies.push(enclosingRuby);
+  for(const ruby of rubies) {
    const rt=[...ruby.querySelectorAll('rt')].map(el=>el.textContent).join('').trim();
    if(!rt) continue;
    const clone=ruby.cloneNode(true);
    clone.querySelectorAll('rt,rp').forEach(el=>el.remove());
    const base=clone.textContent.trim();
-   if(base) readings.set(base,rt);
+   if(base && !readings.has(base)) readings.set(base,rt);
   }
   return readings;
  }
@@ -6128,7 +6130,7 @@ function installSelectionTranslation(doc) {
    if(!parent || panel.contains(parent) || parent.closest('input,textarea,[contenteditable="true"],rt,rp')) return;
    // Ruby readings are annotations, not part of the sentence to translate.
    const fragment=range.cloneContents();
-   rubyReadings=extractRubyReadings(fragment);
+   rubyReadings=extractRubyReadings(fragment,parent.closest('ruby'));
    fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
    value=fragment.textContent.trim();
    rect=range.getBoundingClientRect();
