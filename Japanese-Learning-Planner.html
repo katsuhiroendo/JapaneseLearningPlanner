@@ -23,6 +23,8 @@
 .selection-translation .selection-translation-close:hover{background:var(--accent-soft);color:var(--text)}
 .selection-translation .selection-translation-close:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .selection-translation p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.selection-translation .selection-translation-romaji{margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid var(--line);font:500 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#204f9a;letter-spacing:.012em}
+.selection-translation .selection-translation-romaji[hidden]{display:none}
 @media print{.selection-translation{display:none!important}}
 body{margin:0;background:var(--bg);color:var(--text)}
 a{color:var(--accent)}
@@ -6010,10 +6012,61 @@ function installSelectionTranslation(doc) {
  close.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
  panel.append(close);
  let sourceLanguage='en',targetLanguage='ja';
+ const romajiOutput=doc.createElement('p');
+ romajiOutput.className='selection-translation-romaji';
+ romajiOutput.lang='ja-Latn';
+ romajiOutput.hidden=true;
+ panel.append(romajiOutput);
  const output=doc.createElement('p');output.setAttribute('role','status');panel.append(output);
  let text='',ticket=0,anchor=null;
  const normalize=value=>value.normalize('NFKC').replace(/\s+/g,' ').trim();
- function dismiss() {ticket++;panel.hidden=true;}
+ function dismiss() {ticket++;panel.hidden=true;romajiOutput.hidden=true;romajiOutput.textContent='';}
+ function extractRubyReadings(fragment) {
+  const readings=new Map();
+  for(const ruby of fragment.querySelectorAll('ruby')) {
+   const rt=[...ruby.querySelectorAll('rt')].map(el=>el.textContent).join('').trim();
+   if(!rt) continue;
+   const clone=ruby.cloneNode(true);
+   clone.querySelectorAll('rt,rp').forEach(el=>el.remove());
+   const base=clone.textContent.trim();
+   if(base) readings.set(base,rt);
+  }
+  return readings;
+ }
+ function selectionRomaji(source,rubyReadings) {
+  let hasKana=false;
+  const lines=source.split(/\r?\n/).map(line=>{
+   const trimmed=line.trim();
+   if(!trimmed) return '';
+   const raw=readingTokens(trimmed);
+   const tokens=[];
+   for(let i=0;i<raw.length;) {
+    const part=raw[i];
+    if(!part.kana && /[\p{Script=Han}々]/u.test(part.display)) {
+     let end=i+1;
+     while(end<raw.length && !raw[end].kana && /[\p{Script=Han}々]/u.test(raw[end].display)) end++;
+     const run=raw.slice(i,end).map(p=>p.display).join('');
+     const rubyKana=rubyReadings?.get(run);
+     if(rubyKana) {
+      tokens.push({display:run,kana:rubyKana,whole:true});
+     } else {
+      for(let j=i;j<end;j++) {
+       const single=rubyReadings?.get(raw[j].display);
+       tokens.push(single ? {display:raw[j].display,kana:single,whole:true} : raw[j]);
+      }
+     }
+     i=end;
+     continue;
+    }
+    const overridden=/[\p{Script=Han}々]/u.test(part.display) ? rubyReadings?.get(part.display) : '';
+    tokens.push(overridden ? {display:part.display,kana:overridden,whole:true} : part);
+    i++;
+   }
+   if(tokens.some(token=>token.kana)) hasKana=true;
+   return romanizeTokens(tokens);
+  });
+  return hasKana ? lines.join('\n').trim() : '';
+ }
  function position() {
   if(!anchor) return;
   const view=doc.defaultView;
@@ -6059,7 +6112,7 @@ function installSelectionTranslation(doc) {
   }
  }
  function selected(target) {
-  let value,parent,rect;
+  let value,parent,rect,rubyReadings;
   const sticky=target?.closest?.('textarea.board-sticky-text');
   if(sticky) {
    value=sticky.value.slice(sticky.selectionStart,sticky.selectionEnd).trim();
@@ -6074,7 +6127,9 @@ function installSelectionTranslation(doc) {
    parent=node.nodeType===1 ? node : node.parentElement;
    if(!parent || panel.contains(parent) || parent.closest('input,textarea,[contenteditable="true"],rt,rp')) return;
    // Ruby readings are annotations, not part of the sentence to translate.
-   const fragment=range.cloneContents();fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
+   const fragment=range.cloneContents();
+   rubyReadings=extractRubyReadings(fragment);
+   fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
    value=fragment.textContent.trim();
    rect=range.getBoundingClientRect();
   }
@@ -6085,6 +6140,9 @@ function installSelectionTranslation(doc) {
   // Detect the selected text itself, independently of the page/interface language.
   sourceLanguage=/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(text) ? 'ja' : 'en';
   targetLanguage=sourceLanguage==='ja' ? 'en' : 'ja';
+  const romaji=sourceLanguage==='ja' && text.length<=2000 ? selectionRomaji(text,rubyReadings) : '';
+  romajiOutput.textContent=romaji;
+  romajiOutput.hidden=!romaji;
   output.textContent=text.length>2000 ? '翻訳する文章を2,000文字以内で選択してください。' : '';
   position();
   if(text.length<=2000) void translate();
