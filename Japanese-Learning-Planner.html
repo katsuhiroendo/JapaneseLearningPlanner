@@ -6058,18 +6058,28 @@ function installSelectionTranslation(doc) {
    if(current===ticket) position();
   }
  }
- function selected() {
-  const selection=doc.getSelection();
-  if(!selection?.rangeCount || selection.isCollapsed) return;
-  const range=selection.getRangeAt(0);
-  const node=range.commonAncestorContainer;
-  const parent=node.nodeType===1 ? node : node.parentElement;
-  if(!parent || panel.contains(parent) || parent.closest('input,textarea,[contenteditable="true"],rt,rp')) return;
-  // Ruby readings are annotations, not part of the sentence to translate.
-  const fragment=range.cloneContents();fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
-  const value=fragment.textContent.trim();
+ function selected(target) {
+  let value,parent,rect;
+  const sticky=target?.closest?.('textarea.board-sticky-text');
+  if(sticky) {
+   value=sticky.value.slice(sticky.selectionStart,sticky.selectionEnd).trim();
+   if(!value) {dismiss();return;}
+   parent=sticky;
+   rect=sticky.getBoundingClientRect();
+  } else {
+   const selection=doc.getSelection();
+   if(!selection?.rangeCount || selection.isCollapsed) return;
+   const range=selection.getRangeAt(0);
+   const node=range.commonAncestorContainer;
+   parent=node.nodeType===1 ? node : node.parentElement;
+   if(!parent || panel.contains(parent) || parent.closest('input,textarea,[contenteditable="true"],rt,rp')) return;
+   // Ruby readings are annotations, not part of the sentence to translate.
+   const fragment=range.cloneContents();fragment.querySelectorAll('rt,rp').forEach(el=>el.remove());
+   value=fragment.textContent.trim();
+   rect=range.getBoundingClientRect();
+  }
   if(!value) return;
-  ticket++;text=value;anchor=range.getBoundingClientRect();
+  ticket++;text=value;anchor=rect;
   const host=parent.closest('dialog[open]') || doc.body;
   host.append(panel);panel.hidden=false;
   // Detect the selected text itself, independently of the page/interface language.
@@ -6080,8 +6090,15 @@ function installSelectionTranslation(doc) {
   if(text.length<=2000) void translate();
  }
  close.addEventListener('click',dismiss);
- doc.addEventListener('pointerup',event=>{if(!panel.contains(event.target)) selected();});
- doc.addEventListener('keyup',event=>{if(event.key==='Escape') dismiss();else if(event.key.startsWith('Arrow') && event.shiftKey) selected();});
+ doc.addEventListener('pointerup',event=>{if(!panel.contains(event.target)) selected(event.target);});
+ doc.addEventListener('keyup',event=>{
+  if(event.key==='Escape') {dismiss();return;}
+  const sticky=event.target.matches?.('textarea.board-sticky-text');
+  const selectAll=sticky && (event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='a';
+  const extend=event.shiftKey && (event.key.startsWith('Arrow') || (sticky && ['Home','End','PageUp','PageDown'].includes(event.key)));
+  if(selectAll || extend) selected(event.target);
+ });
+ doc.addEventListener('input',event=>{if(event.target.matches?.('textarea.board-sticky-text') && !panel.hidden) dismiss();});
  doc.addEventListener('pointerdown',event=>{if(!panel.contains(event.target)) dismiss();});
  doc.addEventListener('scroll',event=>{if(!panel.contains(event.target)) dismiss();},true);
  doc.defaultView.addEventListener('resize',dismiss);
