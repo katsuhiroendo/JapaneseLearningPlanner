@@ -385,6 +385,9 @@ aside>strong{color:var(--ok)}
 
 .saved-whiteboards{scroll-margin-top:5rem;margin:1rem auto;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .saved-whiteboards h2{margin-top:0}
+.student-whiteboards ul{margin:.5rem 0;padding-inline-start:1.35rem}
+.student-whiteboards li+li{margin-top:.3rem}
+.student-whiteboards a{overflow-wrap:anywhere}
 .saved-board-row,.board-library-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .7rem}
 .saved-board-row button,.board-library-actions button{margin:.2rem 0}
 .saved-board-row time,.saved-board-row span{font-size:.9rem;color:var(--muted)}
@@ -403,7 +406,7 @@ aside>strong{color:var(--ok)}
 .change-request-dialog h2{margin:0 0 .75rem;font-size:1.125rem}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
-<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><section id="saved-whiteboards" class="saved-whiteboards" tabindex="-1" hidden></section><div id="loaded-whiteboard"></div><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
+<main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><section id="saved-whiteboards" class="saved-whiteboards" tabindex="-1" hidden></section><div id="loaded-whiteboard"></div><section id="student-whiteboards" class="saved-whiteboards student-whiteboards" aria-labelledby="student-whiteboards-title" hidden><h2 id="student-whiteboards-title"></h2><ul id="student-whiteboard-links" hidden></ul><a id="all-student-whiteboards" href="/#/s/whiteboards"></a></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
 <dialog id="change-request-dialog" class="change-request-dialog" aria-labelledby="change-request-question"><form method="dialog"><h2 id="change-request-question"></h2><div class="settings-actions"><button id="dismiss-change-request" value="cancel" autofocus></button><button id="send-change-request" value="send"></button></div></form></dialog>
 <script>
 'use strict';
@@ -5184,6 +5187,7 @@ function changeLanguage() {
  renderForm(values);
  renderLearners();
  if (generated && currentPlan) renderPlan(currentPlan,currentPlanStart);
+ if(jls.role==='student') labelStudentWhiteboards();
 }
 by('form').addEventListener('submit',event=>{event.preventDefault();generatePlan();});
 document.addEventListener('click',event=>{
@@ -5581,6 +5585,38 @@ async function connectStudent() {
  linkBrandToJls();
  if(data.locale!==by('lang').value) document.querySelector('.language-button[lang="'+data.locale+'"]')?.click();
  return true;
+}
+const studentWhiteboardLabels={
+ ja:["レッスンの板書","すべての板書を見る"],
+ en:["Lesson whiteboards","View all whiteboards"],
+ vi:["Bảng ghi bài học","Xem tất cả bảng ghi bài học"],
+ th:["กระดานบทเรียน","ดูทุกกระดาน"],
+ id:["Papan pelajaran","Lihat semua papan pelajaran"],
+ ms:["Papan pelajaran","Lihat semua papan pelajaran"],
+ es:["Pizarras de clase","Ver todas las pizarras"],
+ pt:["Quadros da aula","Ver todos os quadros"],
+ tr:["Ders tahtaları","Tüm tahtaları görüntüle"]
+};
+function labelStudentWhiteboards() {
+ const [title,all]=studentWhiteboardLabels[by('lang').value] ?? studentWhiteboardLabels.en;
+ setUiText(by('student-whiteboards-title'),title);
+ setUiText(by('all-student-whiteboards'),all);
+}
+async function showStudentWhiteboards() {
+ const section=by('student-whiteboards');
+ const list=by('student-whiteboard-links');
+ labelStudentWhiteboards();
+ section.hidden=false;
+ try {
+  const {boards}=await jlsFetch('GET','/api/v1/student/planner/whiteboards');
+  for(const {id,title} of boards.slice(0,5)) {
+   const link=element('a',title,element('li','',list));
+   link.href='/#/s/whiteboards/'+encodeURIComponent(id);
+  }
+  list.hidden=!list.childElementCount;
+ } catch {
+  // The full list remains accessible through its link if this preview cannot load.
+ }
 }
 function showStudentPlanner() {
  if(jls.request?.changeRequested) jls.plan=null;
@@ -6060,6 +6096,7 @@ renderLearners();
   await connectJls();
   if(jls.role==='student') {
    showStudentPlanner();
+   void showStudentWhiteboards();
    return;
   }
   if(jls.on) renderLearners();
