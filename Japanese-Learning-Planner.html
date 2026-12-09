@@ -380,12 +380,14 @@ aside>strong{color:var(--ok)}
 .saved-board-row button,.board-library-actions button{margin:.2rem 0}
 .saved-board-row time,.saved-board-row span{font-size:.9rem;color:var(--muted)}
 .board-library-panel{padding:.75rem 1rem;border-bottom:1px solid var(--line);background:var(--surface)}
-.board-library-panel>label:first-child{display:grid;gap:.25rem;max-width:32rem}
-.board-library-panel>label:has(input[type=checkbox]){display:flex;width:fit-content;gap:.4rem;align-items:center;margin-block:.4rem}
-.board-library-panel input[type=checkbox]{flex:none;width:1.1rem;height:1.1rem;min-height:0;margin:0}
+.board-library-title{display:grid;gap:.25rem;max-width:32rem}
+.board-library-answers{display:flex;width:fit-content;max-width:100%;gap:.5rem;align-items:center;margin-block:.7rem .35rem;cursor:pointer}
+.board-library-answers input{flex:none;width:1.1rem;height:1.1rem;min-height:0;margin:0;padding:0}
 .board-library-panel p{margin:.35rem 0;color:var(--muted)}
-.board-share-link:not([hidden]){display:flex;align-items:start;flex-wrap:wrap;gap:.5rem;margin-block:.35rem}
-.board-share-link a{overflow-wrap:anywhere}
+.board-share-link:not([hidden]){display:grid;justify-items:start;gap:.45rem;margin-block:.65rem}
+.board-share-url{display:flex;align-items:center;gap:.4rem;min-width:0;max-width:100%}
+.board-share-url a{min-width:0;overflow-wrap:anywhere}
+.board-share-url button{display:inline-grid;place-items:center;flex:none;min-width:40px;min-height:40px;margin:0;padding:.35rem}
 .board-share-link img{display:block;width:130px;height:auto}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
@@ -3069,12 +3071,19 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang,saved=null) {
   board.dataset.libraryLanguage=pageLang;
   panel.className='board-library-panel';
   panel.hidden=true;
-  const titleLabel=element('label',labels.title,panel);
+  const titleLabel=element('label','',panel);
+  titleLabel.className='board-library-title';
+  element('span',labels.title,titleLabel);
   const title=element('input','',titleLabel);
   title.type='text';
   title.maxLength=100;
   if(saved) title.value=saved.title;
   element('p',labels.rights,panel);
+  const answerLabel=element('label','',panel);
+  answerLabel.className='board-library-answers';
+  const include=element('input','',answerLabel);
+  include.type='checkbox';
+  element('span',labels.includeAnswers,answerLabel);
   const actions=element('div','',panel);
   actions.className='board-library-actions';
   button('saveBoard',labels.save,actions);
@@ -3082,15 +3091,13 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang,saved=null) {
   button('revokeBoard',labels.revoke,actions).hidden=!saved?.shareId;
   button('showSavedBoards',labels.library,actions);
   button('boardLibrary',labels.close,actions);
-  const answerLabel=element('label','',panel);
-  const include=element('input','',answerLabel);
-  include.type='checkbox';
-  element('span',labels.includeAnswers,answerLabel);
   const linkBox=element('div','',panel);
   linkBox.className='board-share-link';
   linkBox.hidden=true;
-  element('a','',linkBox);
-  button('copyBoardUrl',labels.copy,linkBox);
+  const urlRow=element('div','',linkBox);
+  urlRow.className='board-share-url';
+  element('a','',urlRow);
+  iconButton(button('copyBoardUrl','',urlRow),'copy',labels.copy);
   const qr=element('img','',linkBox);
   qr.alt='QR';
   const statusLine=element('p','',panel);
