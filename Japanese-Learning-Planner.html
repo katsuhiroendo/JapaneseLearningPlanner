@@ -398,9 +398,13 @@ aside>strong{color:var(--ok)}
 .board-share-url a{min-width:0;overflow-wrap:anywhere}
 .board-share-url button{display:inline-grid;place-items:center;flex:none;min-width:40px;min-height:40px;margin:0;padding:.35rem}
 .board-share-link img{display:block;width:130px;height:auto}
+.change-request-dialog{width:min(28rem,calc(100% - 2rem));padding:1.25rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit}
+.change-request-dialog::backdrop{background:#0f172a66}
+.change-request-dialog h2{margin:0 0 .75rem;font-size:1.125rem}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
 <main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><section id="saved-whiteboards" class="saved-whiteboards" tabindex="-1" hidden></section><div id="loaded-whiteboard"></div><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
+<dialog id="change-request-dialog" class="change-request-dialog" aria-labelledby="change-request-question"><form method="dialog"><h2 id="change-request-question"></h2><div class="settings-actions"><button id="dismiss-change-request" value="cancel" autofocus></button><button id="send-change-request" value="send"></button></div></form></dialog>
 <script>
 'use strict';
 const by = id => document.getElementById(id);
@@ -5395,8 +5399,32 @@ by('confirm-settings').addEventListener('click',()=>{
  showSettingsLock();
  by('register-settings').focus();
 });
-by('request-change').addEventListener('click',async()=>{
+const confirmChangeRequestLabels={
+ ja:['先生に変更リクエストを送りますか？','送信'],
+ en:['Send a change request to your teacher?','Send request'],
+ vi:['Bạn có muốn gửi yêu cầu thay đổi cho giáo viên không?','Gửi yêu cầu'],
+ th:['ต้องการส่งคำขอเปลี่ยนแปลงให้ครูหรือไม่?','ส่งคำขอ'],
+ id:['Kirim permintaan perubahan kepada guru Anda?','Kirim permintaan'],
+ ms:['Hantar permintaan perubahan kepada guru anda?','Hantar permintaan'],
+ es:['¿Enviar una solicitud de cambio a tu docente?','Enviar solicitud'],
+ pt:['Enviar um pedido de alteração ao seu professor?','Enviar pedido'],
+ tr:['Öğretmeninize değişiklik isteği göndermek istiyor musunuz?','İsteği gönder']
+};
+const changeRequestDialog=by('change-request-dialog');
+by('request-change').addEventListener('click',()=>{
  const button=by('request-change');
+ if(button.hidden || button.disabled || changeRequestDialog.open) return;
+ const lang=by('lang').value;
+ const [question,send]=confirmChangeRequestLabels[lang] ?? confirmChangeRequestLabels.en;
+ setUiText(by('change-request-question'),question);
+ setUiText(by('dismiss-change-request'),(settingsLabels[lang] ?? settingsLabels.en)[1]);
+ setUiText(by('send-change-request'),send);
+ changeRequestDialog.returnValue='cancel';
+ changeRequestDialog.showModal();
+});
+changeRequestDialog.addEventListener('close',async()=>{
+ const button=by('request-change');
+ if(changeRequestDialog.returnValue!=='send' || button.hidden || button.disabled) return;
  button.disabled=true;
  try {
   await jlsFetch('POST','/api/v1/student/planner/request/change');
