@@ -96,6 +96,13 @@ form{padding:clamp(1.1rem,3.5vw,1.6rem);margin-bottom:1.2rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem 1.1rem}
 label{display:block;font-weight:650}
 .form-field{font-weight:650}
+.deadline-row{display:flex;gap:.5rem;align-items:flex-end}
+.deadline-row input{flex:1;min-width:0}
+.deadline-clear{flex:none;min-width:44px;min-height:44px;margin-top:.35rem;padding:.5rem .8rem;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-weight:650;cursor:pointer}
+.deadline-clear:hover{border-color:var(--accent)}
+#fields:disabled .deadline-clear{display:none}
+.deadline-hint{margin:.4rem 0 0;font-size:.85rem;font-weight:500;color:var(--muted)}
+.deadline-warning{display:block;margin-top:.2rem;color:#8a4b00;font-weight:650}
 /* saved settings (§ 学習者ごとの設定の保存): locked until 変更 is pressed */
 fieldset.grid{border:0;margin:0;padding:0;min-width:0}
 #fields:disabled input,#fields:disabled .ruby-picker summary{background:var(--bg);border-color:var(--line);color:var(--text);opacity:1;cursor:default}
@@ -505,15 +512,27 @@ const numberMessages = {
  tr:'% ile % arasında bir tam sayı girin.'
 };
 const dateMessages = {
- ja:'今日以降の日付を YYYY-MM-DD の形式で入力してください。',
- en:'Enter today or a later date using YYYY-MM-DD.',
- vi:'Nhập ngày hôm nay hoặc muộn hơn theo dạng YYYY-MM-DD.',
- th:'กรอกวันที่วันนี้หรือหลังจากนี้ในรูปแบบ YYYY-MM-DD',
- id:'Masukkan tanggal hari ini atau sesudahnya dalam format YYYY-MM-DD.',
- ms:'Masukkan tarikh hari ini atau selepasnya dalam format YYYY-MM-DD.',
- es:'Introduce la fecha de hoy o una posterior con el formato YYYY-MM-DD.',
- pt:'Digite a data de hoje ou uma posterior no formato YYYY-MM-DD.',
- tr:'Bugünün ya da sonraki bir tarihi YYYY-MM-DD biçiminde girin.'
+ ja:'今日から2年以内の日付を選んでください。',
+ en:'Choose a date from today to two years from now.',
+ vi:'Hãy chọn một ngày từ hôm nay đến trong vòng 2 năm.',
+ th:'เลือกวันที่ตั้งแต่วันนี้ถึงภายใน 2 ปี',
+ id:'Pilih tanggal dari hari ini sampai 2 tahun ke depan.',
+ ms:'Pilih tarikh dari hari ini hingga 2 tahun akan datang.',
+ es:'Elige una fecha entre hoy y dentro de dos años.',
+ pt:'Escolha uma data entre hoje e daqui a dois anos.',
+ tr:'Bugünden itibaren iki yıl içinde bir tarih seçin.'
+};
+// Deadline calendar (§ 期限): the clear button and the line under the field that shows what the deadline allows.
+const deadlineLabels = {
+ ja:{clear:'消す',clearLabel:'期限を消す',left:'期限まで あと{days}にち（約{weeks}週）。週{rate}回なら、最大{sessions}回 学習できます。',omitted:'期限に合わせて {omitted}回を 計画から 省略します。'},
+ en:{clear:'Clear',clearLabel:'Clear the deadline',left:'Until the deadline: {days} days (about {weeks} weeks). At {rate} sessions a week, up to {sessions} sessions fit.',omitted:'{omitted} sessions will be left out to meet the deadline.'},
+ vi:{clear:'Xóa',clearLabel:'Xóa hạn học',left:'Còn {days} ngày (khoảng {weeks} tuần). Với {rate} buổi mỗi tuần, có thể học tối đa {sessions} buổi.',omitted:'{omitted} buổi sẽ được lược bớt để kịp hạn.'},
+ th:{clear:'ล้าง',clearLabel:'ล้างกำหนดเวลา',left:'เหลืออีก {days} วัน (ประมาณ {weeks} สัปดาห์) ถ้าเรียนสัปดาห์ละ {rate} ครั้ง จะเรียนได้สูงสุด {sessions} ครั้ง',omitted:'จะตัดออก {omitted} ครั้งเพื่อให้ทันกำหนด'},
+ id:{clear:'Hapus',clearLabel:'Hapus batas waktu',left:'{days} hari lagi (sekitar {weeks} minggu). Dengan {rate} sesi per minggu, maksimal {sessions} sesi.',omitted:'{omitted} sesi akan dihilangkan agar sesuai batas waktu.'},
+ ms:{clear:'Padam',clearLabel:'Padam tarikh akhir',left:'{days} hari lagi (kira-kira {weeks} minggu). Dengan {rate} sesi seminggu, maksimum {sessions} sesi.',omitted:'{omitted} sesi akan ditinggalkan supaya sempat sebelum tarikh akhir.'},
+ es:{clear:'Borrar',clearLabel:'Borrar la fecha límite',left:'Faltan {days} días (unas {weeks} semanas). Con {rate} sesiones por semana, caben hasta {sessions} sesiones.',omitted:'Se omitirán {omitted} sesiones para cumplir la fecha límite.'},
+ pt:{clear:'Limpar',clearLabel:'Limpar o prazo',left:'Faltam {days} dias (cerca de {weeks} semanas). Com {rate} sessões por semana, cabem até {sessions} sessões.',omitted:'{omitted} sessões serão omitidas para cumprir o prazo.'},
+ tr:{clear:'Temizle',clearLabel:'Son tarihi temizle',left:'Son tarihe {days} gün var (yaklaşık {weeks} hafta). Haftada {rate} oturumla en fazla {sessions} oturum yapılabilir.',omitted:'Son tarihe yetişmek için {omitted} oturum çıkarılacak.'}
 };
 function setUiText(node,value) {
  node.replaceChildren();
@@ -554,11 +573,33 @@ function rubyPicker(host,input,choices,caption,onChange) {
  });
  update();
 }
+// The latest deadline the calendar offers: two years after the start day (29 February becomes 1 March).
+function deadlineLimit(start) {
+ const [year,month,day]=start.split('-').map(Number);
+ return new Date(Date.UTC(year+2,month-1,day)).toISOString().slice(0,10);
+}
 function validDeadline(date,start) {
  if (!date) return true;
  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
  const time=Date.parse(date);
- return Number.isFinite(time) && new Date(time).toISOString().slice(0,10)===date && date>=start;
+ return Number.isFinite(time) && new Date(time).toISOString().slice(0,10)===date && date>=start && date<=deadlineLimit(start);
+}
+// Under the deadline: the days and weeks left, how many sessions fit at this pace, and how many the plan leaves out.
+function showDeadlineHint() {
+ const hint=document.getElementById('deadline-hint');
+ if (!hint) return;
+ const values=answers();
+ const start=today();
+ const rate=Number(values.rate);
+ hint.replaceChildren();
+ hint.hidden=!values.deadline || !validDeadline(values.deadline,start) || !Number.isInteger(rate) || rate<1 || rate>7;
+ if (hint.hidden) return;
+ const text=deadlineLabels[by('lang').value];
+ const days=Math.round((Date.parse(values.deadline)-Date.parse(start))/86400000)+1;
+ const fill=(template,data)=>template.replace(/\{(\w+)\}/g,(_,name)=>String(data[name]));
+ element('span',fill(text.left,{days,weeks:Math.max(1,Math.round(days/7)),rate,sessions:Math.floor(days*rate/7)}),hint);
+ const {omitted}=build(values,start);
+ if (omitted) element('span',fill(text.omitted,{omitted}),hint).className='deadline-warning';
 }
 function renderForm(values) {
  const t=translation();
@@ -590,10 +631,31 @@ function renderForm(values) {
     by('priority').parentElement.hidden=Boolean(jlptSelection(input.value));
    } : undefined);
   } else if (key==='deadline') {
+   // The browser's own calendar (§ 期限): the value stays YYYY-MM-DD, from today to two years ahead.
    label.htmlFor=key;
-   input.type='text';
-   input.placeholder='YYYY-MM-DD';
-   input.maxLength=10;
+   input.type='date';
+   input.min=today();
+   input.max=deadlineLimit(today());
+   input.setAttribute('aria-describedby','deadline-hint');
+   const row=element('div','',field);
+   row.className='deadline-row';
+   row.append(input);
+   const text=deadlineLabels[by('lang').value];
+   const clear=element('button',text.clear,row);
+   clear.type='button';
+   clear.id='deadline-clear';
+   clear.className='deadline-clear';
+   clear.setAttribute('aria-label',text.clearLabel);
+   clear.addEventListener('click',()=>{
+    input.value='';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+   });
+   const hint=element('p','',field);
+   hint.id='deadline-hint';
+   hint.className='deadline-hint';
+   hint.setAttribute('aria-live','polite');
+   hint.hidden=true;
   } else {
    label.htmlFor=key;
    input.type='number';
@@ -603,6 +665,7 @@ function renderForm(values) {
   }
  });
  showSettingsLock();
+ showDeadlineHint();
 }
 function today() {
  const now = new Date();
@@ -866,7 +929,11 @@ function readCounter(raw,counter) {
   if (number%10 === 0) return numberReading(number).replace(/じゅう$/,'じゅっ')+'ぷん';
   return numberReading(number-number%10)+minuteReadings[number%10];
  }
- return numberReading(number)+(counter === '回' ? 'かい' : counter === '週' ? 'しゅう' : '');
+ // 回 and 週 start with k/sh, so 1, 8, 10 and 100 (and 6 before 回) end in a small っ: いっかい, はっしゅう, じゅっかい.
+ const reading = numberReading(number).replace(/いち$/,'いっ').replace(/はち$/,'はっ').replace(/じゅう$/,'じゅっ').replace(/ひゃく$/,'ひゃっ');
+ if (counter === '回') return (number%10 === 6 ? reading.replace(/ろく$/,'ろっ') : reading)+'かい';
+ if (counter === '週') return reading+'しゅう';
+ return numberReading(number);
 }
 
 const inflections = /^(.*?)(ませんでした|ました|ません|ましょう|ます|なければ|なくても|ない)(か)?$/;
@@ -5182,7 +5249,7 @@ function checkedAnswers() {
   }
   input.removeAttribute('aria-invalid');
  }
- if (!validDeadline(values.deadline,today())) {
+ if (by('deadline').validity.badInput || !validDeadline(values.deadline,today())) {
   showInputError(by('deadline'),dateMessages[by('lang').value]);
   return;
  }
@@ -5198,6 +5265,8 @@ function changeLanguage() {
  if(jls.role==='student') labelStudentWhiteboards();
 }
 by('form').addEventListener('submit',event=>{event.preventDefault();generatePlan();});
+// Choices are buttons that set hidden inputs, so a click can change the plan as much as typing can.
+for (const type of ['input','change','click']) by('fields').addEventListener(type,showDeadlineHint);
 document.addEventListener('click',event=>{
  for (const picker of document.querySelectorAll('.ruby-picker[open]')) {
   if (!picker.contains(event.target)) picker.open=false;
