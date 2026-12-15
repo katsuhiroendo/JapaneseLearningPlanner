@@ -416,6 +416,14 @@ aside>strong{color:var(--ok)}
 .change-request-dialog{width:min(28rem,calc(100% - 2rem));padding:1.25rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit}
 .change-request-dialog::backdrop{background:#0f172a66}
 .change-request-dialog h2{margin:0 0 .75rem;font-size:1.125rem}
+/* Lesson pointer (installLessonPointer): a laser dot, a pointing stick or a big hand at the mouse */
+.lesson-pointer{position:fixed;z-index:2147483647;pointer-events:none;transition:left 40ms linear,top 40ms linear}
+.lesson-pointer[hidden]{display:none}
+.lesson-pointer-laser{width:max(14px,1.3vw);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 15%,#ff2a2a 40%,rgb(255 0 0 / .6) 68%,transparent 72%);box-shadow:0 0 12px 4px rgb(255 30 30 / .75),0 0 30px 10px rgb(255 0 0 / .3)}
+.lesson-pointer-stick{width:max(90px,16vw);aspect-ratio:1;transform:translate(-4%,-4%);filter:drop-shadow(2px 3px 3px rgb(0 0 0 / .45))}
+.lesson-pointer-finger{width:max(70px,8vw);aspect-ratio:120/170;transform:translate(-35.8%,-2.4%);filter:drop-shadow(3px 5px 5px rgb(0 0 0 / .35))}
+.lesson-pointer svg{display:block;width:100%;height:100%;overflow:visible}
+html.lesson-pointing,html.lesson-pointing *{cursor:none!important}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark">JLS</span><span class="brand-name">Japanese Learning Planner for Beginner</span></div><div class="lesson-timer" id="lesson-timer" hidden></div><nav id="language-picker" aria-label="Language / 言語"></nav><button type="button" id="teacher-camera" class="fullscreen-button fullscreen-icon" hidden></button><button type="button" id="fullscreen" class="fullscreen-button"></button><input type="hidden" id="lang" value="ja"></header>
 <main><section class="hero"><h1>Japanese Learning Planner for Beginner</h1><p id="intro"></p></section><section class="learner-manager"><div id="learner-panel"></div><p id="learner-status" role="status"></p></section><section id="saved-whiteboards" class="saved-whiteboards" tabindex="-1" hidden></section><div id="loaded-whiteboard"></div><section id="student-whiteboards" class="saved-whiteboards student-whiteboards" aria-labelledby="student-whiteboards-title" hidden><h2 id="student-whiteboards-title"></h2><ul id="student-whiteboard-links" hidden></ul><a id="all-student-whiteboards" href="/#/s/whiteboards"></a></section><form id="form" novalidate><fieldset class="grid" id="fields"></fieldset><p id="settings-note" class="settings-note" hidden></p><div class="settings-actions"><button type="button" id="edit-settings" hidden></button><button type="button" id="cancel-settings" hidden></button><button type="button" id="confirm-settings" hidden></button><button type="button" id="register-settings" hidden></button><button type="button" id="request-change" hidden></button><label id="student-edit" class="student-edit" hidden><input type="checkbox"><span></span></label></div><button id="generate"></button></form><p id="status" role="status"></p><section id="plan" hidden tabindex="-1"></section><div id="actions" hidden><button id="share"></button><button id="share-learner"></button><button id="print"></button></div></main>
@@ -3424,6 +3432,61 @@ function createWhiteboard(host,drills,lang,render,pageLang=lang,saved=null) {
  heard.lang='ja';
 }
 
+// Lesson pointer (teacher, over screen share): P shows or hides it, L switches laser → pointing stick → finger and
+// shows it. It follows the mouse on the page and on the whiteboard window, and is drawn into the page itself, so the
+// learner sees it in the shared screen. Nothing is sent anywhere; the chosen style is remembered on this device.
+const lessonPointer={on:false,style:'laser',marks:new Set()};
+try { const saved=localStorage.getItem('jlp-pointer-style'); if(['laser','stick','finger'].includes(saved)) lessonPointer.style=saved; } catch {}
+const pointerShapes={
+ laser:'',
+ stick:'<svg viewBox="0 0 100 100" aria-hidden="true"><line x1="4" y1="4" x2="96" y2="96" stroke="#9a6a32" stroke-width="3.5" stroke-linecap="round"/><circle cx="4" cy="4" r="4" fill="#e11d1d" stroke="#fff" stroke-width="1.2"/></svg>',
+ finger:'<svg viewBox="0 0 120 170" aria-hidden="true"><defs><linearGradient id="jlp-hand-skin" x1="0" y1="0" x2="1" y2="0.3"><stop offset="0" stop-color="#ffe6cc"/><stop offset="0.55" stop-color="#ffd1a6"/><stop offset="1" stop-color="#f0ae7c"/></linearGradient><linearGradient id="jlp-hand-nail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4ec"/><stop offset="1" stop-color="#ffd9c7"/></linearGradient><linearGradient id="jlp-hand-cuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f83d6"/><stop offset="1" stop-color="#245ca8"/></linearGradient></defs><g stroke="#8a5530" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path fill="url(#jlp-hand-skin)" d="M30 84 C26 104 27 124 36 138 C42 147 52 150 64 150 L80 150 C92 150 101 142 103 128 C105 114 104 98 100 88 C98 82 92 80 87 82 C86 74 80 70 74 72 C72 64 64 60 57 64 C54 58 46 56 42 60 Z"/><path fill="none" d="M57 64 C60 70 60 80 57 86"/><path fill="none" d="M74 72 C77 78 77 88 74 93"/><path fill="none" d="M87 82 C90 88 90 96 87 100"/><path fill="url(#jlp-hand-skin)" stroke="none" d="M30 92 L30 22 C30 10 37 4 43 4 C49 4 56 10 56 22 L56 66 C56 76 50 82 40 86 L30 92 Z"/><path fill="none" d="M30 92 L30 22 C30 10 37 4 43 4 C49 4 56 10 56 22 L56 64"/><path fill="url(#jlp-hand-nail)" stroke-width="1.6" d="M36 21 C36 13 39 9 43 9 C47 9 50 13 50 21 C50 26 47 28 43 28 C39 28 36 26 36 21 Z"/><path fill="none" stroke-width="1.6" d="M36 46 Q43 49 50 46"/><path fill="none" stroke-width="1.6" d="M37 50 Q43 52 49 50"/><path fill="url(#jlp-hand-skin)" d="M30 98 C22 96 18 106 24 113 C32 121 52 122 70 116 C78 113 80 105 74 101 C70 98 64 100 58 102 C48 104 38 103 30 98 Z"/><path fill="none" stroke-width="1.6" d="M66 104 C70 106 72 110 70 113"/><path fill="url(#jlp-hand-cuff)" stroke="#1d3f6e" d="M34 140 L100 134 L104 160 C104 164 101 166 97 166 L40 166 C36 166 34 163 34 160 Z"/><path fill="none" stroke="#8fbcf0" stroke-width="2" d="M38 148 L101 142"/></g><path d="M35 30 L35 76" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/></svg>'
+};
+function pointerTyping(target) {
+ return target?.nodeType===1
+  && (target.isContentEditable || Boolean(target.closest('input,textarea,select,[role=textbox]')));
+}
+function showLessonPointer() {
+ for(const mark of lessonPointer.marks) {
+  mark.className='lesson-pointer lesson-pointer-'+lessonPointer.style;
+  mark.innerHTML=pointerShapes[lessonPointer.style];
+  if(!lessonPointer.on) mark.hidden=true;
+  mark.ownerDocument.documentElement.classList.toggle('lesson-pointing',lessonPointer.on);
+ }
+}
+function installLessonPointer(doc) {
+ const mark=doc.createElement('div');
+ mark.hidden=true;
+ mark.setAttribute('aria-hidden','true');
+ lessonPointer.marks.add(mark);
+ doc.defaultView?.addEventListener('pagehide',()=>lessonPointer.marks.delete(mark));
+ showLessonPointer();
+ doc.addEventListener('keydown',event=>{
+  if(event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
+   || doc.documentElement.classList.contains('student-view') || pointerTyping(event.target)) return;
+  const key=event.key.toLowerCase();
+  if(key==='p') lessonPointer.on=!lessonPointer.on;
+  else if(key==='l') {
+   const styles=['laser','stick','finger'];
+   lessonPointer.style=styles[(styles.indexOf(lessonPointer.style)+1)%styles.length];
+   lessonPointer.on=true;
+   try { localStorage.setItem('jlp-pointer-style',lessonPointer.style); } catch {}
+  } else return;
+  event.preventDefault();
+  showLessonPointer();
+ });
+ doc.addEventListener('pointermove',event=>{
+  if(!lessonPointer.on) return;
+  // An open modal dialog (the whiteboard over the page) is drawn above everything else: the pointer goes inside it.
+  const host=[...doc.querySelectorAll('dialog[open]')].find(dialog=>{ try { return dialog.matches(':modal'); } catch { return false; } }) ?? doc.body;
+  if(mark.parentNode!==host) host.append(mark);
+  mark.style.left=event.clientX+'px';
+  mark.style.top=event.clientY+'px';
+  mark.hidden=false;
+ });
+ doc.documentElement.addEventListener('pointerleave',()=>{mark.hidden=true;});
+}
+
 // Self-contained so the same classroom interaction runs in exported HTML.
 function installWhiteboards(root,storage) {
  const controllers=new WeakMap();
@@ -3453,6 +3516,8 @@ function installWhiteboards(root,storage) {
   toggle.click();
  }
  if(cameraShortcutEnabled) root.addEventListener('keydown',cameraShortcut);
+ // The teacher's lesson pointer: the live planner only (storage), not exported HTML.
+ if(storage) installLessonPointer(root);
  function returnBoard() {
   const active=boardWindow;
   if(!active) return;
@@ -3495,6 +3560,7 @@ function installWhiteboards(root,storage) {
   board.show();
   doc.addEventListener('click',dispatch);
   if(cameraShortcutEnabled) doc.addEventListener('keydown',cameraShortcut);
+  if(storage) installLessonPointer(doc);
   boardWindow={popup,shell,board,watch:setInterval(()=>{if(popup.closed) returnBoard();},500)};
   popup.addEventListener('pagehide',returnBoard);
   popup.focus();
